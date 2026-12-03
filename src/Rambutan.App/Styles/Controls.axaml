@@ -769,6 +769,17 @@
     <Setter Property="IsVisible" Value="False" />
   </Style>
 
+  <!-- The caption's buttons are no Tab stops, as Windows' own aren't. They sit
+       in that layer too, beside the window under its TopLevelHost, so a key
+       pressed while one has the focus never reaches MainWindow's shortcuts, and
+       Tab doesn't leave the layer. F11, Alt+F4 and Win+arrows do their work;
+       UI Automation still finds and invokes them. -->
+  <Style Selector="Button#PART_FullScreenButton, Button#PART_MinimizeButton,
+                   Button#PART_MaximizeButton, Button#PART_CloseButton,
+                   Button#PART_PopoverFullScreenButton, Button#PART_PopoverCloseButton">
+    <Setter Property="IsTabStop" Value="False" />
+  </Style>
+
   <!-- Settings: sections are cards of rows, a hairline between rows, the
        label and its help on the left and the control on the right. A .sub row
        belongs to the row above it (crossfade's duration, Discord's details) and
