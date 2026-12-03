@@ -54,7 +54,7 @@ notice shown. The license text follows the list.
 - Tmds.DBus.Protocol: Copyright 2006 Alp Toker <alp@atoker.com>;
   Copyright 2010 Other Contributors; Copyright 2016 Tom Deseyn <tom.deseyn@gmail.com>
 - Velopack: Copyright © 2021 Caelan Sayler; Copyright © 2024 Velopack Ltd.
-- Svelte: Copyright (c) 2016-2025 Svelte Contributors
+- Svelte: Copyright (c) 2016-2026 Svelte Contributors
   (https://github.com/sveltejs/svelte/graphs/contributors)
 
 ```
