@@ -114,7 +114,7 @@ public sealed class LastFmClient
         9 => LastFmOutcome.InvalidSession,
         8 or 11 or 16 => LastFmOutcome.RetryLater,
         29 => LastFmOutcome.RateLimited,
-        10 or 13 or 26 => LastFmOutcome.ClientMisconfigured,
+        10 or 13 or 26 or 33 => LastFmOutcome.ClientMisconfigured,
         _ => LastFmOutcome.Rejected,
     };
 

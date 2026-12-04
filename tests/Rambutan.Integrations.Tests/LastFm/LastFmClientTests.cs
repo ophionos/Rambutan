@@ -121,6 +121,7 @@ public class LastFmClientTests
     [InlineData(10, LastFmOutcome.ClientMisconfigured)]
     [InlineData(13, LastFmOutcome.ClientMisconfigured)]
     [InlineData(26, LastFmOutcome.ClientMisconfigured)]
+    [InlineData(33, LastFmOutcome.ClientMisconfigured)]
     [InlineData(6, LastFmOutcome.Rejected)]
     [InlineData(7, LastFmOutcome.Rejected)]
     public async Task ErrorCodes_MapToWhatToDo(int code, LastFmOutcome expected)
