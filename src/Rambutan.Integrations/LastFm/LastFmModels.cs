@@ -6,8 +6,8 @@ public sealed record LastFmSession(string Username, string Key);
 
 /// <summary>
 /// A Last.fm API account's key and shared secret: the one built into a release,
-/// or one the user created. From 2026-12-01 Last.fm answers a key only while
-/// the account that created it has Last.fm Pro.
+/// or one the user created. Last.fm lets any key connect and scrobble; since
+/// 2026-12-01 its other methods, and creating a key, need Last.fm Pro.
 /// </summary>
 public sealed record LastFmApiKey(string Key, string Secret)
 {
@@ -46,8 +46,9 @@ public enum LastFmOutcome
     TokenExpired,
 
     /// <summary>
-    /// Errors 10, 13 and 26: the API key or signing is refused, not the data
-    /// (a key whose account has no Pro, since 2026-12-01). Nothing is dropped,
+    /// Errors 10, 13, 26 and 33: the API key, its signing or its use of the
+    /// method is refused, not the data (33: the method needs Last.fm Pro on the
+    /// key's account, which the scrobbling methods don't). Nothing is dropped,
     /// and nothing will succeed until another key or a fixed build is used.
     /// </summary>
     ClientMisconfigured,

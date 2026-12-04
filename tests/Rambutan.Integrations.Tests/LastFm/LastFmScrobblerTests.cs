@@ -371,7 +371,7 @@ public sealed class LastFmScrobblerTests : IDisposable
     [Fact]
     public async Task ChangingTheKey_EndsTheSession_KeepsThePlays_AndSendsThemWithTheNewKey()
     {
-        // The build's key stops working (no Pro on its account): plays pile up.
+        // Last.fm refuses the build's key: plays pile up.
         _handler.EnqueueError("track.scrobble", 26, System.Net.HttpStatusCode.Forbidden);
         await StartConnectedAsync();
         Play(Tracks.Make(duration: TimeSpan.FromMinutes(3)), 90);
