@@ -792,7 +792,7 @@
                              Foreground="{StaticResource Token.Brush.Text}" />
                   <TextBlock Classes="settinghelp" Text="{l:T settings.lastfm.key.help}" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                   <Button Content="{l:T settings.lastfm.key.use}"
                           Command="{Binding UseLastFmKeyCommand}"
                           IsEnabled="{Binding LastFmCanUseKey}" />
