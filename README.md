@@ -5,57 +5,119 @@
 <h1 align="center">Rambutan Music Player</h1>
 
 <p align="center">
-  A fast, native desktop app for YouTube Music, for Windows and Linux.
+  <b>YouTube Music, as a real desktop app.</b><br>
+  Native, fast and private by default, for Windows and Linux.
 </p>
 
 <p align="center">
-  <a href="https://github.com/ophionos/Rambutan/releases">Download</a> ·
-  <a href="#features">Features</a> ·
+  <a href="https://github.com/ophionos/Rambutan/releases"><b>Download</b></a> ·
+  <a href="#highlights">Highlights</a> ·
+  <a href="#everything-it-does">Features</a> ·
   <a href="#install">Install</a> ·
-  <a href="#settings">Settings</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/now-playing.png" alt="Now Playing: the album artwork on the left and synced lyrics on the right, with the current line highlighted" width="820">
+  <img src="docs/screenshots/now-playing.png" alt="Now Playing: the album artwork of Glass Animals' Dreamland beside its lyrics, the current line lit word by word, over a visualizer, with the window tinted by the cover" width="900">
 </p>
 
 Rambutan plays your YouTube Music library, playlists and recommendations in a
-real desktop app, not a website in a window. It opens in under half a second,
-stays light on memory while it plays, and fits into your desktop: media keys,
-the system's media controls, a tray icon and a mini player.
+native app, not a website in a window. It opens in under half a second, stays
+light while it plays, and takes the colour of whatever is playing.
 
-Around the music it adds what a desktop player should have: lyrics that
-follow the song, a visualizer, an equalizer, crossfade, downloads you can play
-offline, a remote on your phone and an overlay for your stream.
+Around the music it brings what a desktop player should have: lyrics that
+follow the song word by word, a visualizer, an equalizer, gapless playback and
+crossfade, downloads that play offline, your own music files beside your
+library, listening stats, a remote on your phone and an overlay for your
+stream.
 
-Rambutan is not affiliated with, or endorsed by, Google or YouTube. You need
-your own YouTube Music account to use your library.
+## Highlights
 
-## Features
+### Lyrics that sing along
+
+Synced lyrics light up word by word where word timing exists, and line by line
+everywhere else. They come from LRCLIB or YouTube Music's own lyrics, from an
+`.lrc` file beside your music, or from lyrics you import and time yourself. A
+visualizer fills the pane behind them, in your accent colour or the cover's.
+
+<p align="center">
+  <img src="docs/screenshots/fullscreen.png" alt="Now Playing in fullscreen across an ultrawide screen: the artwork on the left, lyrics on the right, visualizer bars behind both" width="900"><br>
+  <sub>Fullscreen, for a second screen or a party. Here on a 3440 × 1440 ultrawide.</sub>
+</p>
+
+### Made for browsing
+
+Home, albums, artists, playlists, radio and search, with real artwork
+everywhere, and the window tinted by the cover that is playing. Wide windows
+get more: an album page shows more by its artist beside the tracks, and search
+puts albums, playlists and artists in a column of their own.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/home.png" alt="Home: shelves of playlists with their covers, and mood chips above them"></td>
+    <td width="50%"><img src="docs/screenshots/album.png" alt="An album page: the track list on the left, the artist's top songs, albums and singles on the right"></td>
+  </tr>
+  <tr>
+    <td align="center">Home</td>
+    <td align="center">An album, with more by the artist beside it</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/artist.png" alt="An artist page: a round portrait, top songs with their play counts, and the albums"></td>
+    <td width="50%"><img src="docs/screenshots/search.png" alt="Search results: the top result, videos and songs on the left; albums, playlists and artists as cards on the right"></td>
+  </tr>
+  <tr>
+    <td align="center">An artist</td>
+    <td align="center">Search</td>
+  </tr>
+</table>
+
+### Your listening, on your computer
+
+A Stats page shows the time you listened in the last week, month or year
+against the period before, the hours you listen, your streaks, and your top
+songs, artists and albums. It comes from a play log that never leaves your
+computer, and Settings turns it off or clears it.
+
+<p align="center">
+  <img src="docs/screenshots/stats.png" alt="The Stats page for a month: time listened, plays and streaks, a bar per day, a heatmap of the hours, and the top songs, artists and albums" width="900">
+</p>
+
+### Small when you want it
+
+The mini player shrinks the window to one strip that can stay on top of your
+other windows. Media keys, the system's media controls, a tray icon and (on
+Windows) buttons under the taskbar preview work as you expect.
+
+<p align="center">
+  <img src="docs/screenshots/mini-player.png" alt="The mini player: artwork, title, artist, playback controls and a progress bar in one small strip" width="560">
+</p>
+
+### Private by default
+
+Everything that sends data off your computer is off until you turn it on:
+Last.fm, ListenBrainz, Discord, online lyrics lookups, finding your music files
+on YouTube Music and the phone remote. Each setting says exactly what it
+sends. There is no telemetry, and a crash report leaves your computer only if
+you submit it yourself.
+
+<p align="center">
+  <img src="docs/screenshots/settings.png" alt="Settings in two columns: Appearance, Language and Behavior on the left; ListenBrainz, the phone remote and the OBS overlay on the right, each with a description of what it does and sends" width="900">
+</p>
+
+<sub>Screenshots show live YouTube Music data in a signed-out session. The
+Stats page shows a sample play log.</sub>
+
+## Everything it does
 
 **Listen**
 - Search, Home, Moods & genres, albums, artists, playlists, radio and your
   library, with likes, saves and playlist editing.
 - Your YouTube Music history, under Library, grouped as YouTube Music groups
   it. You can remove a song from it.
-- Listening stats, on their own page in the sidebar: the time you listened in the last week,
-  month or year against the period before, when you listen, your streaks,
-  and your top songs, artists and albums. They come from a play log that
-  stays on your computer; Settings turns it off or clears it.
 - Gapless playback, crossfade, volume normalization and a 10-band equalizer.
 - A queue you can reorder, restored when you start the app again.
 - A choice of output device.
-- Music files on your computer: choose the folders that hold them, and play
-  their songs beside YouTube Music, under Library, On this computer. Search
-  finds them too, with no connection. Their lyrics come from an `.lrc` file
-  beside the song, or from its tags. A song without a cover of its own shows
-  its folder's picture (`cover.jpg`, `folder.jpg` and the like).
-- Any other music file plays too: open it (Ctrl+O), or drop files or a folder
-  on the window to play them, or on the queue to add them to its end.
-- If you turn it on, a song from your computer is looked for on YouTube Music
-  when it plays or you open its menu. A match gives it a radio for autoplay,
-  likes and playlists, and the cover, artist or album its tags lack.
+- Pin albums and playlists to the sidebar.
 
 **Now Playing**
 - The artwork and the lyrics side by side, or either one alone, over a
@@ -68,6 +130,21 @@ your own YouTube Music account to use your library.
   optional set of animated presets.
 - An accent colour of your choice: Rambutan red, the playing cover's colour,
   or any colour you pick. The phone remote follows it.
+
+**Your own music**
+- Choose the folders that hold your music files, and play their songs beside
+  YouTube Music, under Library, On this computer. Search finds them too, with
+  no connection.
+- Their lyrics come from an `.lrc` file beside the song, or from its tags. A
+  song without a cover of its own shows its folder's picture (`cover.jpg`,
+  `folder.jpg` and the like).
+- Any other music file plays too: open it (Ctrl+O), or drop files or a folder
+  on the window to play them, or on the queue to add them to its end.
+- Local playlists, which can hold songs from YouTube Music and from your
+  computer, import M3U files and export as `.m3u8`.
+- If you turn it on, a song from your computer is looked for on YouTube Music
+  when it plays or you open its menu. A match gives it a radio for autoplay,
+  likes and playlists, and the cover, artist or album its tags lack.
 
 **Offline**
 - Download songs, albums and playlists, and play them with no connection.
@@ -87,6 +164,8 @@ your own YouTube Music account to use your library.
   artists' stations from LB Radio on their pages, beside Last.fm's, and the
   Daily Jams, Weekly Jams and Weekly Exploration it makes for you, on Home.
 - **Discord:** show what you are listening to in your status.
+- **Spotify import (experimental):** bring your playlists over from Spotify's
+  data export, a CSV of songs, or public share links.
 
 **Your desktop**
 - Media keys and the system's media controls (Windows media overlay, MPRIS on
@@ -99,28 +178,9 @@ your own YouTube Music account to use your library.
   names on every control, and a reduced-motion mode.
 - Profiles, each with its own sign-in, settings, queue and downloads.
 
-**Private by default.** Everything that sends data off your computer is off
-until you turn it on: Last.fm, ListenBrainz, Discord, online lyrics lookups, finding your
-music files on YouTube Music and the phone remote. Each setting says exactly
-what it sends. There is no telemetry.
-
-<table>
-  <tr>
-    <td><img src="docs/screenshots/home.png" alt="Home: rows of recommended playlists, with the queue open on the right"></td>
-    <td><img src="docs/screenshots/album.png" alt="An album page with its track list"></td>
-  </tr>
-  <tr>
-    <td align="center">Home, with the queue</td>
-    <td align="center">An album</td>
-  </tr>
-</table>
-
-<p align="center">
-  <img src="docs/screenshots/mini-player.png" alt="The mini player: artwork, title, playback controls and a progress bar in one small strip" width="560"><br>
-  The mini player
-</p>
-
-<sub>Screenshots are from the app's demo mode, which uses placeholder artwork.</sub>
+Rambutan is not affiliated with, or endorsed by, Google or YouTube. You need
+your own YouTube Music account to use your library; browsing, search and
+playback work without one.
 
 ## Install
 
@@ -174,17 +234,17 @@ Everything is in **Settings**, in the sidebar. The sections are:
 | Section | What you set there |
 |---|---|
 | Account | Your sign-in. |
-| Appearance | The accent colour, the album-art tint, the visualizer's style, colour and frame rate, and motion. |
-| Behavior | Whether closing the window keeps Rambutan running in the tray, (Windows) the media controls on the taskbar, and the notification when the track changes. |
-| Playback | Crossfade, volume normalization, streaming quality, autoplay, the audio cache and the output device. |
-| Equalizer | The 10-band equalizer. |
-| Lyrics | Online lyrics lookups on LRCLIB or YouTube Music, as chosen in the lyrics pane (off until you turn them on). |
+| Playback | Crossfade, volume normalization, streaming quality, autoplay, the equalizer, the audio cache and the output device. |
 | Downloads | The download folder, and exporting downloads as audio files. |
 | Music on this computer | The folders that hold your music files, Rescan, and finding them on YouTube Music (off until you turn it on). |
+| Appearance | The accent colour, the album-art tint, the visualizer's style, colour and frame rate, and motion. |
+| Language | The display language. |
+| Behavior | Whether closing the window keeps Rambutan running in the tray, (Windows) the media controls on the taskbar, and the notification when the track changes. |
+| Lyrics | Online lyrics lookups on LRCLIB or YouTube Music, as chosen in the lyrics pane (off until you turn them on). |
+| Listening history | The play log behind Stats, and adding your plays to your YouTube Music history (off until you turn it on). |
+| Discord, Last.fm, ListenBrainz | Turn on Discord and choose what it shows; connect to Last.fm or ListenBrainz. |
 | Phone remote | Turn the remote on and pair a phone. |
 | OBS overlay | Turn the overlay on, copy its address, and edit its style. |
-| Last.fm, ListenBrainz, Discord | Connect to Last.fm or ListenBrainz; turn on Discord and choose what it shows. |
-| Language | The display language. |
 | Updates | Check for a new build. |
 
 To add a profile or switch to another one, open the account menu at the
