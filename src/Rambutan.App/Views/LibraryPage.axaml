@@ -189,7 +189,8 @@
 
       <!-- The card tabs. Scrolling near the end loads the next page, as playlists
            do (code-behind). Songs and History scroll in their own lists below, so
-           this scroller has no section (and keeps no position) on theirs. -->
+           this scroller has no section (and keeps no position) on theirs. Only
+           the cards in view are built (Controls/VirtualizingCardPanel). -->
       <ScrollViewer x:Name="Scroller" Classes="pagescroll"
                     DataContext="{Binding #Root.((vm:LibraryPageViewModel)DataContext).CardSection}"
                     controls:ScrollMemory.IsEnabled="True">
@@ -205,7 +206,7 @@
                       controls:RovingFocus.IsEnabled="True">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <WrapPanel Orientation="Horizontal" ItemSpacing="4" LineSpacing="8" />
+              <controls:VirtualizingCardPanel ItemSpacing="4" LineSpacing="8" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
