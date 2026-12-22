@@ -395,6 +395,13 @@ file sink), never to files directly.
   Signed out, neither shows; a playlist card's copy to a local playlist
   does, since it only reads. No Rename or Delete on a card: they stay on the
   playlist's page.
+- Library's card tabs build only the cards in view:
+  `Controls/VirtualizingCardPanel` (the arithmetic is `Core/Layout/CardGrid`)
+  is their items panel, for equal cards in a page's ScrollViewer. It keeps the
+  card that last had the focus built, and `Controls/RovingFocus` asks it for
+  the cards a key can reach, so the arrow keys, Home, End and Tab act as on
+  the whole grid. A card is reused for another entry, so what `EntryCard`
+  shows must follow its DataContext.
 - Page heroes: the playlist, album, local playlist and station pages put
   their hero in `Controls/CollapsingHero`, which gives way to a thin bar
   (cover, title, Play, and More with the hero row's other actions) once the
