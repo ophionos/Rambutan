@@ -667,7 +667,8 @@ file sink), never to files directly.
   resolves again with it (`bypassCache`; when that URL is over 4 s away, one more
   run without Deno goes on beside the wait, and the first URL that is served
   whole plays), and the next track uses it from the
-  start (`IStreamSource.ResolveNextAsync`, which every decorator passes on).
+  start (`IStreamSource.ResolveNextAsync`, which every decorator passes on). A
+  download does too, and resolves once more when its URL stops before the end.
   Without Deno the run passes `--no-js-runtimes`, or yt-dlp would take one from
   the PATH.
 - Updates: `Integrations/UpdateService` (Velopack). A check only downloads;

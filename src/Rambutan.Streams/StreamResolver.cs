@@ -38,8 +38,8 @@ public sealed record ResolvedStream
 /// four when measured). With one (<see cref="DenoManager"/>) none were cut off, but
 /// the run takes longer and the URL is served only from
 /// <see cref="ResolvedStream.AvailableAtUtc"/>. So a play goes without first and
-/// takes the runtime when it must resolve again; the next track, which has time,
-/// takes it from the start.
+/// takes the runtime when it must resolve again; the next track and a download,
+/// which have time, take it from the start.
 /// </para>
 /// </summary>
 public sealed partial class StreamResolver
@@ -146,7 +146,7 @@ public sealed partial class StreamResolver
         string videoId, bool bypassCache = false, CancellationToken ct = default) =>
         ResolveServedAsync(videoId, bypassCache, withRuntime: bypassCache, MaxPlayWait, ct);
 
-    /// <summary>Resolves for a play still to come, which has time for the runtime.
+    /// <summary>Resolves for a play still to come or a download, which have time for the runtime.
     /// Returns once googlevideo serves the URL.</summary>
     public Task<ResolvedStream> ResolveNextAsync(string videoId, CancellationToken ct = default) =>
         ResolveServedAsync(videoId, bypassCache: false, withRuntime: true, MaxWait, ct);
