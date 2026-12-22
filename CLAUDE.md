@@ -191,6 +191,9 @@ file sink), never to files directly.
   ancestor hides it, its style sets `controls:HiddenAnimations.Stop` and the
   animation's selector leaves out `.unseen`; loading bars are covered for all
   (`Controls/HiddenAnimations`, enforced by `HiddenAnimationsTests`).
+  A selector under an ancestor's class names its control types, never
+  `:is(Control)`: that would keep every page with an icon in memory after it is
+  left (an Avalonia bug, enforced by `PageMemoryTests`).
 - Accent: the user's choice (Rambutan red, the cover's colour, or custom).
   `Services/ThemeColors` resolves it, `Core/Appearance/AccentPalette` makes it
   readable and derives the rest (the Fluent ramp, button states, white or dark
