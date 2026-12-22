@@ -28,6 +28,12 @@ public sealed class LocalFirstSource(
         return new ResolvedMedia(file.Path, file.Tags!.Codec, LocalTracks.LoudnessDb(file.Tags));
     }
 
+    /// <inheritdoc cref="ResolveAsync"/>
+    public Task<ResolvedMedia> ResolveNextAsync(string videoId, CancellationToken ct = default) =>
+        LocalIds.IsLocal(videoId)
+            ? ResolveAsync(videoId, bypassCache: false, ct)
+            : inner.ResolveNextAsync(videoId, ct);
+
     public bool IsWarm(string videoId) =>
         LocalIds.IsLocal(videoId) || inner is not IStreamWarmer warmer || warmer.IsWarm(videoId);
 

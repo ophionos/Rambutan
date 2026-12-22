@@ -32,10 +32,22 @@ public sealed class CachingStreamSource(StreamResolver resolver, AudioDiskCache 
     {
         if (bypassCache)
             cache.Remove(videoId); // fault retry: never serve the failing file again
-        else if (cache.TryGet(videoId, resolver.Quality) is { } hit)
-            return new ResolvedMedia(hit.Path, hit.AudioCodec, hit.LoudnessDb);
+        else if (TryGetPreferred(videoId) is { } hit)
+            return hit;
 
-        var stream = await resolver.ResolveAsync(videoId, bypassCache, ct);
+        return Stream(await resolver.ResolveAsync(videoId, bypassCache, ct));
+    }
+
+    public async Task<ResolvedMedia> ResolveNextAsync(string videoId, CancellationToken ct = default) =>
+        TryGetPreferred(videoId) ?? Stream(await resolver.ResolveNextAsync(videoId, ct));
+
+    private ResolvedMedia? TryGetPreferred(string videoId) =>
+        cache.TryGet(videoId, resolver.Quality) is { } hit
+            ? new ResolvedMedia(hit.Path, hit.AudioCodec, hit.LoudnessDb)
+            : null;
+
+    private ResolvedMedia Stream(ResolvedStream stream)
+    {
         _ = FillCacheAsync(stream);
         return new ResolvedMedia(stream.Url, stream.AudioCodec, stream.LoudnessDb);
     }

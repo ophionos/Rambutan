@@ -6,6 +6,14 @@ public interface IStreamSource
 {
     /// <param name="bypassCache">Force re-resolution (used when a cached URL has expired).</param>
     Task<ResolvedMedia> ResolveAsync(string videoId, bool bypassCache = false, CancellationToken ct = default);
+
+    /// <summary>
+    /// Resolves the track that plays after the current one. Nobody waits for it yet,
+    /// so a source may take a slower way that fails less often. A decorator passes
+    /// it on.
+    /// </summary>
+    Task<ResolvedMedia> ResolveNextAsync(string videoId, CancellationToken ct = default) =>
+        ResolveAsync(videoId, bypassCache: false, ct);
 }
 
 /// <summary>

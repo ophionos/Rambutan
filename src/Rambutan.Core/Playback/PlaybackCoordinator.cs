@@ -708,7 +708,7 @@ public sealed class PlaybackCoordinator : IDisposable
             if (next is null)
                 return;
 
-            var media = await _streams.ResolveAsync(next.VideoId, bypassCache: false, ct);
+            var media = await _streams.ResolveNextAsync(next.VideoId, ct);
             if (Superseded())
                 return;
 

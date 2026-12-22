@@ -34,6 +34,21 @@ internal sealed class FakeStreamSource : IStreamSource, IOfflineAvailability
         return tcs;
     }
 
+    private readonly List<string> _nextCalls = [];
+
+    /// <summary>The tracks asked for as the next one; <see cref="Calls"/> has them too.</summary>
+    public IReadOnlyList<string> NextCalls
+    {
+        get { lock (_lock) return _nextCalls.ToArray(); }
+    }
+
+    public Task<ResolvedMedia> ResolveNextAsync(string videoId, CancellationToken ct = default)
+    {
+        lock (_lock)
+            _nextCalls.Add(videoId);
+        return ResolveAsync(videoId, bypassCache: false, ct);
+    }
+
     public async Task<ResolvedMedia> ResolveAsync(
         string videoId, bool bypassCache = false, CancellationToken ct = default)
     {

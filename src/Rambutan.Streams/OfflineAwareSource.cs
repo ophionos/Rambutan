@@ -20,15 +20,22 @@ public sealed class OfflineAwareSource(
     IStreamSource inner, Func<CancellationToken, Task<Connectivity>> check)
     : IStreamSource, IStreamWarmer, IOfflineAvailability
 {
-    public async Task<ResolvedMedia> ResolveAsync(
-        string videoId, bool bypassCache = false, CancellationToken ct = default)
+    public Task<ResolvedMedia> ResolveAsync(
+        string videoId, bool bypassCache = false, CancellationToken ct = default) =>
+        OrLocalAsync(videoId, token => inner.ResolveAsync(videoId, bypassCache, token), mayPlayLocal: !bypassCache, ct);
+
+    public Task<ResolvedMedia> ResolveNextAsync(string videoId, CancellationToken ct = default) =>
+        OrLocalAsync(videoId, token => inner.ResolveNextAsync(videoId, token), mayPlayLocal: true, ct);
+
+    private async Task<ResolvedMedia> OrLocalAsync(
+        string videoId, Func<CancellationToken, Task<ResolvedMedia>> resolve, bool mayPlayLocal, CancellationToken ct)
     {
         try
         {
-            return await GuardAsync(videoId, token => inner.ResolveAsync(videoId, bypassCache, token), ct);
+            return await GuardAsync(videoId, resolve, ct);
         }
         catch (OfflineException) when (
-            !bypassCache && inner is ILocalFallback local && local.TryLocal(videoId) is { } media)
+            mayPlayLocal && inner is ILocalFallback local && local.TryLocal(videoId) is { } media)
         {
             // A local copy below the quality preference: worse than the stream,
             // better than nothing while the network is down.

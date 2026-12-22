@@ -10,16 +10,18 @@ namespace Rambutan.App.Services;
 
 /// <summary>
 /// First-run/startup preparation: ffmpeg shared libraries (download on Windows),
-/// FFmpeg binding initialization, and the yt-dlp binary.
+/// FFmpeg binding initialization, the yt-dlp binary, and Deno behind it.
 ///
 /// Nothing in the shell blocks on this — browsing and search need neither sidecar,
 /// so the window opens on Home while the download runs behind it. Playback is what
 /// waits, via <see cref="SidecarGate"/> awaiting <see cref="Ready"/>.
 /// </summary>
+/// <param name="deno">Installed in the background once yt-dlp is ready; playback never waits for it.</param>
 /// <param name="needsYtDlp">False in demo mode: its audio is generated, so it never
 /// resolves a stream, and installing or updating yt-dlp would only change the
 /// shared tools folder behind the installed app's back.</param>
-public sealed class SidecarBootstrapper(YtDlpManager ytDlp, FfmpegManager ffmpeg, bool needsYtDlp = true)
+public sealed class SidecarBootstrapper(
+    YtDlpManager ytDlp, FfmpegManager ffmpeg, DenoManager deno, bool needsYtDlp = true)
 {
     private readonly Lock _sync = new();
     private Task? _run;
@@ -86,6 +88,7 @@ public sealed class SidecarBootstrapper(YtDlpManager ytDlp, FfmpegManager ffmpeg
         // playback never wait on it, and a failed update just means today's
         // binary keeps working as well as it did yesterday.
         _ = Task.Run(UpdateYtDlpAsync);
+        _ = Task.Run(InstallDenoAsync);
 
         status?.Report(Strings.Get("sidecar.ready"));
     }
@@ -100,6 +103,23 @@ public sealed class SidecarBootstrapper(YtDlpManager ytDlp, FfmpegManager ffmpeg
         catch (Exception ex)
         {
             AppLog.Write("sidecar", $"yt-dlp update failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>A failure costs only what the runtime adds, so it is logged and
+    /// tried again at the next start.</summary>
+    private async Task InstallDenoAsync()
+    {
+        try
+        {
+            if (deno.InstalledPath is not null)
+                return;
+            await deno.EnsureAsync();
+            AppLog.Write("sidecar", "Deno is installed");
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("sidecar", $"Deno install failed; yt-dlp runs without it: {ex.Message}");
         }
     }
 

@@ -1,3 +1,4 @@
+using Rambutan.Core.Diagnostics;
 using Rambutan.Core.Downloads;
 using Rambutan.Core.Models;
 
@@ -6,7 +7,7 @@ namespace Rambutan.Streams;
 /// <summary>
 /// Fetches a download: a copy of the cached file when the audio cache already
 /// holds the track at the current quality, else a ranged-chunk download of a
-/// freshly resolved googlevideo URL.
+/// googlevideo URL resolved as the next track's is, since a download has time.
 /// </summary>
 public sealed class GoogleVideoFetcher : IAudioFetcher, IDisposable
 {
@@ -37,13 +38,30 @@ public sealed class GoogleVideoFetcher : IAudioFetcher, IDisposable
         if (_cache?.TryGet(videoId, quality) is { } cached && await TryCopyAsync(cached.Path, target, progress, ct))
             return new FetchedAudio(cached.AudioCodec, Itag: null, quality, cached.LoudnessDb);
 
-        var stream = await _resolver.ResolveAsync(videoId, bypassCache: false, ct);
-        var total = await _fetcher.FetchAsync(
-            stream.Url, target, (written, length) => progress.Report(new DownloadProgress(written, length)), ct);
-        if (total is null || target.Length != total)
-            throw new IOException("the server stopped sending the audio before the end");
+        var stream = await _resolver.ResolveNextAsync(videoId, ct);
+        if (!await TryDownloadAsync(stream.Url, target, progress, ct))
+        {
+            // The URL may be one a play resolved earlier, which googlevideo can cut
+            // off after its first megabyte. Another URL can be another encoding, so
+            // the file starts over.
+            AppLog.Write("downloads", $"the URL of {videoId} stopped before the end; resolving again");
+            target.SetLength(0);
+            target.Position = 0;
+            stream = await _resolver.ResolveAsync(videoId, bypassCache: true, ct);
+            if (!await TryDownloadAsync(stream.Url, target, progress, ct))
+                throw new IOException("the server stopped sending the audio before the end");
+        }
 
         return new FetchedAudio(stream.AudioCodec, stream.Itag, stream.Quality, stream.LoudnessDb);
+    }
+
+    /// <summary>False when the server stopped before the end.</summary>
+    private async Task<bool> TryDownloadAsync(
+        string url, Stream target, IProgress<DownloadProgress> progress, CancellationToken ct)
+    {
+        var total = await _fetcher.FetchAsync(
+            url, target, (written, length) => progress.Report(new DownloadProgress(written, length)), ct);
+        return total is not null && target.Length == total;
     }
 
     /// <summary>False when the cached file went away or couldn't be read; the
