@@ -3,6 +3,10 @@ using System.Text.RegularExpressions;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Rambutan.App.Services;
+using Rambutan.App.ViewModels;
+using Rambutan.Core.Settings;
+using Rambutan.Integrations;
 
 namespace Rambutan.App.Tests;
 
@@ -51,6 +55,64 @@ public class PageMemoryTests
         control.UpdateLayout();
         Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         Dispatcher.UIThread.RunJobs();
+    }
+
+    [Fact]
+    public void ASettingsPage_IsNotKeptByTheServicesItListensTo() => Headless.Run(() =>
+    {
+        var appearance = new AppearanceSettings();
+        var updates = new UpdateService(null);
+
+        var left = Enumerable.Range(0, 5).Select(_ => MakeSettings(appearance, updates)).ToList();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.Equal(0, left.Count(page => page.IsAlive));
+        GC.KeepAlive(appearance);
+        GC.KeepAlive(updates);
+    });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference MakeSettings(AppearanceSettings appearance, UpdateService updates) =>
+        new(new SettingsPageViewModel(
+            new PlaybackSettings(), new AppSettings(), appearance, updates, new SessionViewModel(), () => { }));
+
+    private sealed class Source
+    {
+        public event Action? Changed;
+        public int Listeners => Changed?.GetInvocationList().Length ?? 0;
+        public void Raise() => Changed?.Invoke();
+    }
+
+    private sealed class Listener
+    {
+        public int Heard { get; set; }
+    }
+
+    private static void Listen(Source source, Listener listener) =>
+        WeakListener.Listen(source, listener, static (s, h) => s.Changed += h, static (s, h) => s.Changed -= h,
+            static l => l.Heard++);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ListenAndForget(Source source) => Listen(source, new Listener());
+
+    [Fact]
+    public void AWeakListener_HearsChangesWhileAlive_AndLeavesTheEventAfterwards()
+    {
+        var source = new Source();
+        var kept = new Listener();
+        Listen(source, kept);
+        ListenAndForget(source);
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        source.Raise();
+        source.Raise();
+
+        Assert.Equal(2, kept.Heard);
+        Assert.Equal(1, source.Listeners);
     }
 
     [Fact]

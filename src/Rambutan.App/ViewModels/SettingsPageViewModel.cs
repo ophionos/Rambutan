@@ -311,18 +311,19 @@ public partial class SettingsPageViewModel : ViewModelBase
         }, "settings.appearance.accent.pick",
             "settings.appearance.accent.hexName", "settings.appearance.accent.invalid");
         _systemMotionNote = MotionNote(appearance.SystemReducesMotion);
-        appearance.PropertyChanged += (_, e) =>
+        WeakListener.ListenToProperties(appearance, this, static (vm, name) =>
         {
-            if (e.PropertyName == nameof(AppearanceSettings.SystemReducesMotion))
-                SystemMotionNote = MotionNote(appearance.SystemReducesMotion);
-        };
+            if (name == nameof(AppearanceSettings.SystemReducesMotion))
+                vm.SystemMotionNote = MotionNote(vm._appearance!.SystemReducesMotion);
+        });
         _selectedLanguage = Languages.FirstOrDefault(l => l.Code == app.Language) ?? Languages[0];
         Strings.WhenChanged(this, static vm => vm.RefreshText());
         _audioCacheSizeMb = app.AudioCacheSizeMb;
         _audioQualityIndex = (int)playback.AudioQuality;
         _versionDisplay = Strings.Format("settings.updates.version", ("version", updates.CurrentVersion));
         OnStagedChanged();
-        updates.StagedChanged += OnStagedChanged;
+        WeakListener.Listen(updates, this, static (s, h) => s.StagedChanged += h, static (s, h) => s.StagedChanged -= h,
+            static vm => vm.OnStagedChanged());
 
         _discord = discord;
         _discordAvailable = discord?.IsAvailable ?? false;
@@ -333,7 +334,10 @@ public partial class SettingsPageViewModel : ViewModelBase
         _discordSharingNote = SharingNote(DiscordOptions(app), _discordEnabled);
         RefreshDiscordStatus();
         if (discord is not null)
-            discord.ConnectionChanged += () => Dispatcher.UIThread.Post(RefreshDiscordStatus);
+        {
+            WeakListener.Listen(discord, this, static (s, h) => s.ConnectionChanged += h, static (s, h) => s.ConnectionChanged -= h,
+                static vm => Dispatcher.UIThread.Post(vm.RefreshDiscordStatus));
+        }
         _lastFm = lastFm;
         _openUrl = openUrl;
         _lastFmScrobbling = app.LastFmScrobbling;
@@ -341,7 +345,8 @@ public partial class SettingsPageViewModel : ViewModelBase
         if (lastFm is not null)
         {
             RefreshLastFm();
-            lastFm.Changed += () => Dispatcher.UIThread.Post(RefreshLastFm);
+            WeakListener.Listen(lastFm, this, static (s, h) => s.Changed += h, static (s, h) => s.Changed -= h,
+                static vm => Dispatcher.UIThread.Post(vm.RefreshLastFm));
         }
     }
 

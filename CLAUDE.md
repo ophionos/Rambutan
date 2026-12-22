@@ -270,7 +270,9 @@ file sink), never to files directly.
   page it leaves on the back stack and drops the forward stack, and each
   entry remembers its sidebar section, so Back lights the entry it returns
   to. The root already showing adds nothing, and a root made anew (Settings,
-  a rebuilt Library) takes its place. The history is cleared when requests
+  a rebuilt Library) takes the old one's place, in the history too. A view
+  model made for each visit listens to app-lifetime services only through
+  `Services/WeakListener`, or the service keeps its page. The history is cleared when requests
   go out as someone else (`OnSignInChanged`), and a `rambutan://search`
   link starts without one.
 - Sidebar pins: albums, YouTube Music playlists and local playlists the user

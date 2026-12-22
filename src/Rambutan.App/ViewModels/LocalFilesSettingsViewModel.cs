@@ -59,7 +59,8 @@ public partial class LocalFilesSettingsViewModel : ViewModelBase
         _matches = matches;
         _paths = paths ?? LocalPaths.Platform;
         post ??= action => Dispatcher.UIThread.Post(action);
-        scans.Changed += () => post(Refresh);
+        WeakListener.Listen(scans, this, static (s, h) => s.Changed += h, static (s, h) => s.Changed -= h,
+            vm => post(vm.Refresh));
         Refresh();
     }
 

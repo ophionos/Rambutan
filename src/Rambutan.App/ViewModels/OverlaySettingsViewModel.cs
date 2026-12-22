@@ -57,7 +57,8 @@ public partial class OverlaySettingsViewModel : ViewModelBase
         _persist = persist;
         _enabled = app.OverlayEnabled;
         Refresh();
-        overlay.Changed += () => Dispatcher.UIThread.Post(Refresh);
+        WeakListener.Listen(overlay, this, static (s, h) => s.Changed += h, static (s, h) => s.Changed -= h,
+            static vm => Dispatcher.UIThread.Post(vm.Refresh));
         Strings.WhenChanged(this, static vm => vm.Refresh());
     }
 

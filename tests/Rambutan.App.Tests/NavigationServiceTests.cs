@@ -95,6 +95,24 @@ public class NavigationServiceTests
     }
 
     [Fact]
+    public void ARootMadeAnew_TakesTheOldOnesPlaceInTheHistoryToo()
+    {
+        var nav = Create();
+        nav.GoTo(new Page(), NavSection.Settings);
+        nav.OpenAlbum("MPREb_a");
+        var fresh = new Page();
+
+        nav.GoTo(fresh, NavSection.Settings);
+        nav.Back();
+        Assert.IsType<AlbumPageViewModel>(nav.Current);
+        nav.Back();
+
+        Assert.Same(fresh, nav.Current);
+        Assert.Equal(NavSection.Settings, nav.Section);
+        Assert.False(nav.CanGoBack);
+    }
+
+    [Fact]
     public void RootNavigation_DropsTheForwardHistory()
     {
         var nav = Create();

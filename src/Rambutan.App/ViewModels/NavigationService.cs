@@ -459,10 +459,33 @@ public partial class NavigationService : ViewModelBase
             }
         }
 
+        ReplaceInHistory(page, section);
         Section = section;
         _currentIsRoot = true;
         Current = page;
         UpdateHistoryState();
+    }
+
+    /// <summary>A root made anew takes the old one's place in the history too, so
+    /// visiting Settings again and again doesn't keep a page for each visit.</summary>
+    private void ReplaceInHistory(ViewModelBase page, NavSection section)
+    {
+        if (section == NavSection.None)
+            return;
+        Replace(_backStack);
+        Replace(_forwardStack);
+
+        void Replace(Stack<Entry> stack)
+        {
+            if (!stack.Any(IsOlder))
+                return;
+            var entries = stack.Reverse().ToArray();
+            stack.Clear();
+            foreach (var entry in entries)
+                stack.Push(IsOlder(entry) ? entry with { Page = page } : entry);
+        }
+
+        bool IsOlder(Entry entry) => entry.IsRoot && entry.Section == section && !ReferenceEquals(entry.Page, page);
     }
 
     /// <summary>
