@@ -180,9 +180,11 @@ file sink), never to files directly.
   page-background layer with translucent panels above it (Avalonia has no
   backdrop blur). `Controls/PageBackground` measures each cover once as it
   arrives (`Core/Appearance/CoverBackdrop`): the weaker its colour, the greyer
-  and dimmer it is drawn (from a greyed copy of its small decode, never a
-  second pass per frame), so a pastel reads as neutral dark, not brown; a
-  vivid cover is drawn as it is.
+  and dimmer it is drawn, so a pastel reads as neutral dark, not brown; a
+  vivid cover keeps its colours. It then blurs the cover's small decode
+  (`Core/Appearance/BackdropBlur`) and draws that picture scaled up, blurring
+  again only when the window's size clearly changed. Never a live
+  `BlurEffect` there: it runs again for every frame anything above it causes.
   An endless animation (`IterationCount="Infinite"`) must stop matching a
   hidden control: Avalonia only pauses it, and a paused one still wakes the UI
   thread every frame. Its selector asks for `[IsVisible=True]`, or, when an
