@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:Rambutan.App.Views"
         xmlns:controls="using:Rambutan.App.Controls">
 
   <!-- Shared surface styles: catalog cards, sidebar nav, hoverable track rows.
@@ -631,20 +632,23 @@
 
   <!-- The mini player (MainWindow): the player bar is the whole window. What
        it has no room for folds away (fullOnly); its own buttons appear
-       (miniOnly). Setters, not local values, so the window's class can win. -->
+       (miniOnly). Setters, not local values, so the window's class can win.
+       The types are named, here and for the frame below: ":is(Control)" under an
+       ancestor's class keeps every page with an icon in memory for good
+       (AvaloniaUI/Avalonia#23208, PageMemoryTests). -->
   <Style Selector=":is(Control).miniOnly">
     <Setter Property="IsVisible" Value="False" />
   </Style>
-  <Style Selector="Window.mini :is(Control).miniOnly">
+  <Style Selector="Window.mini Button.miniOnly, Window.mini views|ToastHost.miniOnly">
     <Setter Property="IsVisible" Value="True" />
   </Style>
-  <Style Selector="Window.mini :is(Control).fullOnly">
+  <Style Selector="Window.mini Border.fullOnly, Window.mini StackPanel.fullOnly, Window.mini Button.fullOnly">
     <Setter Property="IsVisible" Value="False" />
   </Style>
 
   <!-- The fullscreen visualizer (MainWindow): Now Playing is the whole
        window, without the title bar, sidebar and player bar around it. -->
-  <Style Selector="Window.stagefull :is(Control).frame">
+  <Style Selector="Window.stagefull Border.frame">
     <Setter Property="IsVisible" Value="False" />
   </Style>
 

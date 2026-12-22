@@ -66,7 +66,8 @@ public partial class RemoteSettingsViewModel : ViewModelBase
         _persist = persist;
         _enabled = app.RemoteEnabled;
         Refresh();
-        remote.Changed += () => Dispatcher.UIThread.Post(Refresh);
+        WeakListener.Listen(remote, this, static (s, h) => s.Changed += h, static (s, h) => s.Changed -= h,
+            static vm => Dispatcher.UIThread.Post(vm.Refresh));
         Strings.WhenChanged(this, static vm => vm.Refresh());
     }
 

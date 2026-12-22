@@ -52,7 +52,8 @@ public partial class ListenBrainzStationsSettingsViewModel : ViewModelBase
         _homeStations = homeStations;
         _createdForOnHome = app?.ListenBrainzCreatedForOnHome ?? false;
         Refresh();
-        account.Changed += () => Dispatcher.UIThread.Post(Refresh);
+        WeakListener.Listen(account, this, static (s, h) => s.Changed += h, static (s, h) => s.Changed -= h,
+            static vm => Dispatcher.UIThread.Post(vm.Refresh));
     }
 
     /// <summary>The token field and Connect show while no token is connected.</summary>

@@ -18,11 +18,11 @@
   <!-- Fullscreen's controls fade out without input, and the title card shows
        on its own clock; under reduced motion they come and go without a fade. -->
   <UserControl.Styles>
-    <Style Selector="Panel.chromeHidden :is(Control).chrome">
+    <Style Selector="Panel.chromeHidden Border.chrome, Panel.chromeHidden StackPanel.chrome">
       <Setter Property="Opacity" Value="0" />
       <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
-    <Style Selector="Panel.chromeHidden :is(Control).chrome.held">
+    <Style Selector="Panel.chromeHidden Border.chrome.held, Panel.chromeHidden StackPanel.chrome.held">
       <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="StackPanel.titlecard">
@@ -31,7 +31,7 @@
     <Style Selector="StackPanel.titlecard.shown">
       <Setter Property="Opacity" Value="1" />
     </Style>
-    <Style Selector="Window:not(.reducedmotion) :is(Control).chrome, Window:not(.reducedmotion) StackPanel.titlecard">
+    <Style Selector="Window:not(.reducedmotion) Border.chrome, Window:not(.reducedmotion) StackPanel.chrome, Window:not(.reducedmotion) StackPanel.titlecard">
       <Setter Property="Transitions">
         <Transitions>
           <DoubleTransition Property="Opacity" Duration="0:0:0.3" />

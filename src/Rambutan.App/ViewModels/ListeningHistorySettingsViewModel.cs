@@ -54,7 +54,10 @@ public partial class ListeningHistorySettingsViewModel : ViewModelBase
         _addToYouTubeHistory = app.AddPlaysToYouTubeHistory;
         post ??= action => Dispatcher.UIThread.Post(action);
         if (youTube is not null)
-            youTube.Changed += () => post(() => OnPropertyChanged(nameof(YouTubeHistoryStatus)));
+        {
+            WeakListener.Listen(youTube, this, static (s, h) => s.Changed += h, static (s, h) => s.Changed -= h,
+                vm => post(() => vm.OnPropertyChanged(nameof(YouTubeHistoryStatus))));
+        }
     }
 
     partial void OnAddToYouTubeHistoryChanged(bool value)

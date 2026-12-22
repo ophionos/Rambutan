@@ -56,7 +56,8 @@ public partial class ListenBrainzSettingsViewModel : ViewModelBase
         Stations = stations is null ? null : new ListenBrainzStationsSettingsViewModel(stations, app, persist, homeStations);
         _scrobbling = app.ListenBrainzScrobbling;
         Refresh();
-        scrobbler.Changed += () => Dispatcher.UIThread.Post(Refresh);
+        WeakListener.Listen(scrobbler, this, static (s, h) => s.Changed += h, static (s, h) => s.Changed -= h,
+            static vm => Dispatcher.UIThread.Post(vm.Refresh));
     }
 
     /// <summary>The stations' rows; null when the app has no stations account.</summary>
