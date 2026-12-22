@@ -628,7 +628,16 @@ public sealed class DownloadStoreTests : IDisposable
         {
             Reading.Set();
             Hold?.Wait(TimeSpan.FromSeconds(10));
-            return new("opus", Title: File.ReadAllText(path));
+            try
+            {
+                return new("opus", Title: File.ReadAllText(path));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // A scan can meet a file its download still has open, which Windows
+                // refuses to a reader. A reader answers null then, never throws.
+                return null;
+            }
         }
     }
 
