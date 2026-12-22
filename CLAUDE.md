@@ -656,9 +656,12 @@ file sink), never to files directly.
   (`Streams/VerifiedDownload`). ffmpeg, whose libraries load into the process,
   is one dated BtbN build with its SHA-256 in source (`FfmpegManager.Asset`),
   never `latest`; BtbN keeps a month's last build for two years, so pin one of
-  those and change the release, the build and both hashes together. yt-dlp's
-  first download is checked against its release's `SHA2-256SUMS`; after that
-  it updates and checks itself. Deno, the JavaScript runtime yt-dlp solves
+  those and change the release, the build and both hashes together. yt-dlp
+  (`YtDlpManager`) is the unpacked build, which starts about a second sooner on
+  Windows than the single file but can't update itself. So each start looks for
+  a newer release in the background, checks its zip against that release's
+  `SHA2-256SUMS`, tries that it starts, and puts it in a folder of its own under
+  `ytdlp/`, which the next run uses; the older ones go at a later start. Deno, the JavaScript runtime yt-dlp solves
   YouTube's challenges with, is one pinned release with its hashes in source
   (`DenoManager.Asset`), installed in the background; nothing waits for it, and
   without it yt-dlp runs as it does for a play.

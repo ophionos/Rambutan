@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Web;
@@ -333,14 +334,19 @@ public sealed partial class StreamResolver
 
         try
         {
+            var runtime = withRuntime ? _deno?.InstalledPath : null;
+            var started = Stopwatch.GetTimestamp();
             var result = await ProcessRunner.RunAsync(
-                binary, Arguments(videoId, quality, withRuntime ? _deno?.InstalledPath : null),
-                ct, workingDirectory: pagesDir);
+                binary, Arguments(videoId, quality, runtime), ct, workingDirectory: pagesDir);
+            var took = Stopwatch.GetElapsedTime(started).TotalSeconds;
 
             if (result.ExitCode != 0)
                 throw new StreamResolutionException(videoId, result.StdErr.Trim());
 
-            return ParseOutput(videoId, quality, result.StdOut, TryReadLoudness(pagesDir));
+            var stream = ParseOutput(videoId, quality, result.StdOut, TryReadLoudness(pagesDir));
+            AppLog.Write("streams", string.Create(CultureInfo.InvariantCulture,
+                $"resolved {videoId} in {took:0.0} s {(runtime is null ? "without" : "with")} Deno, served in {WaitFor(stream).TotalSeconds:0.0} s"));
+            return stream;
         }
         finally
         {
