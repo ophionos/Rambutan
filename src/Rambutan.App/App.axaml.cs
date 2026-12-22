@@ -785,7 +785,7 @@ public partial class App : Application
         services.AddSingleton(sp => new ThemeColors(
             sp.GetRequiredService<AppearanceSettings>(),
             sp.GetRequiredService<PlayerBarViewModel>(),
-            sp.GetRequiredService<ArtworkCache>().GetBytesAsync));
+            sp.GetRequiredService<ArtworkCache>().GetCoverBytesAsync));
         services.AddSingleton<PlayerBarViewModel>(sp =>
         {
             var vm = new PlayerBarViewModel(
