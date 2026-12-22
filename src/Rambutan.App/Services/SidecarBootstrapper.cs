@@ -97,8 +97,7 @@ public sealed class SidecarBootstrapper(
     {
         try
         {
-            var output = await ytDlp.UpdateAsync();
-            AppLog.Write("sidecar", $"yt-dlp update: {LastLine(output)}");
+            AppLog.Write("sidecar", $"yt-dlp update: {await ytDlp.UpdateAsync()}");
         }
         catch (Exception ex)
         {
@@ -121,13 +120,5 @@ public sealed class SidecarBootstrapper(
         {
             AppLog.Write("sidecar", $"Deno install failed; yt-dlp runs without it: {ex.Message}");
         }
-    }
-
-    /// <summary>yt-dlp -U prints progress lines; the verdict is the last one.</summary>
-    private static string LastLine(string output)
-    {
-        var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries |
-                                       StringSplitOptions.TrimEntries);
-        return lines.Length > 0 ? lines[^1] : "(no output)";
     }
 }
