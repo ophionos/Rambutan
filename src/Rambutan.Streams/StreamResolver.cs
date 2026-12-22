@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Web;
+using Rambutan.Core.Diagnostics;
 using Rambutan.Core.Models;
 using Rambutan.Core.Settings;
 
@@ -109,6 +110,12 @@ public sealed partial class StreamResolver
         public int Waiters { get; set; }
     }
 
+    private static readonly HttpClient Http = new();
+
+    /// <summary>For tests: whether googlevideo cuts a URL off after its start.</summary>
+    internal Func<string, CancellationToken, Task<bool>> CutOffCheck { get; init; } =
+        (url, ct) => CutOffProbe.IsCutOffAsync(Http, url, ct);
+
     /// <summary>For tests: waits until a URL is served.</summary>
     internal Func<TimeSpan, CancellationToken, Task> Delay { get; init; } = Task.Delay;
 
@@ -131,8 +138,9 @@ public sealed partial class StreamResolver
 
     /// <summary>
     /// Resolves for a play somebody waits for: without the runtime, unless
-    /// <paramref name="bypassCache"/> says the URL that gave didn't play. Returns
-    /// once googlevideo serves the URL.
+    /// <paramref name="bypassCache"/> says the URL that gave didn't play. When the
+    /// runtime's URL is then served only after a long wait, a second run without it
+    /// goes on beside the wait. Returns once googlevideo serves the URL.
     /// </summary>
     public Task<ResolvedStream> ResolveAsync(
         string videoId, bool bypassCache = false, CancellationToken ct = default) =>
@@ -149,9 +157,57 @@ public sealed partial class StreamResolver
         string videoId, bool bypassCache, bool withRuntime, TimeSpan maxCachedWait, CancellationToken ct)
     {
         var stream = await ResolveUrlAsync(videoId, bypassCache, withRuntime, maxCachedWait, ct);
-        if (WaitFor(stream) is { Ticks: > 0 } wait)
-            await Delay(wait, ct);
+        if (WaitFor(stream) is not { Ticks: > 0 } wait)
+            return stream;
+        if (bypassCache && wait > MaxPlayWait)
+            return await ServedFirstAsync(stream, wait, ct);
+        await Delay(wait, ct);
         return stream;
+    }
+
+    /// <summary>The first to be ready: <paramref name="waiting"/> once its wait ends,
+    /// or a new URL without the runtime that googlevideo serves whole.</summary>
+    private async Task<ResolvedStream> ServedFirstAsync(
+        ResolvedStream waiting, TimeSpan wait, CancellationToken ct)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var served = Delay(wait, cts.Token);
+        var again = TryWithoutRuntimeAsync(waiting.VideoId, waiting.Quality, cts.Token);
+        try
+        {
+            if (await Task.WhenAny(served, again) == again && await again is { } stream)
+            {
+                _cache[stream.VideoId] = stream;
+                return stream;
+            }
+            await served;
+            return waiting;
+        }
+        finally
+        {
+            cts.Cancel();
+        }
+    }
+
+    /// <summary>Null when the run failed, was cancelled, or gave a URL that is cut
+    /// off. Never throws.</summary>
+    private async Task<ResolvedStream?> TryWithoutRuntimeAsync(
+        string videoId, AudioQuality quality, CancellationToken ct)
+    {
+        try
+        {
+            var stream = await _resolve(videoId, quality, false, ct);
+            return await CutOffCheck(stream.Url, ct) ? null : stream;
+        }
+        catch (OperationCanceledException)
+        {
+            return null;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("streams", $"second run of {videoId} without the runtime failed: {ex.Message}");
+            return null;
+        }
     }
 
     private async Task<ResolvedStream> ResolveUrlAsync(

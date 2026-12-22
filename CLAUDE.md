@@ -664,7 +664,9 @@ file sink), never to files directly.
   googlevideo cuts some URLs off after their first megabyte; with Deno it is
   slower and the URL answers 403 until yt-dlp's `available_at`, which the
   resolver waits for before it returns. So a play goes without Deno first and
-  resolves again with it (`bypassCache`), and the next track uses it from the
+  resolves again with it (`bypassCache`; when that URL is over 4 s away, one more
+  run without Deno goes on beside the wait, and the first URL that is served
+  whole plays), and the next track uses it from the
   start (`IStreamSource.ResolveNextAsync`, which every decorator passes on).
   Without Deno the run passes `--no-js-runtimes`, or yt-dlp would take one from
   the PATH.

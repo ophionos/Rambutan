@@ -9,11 +9,15 @@ public sealed class StreamResolverRuntimeTests
     private readonly List<bool> _runs = [];
     private readonly List<TimeSpan> _waits = [];
     private TimeSpan? _servedIn;
+    private bool _cutOff;
+    private bool _failWithoutRuntime;
 
     private StreamResolver Resolver(Func<TimeSpan, CancellationToken, Task>? delay = null) =>
         new((id, quality, withRuntime, _) =>
         {
             _runs.Add(withRuntime);
+            if (_failWithoutRuntime && !withRuntime)
+                throw new StreamResolutionException(id, "refused");
             return Task.FromResult(new ResolvedStream
             {
                 VideoId = id,
@@ -26,6 +30,7 @@ public sealed class StreamResolverRuntimeTests
             });
         })
         {
+            CutOffCheck = (_, _) => Task.FromResult(_cutOff),
             Delay = delay ?? ((wait, _) =>
             {
                 _waits.Add(wait);
@@ -114,6 +119,69 @@ public sealed class StreamResolverRuntimeTests
 
         Assert.Equal([true, false], _runs);
         Assert.Empty(_waits);
+    }
+
+    [Fact]
+    public async Task Resolving_again_with_a_long_wait_takes_a_whole_url_without_the_runtime()
+    {
+        _servedIn = StreamResolver.MaxPlayWait + TimeSpan.FromSeconds(10);
+        CancellationToken waiting = default;
+        var resolver = Resolver((_, ct) =>
+        {
+            waiting = ct;
+            return Task.Delay(Timeout.Infinite, ct);
+        });
+
+        var stream = await resolver.ResolveAsync("a", bypassCache: true, Ct);
+
+        Assert.Equal([true, false], _runs);
+        Assert.Null(stream.AvailableAtUtc);
+        Assert.True(waiting.IsCancellationRequested);
+        // The next play gets this URL, not the one still waiting.
+        Assert.Same(stream, await resolver.ResolveAsync("a", ct: Ct));
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task A_second_url_that_is_no_better_leaves_the_one_with_the_runtime(bool cutOff, bool fails)
+    {
+        _servedIn = StreamResolver.MaxPlayWait + TimeSpan.FromSeconds(10);
+        _cutOff = cutOff;
+        _failWithoutRuntime = fails;
+        var served = new TaskCompletionSource();
+        var resolver = Resolver((_, _) => served.Task);
+
+        var resolving = resolver.ResolveAsync("a", bypassCache: true, Ct);
+        Assert.False(resolving.IsCompleted);
+        served.SetResult();
+        var stream = await resolving;
+
+        Assert.Equal([true, false], _runs);
+        Assert.NotNull(stream.AvailableAtUtc);
+        Assert.Same(stream, await resolver.ResolveNextAsync("a", Ct));
+    }
+
+    [Fact]
+    public async Task Resolving_again_with_a_short_wait_runs_once()
+    {
+        _servedIn = StreamResolver.MaxPlayWait - TimeSpan.FromSeconds(1);
+        await Resolver().ResolveAsync("a", bypassCache: true, Ct);
+
+        Assert.Equal([true], _runs);
+        Assert.Single(_waits);
+    }
+
+    [Fact]
+    public async Task Giving_up_while_both_go_on_ends_the_resolve()
+    {
+        _servedIn = StreamResolver.MaxPlayWait + TimeSpan.FromSeconds(10);
+        _cutOff = true;
+        using var cts = new CancellationTokenSource();
+        var resolving = Resolver(Task.Delay).ResolveAsync("a", bypassCache: true, cts.Token);
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => resolving);
     }
 
     [Fact]
