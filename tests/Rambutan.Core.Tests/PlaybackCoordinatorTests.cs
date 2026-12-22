@@ -118,6 +118,16 @@ public class PlaybackCoordinatorTests
     }
 
     [Fact]
+    public async Task OnlyThePreload_ResolvesAsTheNextTrack()
+    {
+        using var coordinator = CreateCoordinator();
+        await coordinator.PlayQueueAsync(Tracks("t1", "t2"));
+        await WaitForPreloadAsync();
+
+        Assert.Equal(["t2"], _streams.NextCalls);
+    }
+
+    [Fact]
     public async Task Preload_WhoseOpenFails_ResolvesAgain_AndArmsTheFreshUrl()
     {
         // Googlevideo refuses some fresh URLs past their first megabyte. The

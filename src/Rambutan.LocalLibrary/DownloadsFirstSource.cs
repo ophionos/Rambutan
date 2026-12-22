@@ -17,6 +17,11 @@ public sealed class DownloadsFirstSource(IStreamSource inner, DownloadStore down
             ? Task.FromResult(media)
             : inner.ResolveAsync(videoId, bypassCache, ct);
 
+    public Task<ResolvedMedia> ResolveNextAsync(string videoId, CancellationToken ct = default) =>
+        downloads.TryGetMedia(videoId) is { } media
+            ? Task.FromResult(media)
+            : inner.ResolveNextAsync(videoId, ct);
+
     public bool IsWarm(string videoId) =>
         downloads.Contains(videoId) || inner is not IStreamWarmer warmer || warmer.IsWarm(videoId);
 

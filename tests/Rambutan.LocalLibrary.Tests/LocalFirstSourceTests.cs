@@ -38,6 +38,17 @@ public sealed class LocalFirstSourceTests : IDisposable
         return _index.Files().Single(f => f.Path == path).Id;
     }
 
+    [Fact]
+    public async Task TheNextTrack_PlaysItsFile_OrIsPassedOnAsTheNext()
+    {
+        var id = await AddAsync("a.flac", "gain");
+
+        Assert.Equal(Path.Combine(_music, "a.flac"), (await Source().ResolveNextAsync(id)).Url);
+        Assert.Empty(_inner.Next);
+        Assert.Equal("next:b", (await Source().ResolveNextAsync("b")).Url);
+        Assert.Empty(_inner.Resolved);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)] // the fault retry: a file has no stream to go round to
@@ -130,6 +141,14 @@ public sealed class LocalFirstSourceTests : IDisposable
         {
             Resolved.Add((videoId, bypassCache));
             return Task.FromResult(new ResolvedMedia("stream:" + videoId, "opus"));
+        }
+
+        public List<string> Next { get; } = [];
+
+        public Task<ResolvedMedia> ResolveNextAsync(string videoId, CancellationToken ct = default)
+        {
+            Next.Add(videoId);
+            return Task.FromResult(new ResolvedMedia("next:" + videoId, "opus"));
         }
 
         public bool IsWarm(string videoId) => false;

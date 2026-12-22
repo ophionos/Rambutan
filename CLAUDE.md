@@ -59,7 +59,7 @@ too, so a branch with another ffmpeg pin can't replace the installed app's.
 fixtures with generated audio and placeholder art, no network needed;
 `RAMBUTAN_DEMO_LATENCY` and `RAMBUTAN_DEMO_FAIL` produce loading and failure states
 on demand. Details in `Services/Demo/DemoOptions.cs`. A demo never installs or
-updates yt-dlp; it still prepares ffmpeg, in the shared tools folder unless
+updates yt-dlp or Deno; it still prepares ffmpeg, in the shared tools folder unless
 `RAMBUTAN_TOOLS_DIR` says otherwise. In cloud sessions, use the
 **`demo` skill** (`tools/ui-driver/ui.py` on Xvfb) to launch, click, type and
 screenshot. That's how UI changes get looked at here (definition of done, item 3).
@@ -128,7 +128,7 @@ libraries; a type two of them share belongs in Core.
 |---|---|
 | `Rambutan.Core` | Playback coordinator + state machine, queue, ports (`ICatalog`, `IStreamSource`, `IAudioPlayer`), `AppLog`. **Pure C#, zero I/O, no package refs** without discussion. |
 | `Rambutan.InnerTube` | YTM API client implementing `ICatalog`. Parsers tested against recorded fixtures. |
-| `Rambutan.Streams` | yt-dlp + ffmpeg sidecars, stream resolution, audio disk cache, the downloads' fetcher (`GoogleVideoFetcher`, Core's `IAudioFetcher`), export through the ffmpeg executable (with the track's ids in keys of our own, `YOUTUBE_VIDEO_ID` and `YOUTUBE_SONG_ID`, `Core/Local/LocalTagValues`: a Vorbis comment, an ID3 `TXXX` frame, and in an .m4a, whose muxer drops unknown tags, freeform atoms `Mp4FreeformTags` adds afterwards; never rename them, they stay in users' files). The **only** project that touches stream extraction. |
+| `Rambutan.Streams` | yt-dlp + ffmpeg + Deno sidecars, stream resolution, audio disk cache, the downloads' fetcher (`GoogleVideoFetcher`, Core's `IAudioFetcher`), export through the ffmpeg executable (with the track's ids in keys of our own, `YOUTUBE_VIDEO_ID` and `YOUTUBE_SONG_ID`, `Core/Local/LocalTagValues`: a Vorbis comment, an ID3 `TXXX` frame, and in an .m4a, whose muxer drops unknown tags, freeform atoms `Mp4FreeformTags` adds afterwards; never rename them, they stay in users' files). The **only** project that touches stream extraction. |
 | `Rambutan.Audio` | Engine: ffmpeg decode → ring buffer → crossfade mixer → SoundFlow output, FFT analyzer. Reads googlevideo URLs directly (no proxy). Also reads local files' tags, length and cover (`FfmpegMediaFileReader`), so libav stays in one project. |
 | `Rambutan.LocalLibrary` | The local library: scans the watched folders into the per-profile index (`local-index.json`) and cover cache (`local-covers`), through Core's `IMediaFileReader`, and plays them (`LocalFirstSource`). Also the downloads (`DownloadStore`, played by `DownloadsFirstSource`; kept apart from the cache: no cap, no eviction), recorded on their files' entries in that index, the offline copies of pages (`KeptCollectionStore`), and the local playlists' file (`LocalPlaylistStore`, `local-playlists.json`; their rules and `LocalPlaylistLibrary` are `Core/Playlists`). |
 | `Rambutan.Lyrics` | Lyrics model + timing rules, LRC parser/writer, Lyricsfile (YAML subset) parser for LRCLIB's word-synced records, LRCLIB provider + chain, per-track cache, custom-lyrics store, `LyricsService`. |
@@ -656,7 +656,18 @@ file sink), never to files directly.
   never `latest`; BtbN keeps a month's last build for two years, so pin one of
   those and change the release, the build and both hashes together. yt-dlp's
   first download is checked against its release's `SHA2-256SUMS`; after that
-  it updates and checks itself.
+  it updates and checks itself. Deno, the JavaScript runtime yt-dlp solves
+  YouTube's challenges with, is one pinned release with its hashes in source
+  (`DenoManager.Asset`), installed in the background; nothing waits for it, and
+  without it yt-dlp runs as it does for a play.
+- Which way yt-dlp resolves (`StreamResolver`): without a runtime it is fast, but
+  googlevideo cuts some URLs off after their first megabyte; with Deno it is
+  slower and the URL answers 403 until yt-dlp's `available_at`, which the
+  resolver waits for before it returns. So a play goes without Deno first and
+  resolves again with it (`bypassCache`), and the next track uses it from the
+  start (`IStreamSource.ResolveNextAsync`, which every decorator passes on).
+  Without Deno the run passes `--no-js-runtimes`, or yt-dlp would take one from
+  the PATH.
 - Updates: `Integrations/UpdateService` (Velopack). A check only downloads;
   nothing starts Velopack's updater while the app runs, since `Update.exe`
   kills the app 60 s after it starts. It starts last in `Program.Main`, once

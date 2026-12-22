@@ -384,10 +384,12 @@ public partial class App : Application
         var ytDlp = new YtDlpManager(toolsDir);
         services.AddSingleton(ytDlp);
         services.AddSingleton(new FfmpegManager(toolsDir));
+        services.AddSingleton(new DenoManager(toolsDir));
         // The quality preference is read live, so a change applies from the
         // next resolution.
         services.AddSingleton(sp => new StreamResolver(
-            sp.GetRequiredService<YtDlpManager>(), () => playbackSettings.AudioQuality));
+            sp.GetRequiredService<YtDlpManager>(), () => playbackSettings.AudioQuality,
+            sp.GetRequiredService<DenoManager>()));
         services.AddSingleton(new AudioDiskCache(Path.Combine(dataDir, "cache", "audio"))
         {
             MaxSizeBytes = settings.AudioCacheSizeMb * 1024L * 1024,
@@ -500,7 +502,8 @@ public partial class App : Application
             sp.GetRequiredService<QueueModel>(), sp.GetRequiredService<PlaybackSettings>(),
             sp.GetRequiredService<ICatalog>()));
         services.AddSingleton(sp => new SidecarBootstrapper(
-            sp.GetRequiredService<YtDlpManager>(), sp.GetRequiredService<FfmpegManager>(), needsYtDlp: Demo is null));
+            sp.GetRequiredService<YtDlpManager>(), sp.GetRequiredService<FfmpegManager>(),
+            sp.GetRequiredService<DenoManager>(), needsYtDlp: Demo is null));
         // Linux: the Secret Service, looked for in the background while startup
         // goes on; credentials wait for the answer. Items are keyed by the data
         // folder, so another profile never touches these. A demo run keeps its

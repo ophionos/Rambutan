@@ -17,6 +17,10 @@ public sealed record ResolvedStream
     public double? LoudnessDb { get; init; }
     public DateTimeOffset ExpiresAtUtc { get; init; }
 
+    /// <summary>When googlevideo starts serving the URL: some clients' URLs answer
+    /// 403 from the first byte for the seconds an ad would take. Null when at once.</summary>
+    public DateTimeOffset? AvailableAtUtc { get; init; }
+
     public AudioQuality Quality { get; init; }
 
     public bool IsUsable(TimeSpan margin) =>
@@ -27,6 +31,15 @@ public sealed record ResolvedStream
 /// Resolves videoId → googlevideo audio URL via yt-dlp under the user's quality
 /// preference, Opus preferred with AAC fallback, with expiry-aware
 /// caching of resolved URLs.
+/// <para>
+/// yt-dlp has two ways to a URL. Without a JavaScript runtime it answers sooner, but
+/// googlevideo cuts some of those URLs off after their first megabyte (about one in
+/// four when measured). With one (<see cref="DenoManager"/>) none were cut off, but
+/// the run takes longer and the URL is served only from
+/// <see cref="ResolvedStream.AvailableAtUtc"/>. So a play goes without first and
+/// takes the runtime when it must resolve again; the next track, which has time,
+/// takes it from the start.
+/// </para>
 /// </summary>
 public sealed partial class StreamResolver
 {
@@ -41,17 +54,27 @@ public sealed partial class StreamResolver
     // Googlevideo URLs live ~6h; refresh well before the edge stops serving ranges.
     private static readonly TimeSpan ExpiryMargin = TimeSpan.FromMinutes(10);
 
+    /// <summary>The longest wait for a resolved URL that a play accepts: past it, a
+    /// run without the runtime usually answers sooner.</summary>
+    internal static readonly TimeSpan MaxPlayWait = TimeSpan.FromSeconds(4);
+
+    // Measured waits end within 20 s. A longer one is a clock that moved: try the URL.
+    private static readonly TimeSpan MaxWait = TimeSpan.FromSeconds(30);
+
     private readonly YtDlpManager? _ytDlp;
-    private readonly Func<string, AudioQuality, CancellationToken, Task<ResolvedStream>> _resolve;
+    private readonly DenoManager? _deno;
+    private readonly Func<string, AudioQuality, bool, CancellationToken, Task<ResolvedStream>> _resolve;
     private readonly Func<AudioQuality> _quality;
     private readonly ConcurrentDictionary<string, ResolvedStream> _cache = new();
-    private readonly Dictionary<string, SharedRun> _pending = [];
+    private readonly Dictionary<(string VideoId, bool WithRuntime), SharedRun> _pending = [];
     private readonly object _sync = new();
 
     /// <param name="quality">The live preference, read at each resolution.</param>
-    public StreamResolver(YtDlpManager ytDlp, Func<AudioQuality>? quality = null)
+    /// <param name="deno">Null, or not installed yet: every run goes without a runtime.</param>
+    public StreamResolver(YtDlpManager ytDlp, Func<AudioQuality>? quality = null, DenoManager? deno = null)
     {
         _ytDlp = ytDlp;
+        _deno = deno;
         _resolve = ResolveCoreAsync;
         _quality = quality ?? (() => AudioQuality.High);
     }
@@ -59,6 +82,15 @@ public sealed partial class StreamResolver
     /// <summary>For tests: resolution without yt-dlp.</summary>
     internal StreamResolver(
         Func<string, AudioQuality, CancellationToken, Task<ResolvedStream>> resolve,
+        Func<AudioQuality>? quality = null)
+        : this((id, tier, _, ct) => resolve(id, tier, ct), quality)
+    {
+    }
+
+    /// <summary>For tests: resolution without yt-dlp, told whether the run is to use
+    /// the JavaScript runtime.</summary>
+    internal StreamResolver(
+        Func<string, AudioQuality, bool, CancellationToken, Task<ResolvedStream>> resolve,
         Func<AudioQuality>? quality = null)
     {
         _resolve = resolve;
@@ -77,39 +109,74 @@ public sealed partial class StreamResolver
         public int Waiters { get; set; }
     }
 
+    /// <summary>For tests: waits until a URL is served.</summary>
+    internal Func<TimeSpan, CancellationToken, Task> Delay { get; init; } = Task.Delay;
+
     public AudioQuality Quality => _quality();
 
-    /// <summary>True when a usable URL for this video, under the current quality
-    /// preference, is cached (warming skips it).</summary>
-    public bool IsResolved(string videoId) => TryGetCached(videoId, _quality()) is not null;
+    /// <summary>True when a URL for this video, under the current quality preference,
+    /// is cached and a play would take it (warming skips it).</summary>
+    public bool IsResolved(string videoId) => TryGetCached(videoId, _quality(), MaxPlayWait) is not null;
 
-    private ResolvedStream? TryGetCached(string videoId, AudioQuality quality) =>
+    private ResolvedStream? TryGetCached(string videoId, AudioQuality quality, TimeSpan maxWait) =>
         _cache.TryGetValue(videoId, out var cached) && cached.Quality == quality &&
-        cached.IsUsable(ExpiryMargin)
+        cached.IsUsable(ExpiryMargin) && WaitFor(cached) <= maxWait
             ? cached
             : null;
 
-    public async Task<ResolvedStream> ResolveAsync(
-        string videoId, bool bypassCache = false, CancellationToken ct = default)
+    private static TimeSpan WaitFor(ResolvedStream stream) =>
+        stream.AvailableAtUtc is { } at && at - DateTimeOffset.UtcNow is { Ticks: > 0 } wait
+            ? (wait < MaxWait ? wait : MaxWait)
+            : TimeSpan.Zero;
+
+    /// <summary>
+    /// Resolves for a play somebody waits for: without the runtime, unless
+    /// <paramref name="bypassCache"/> says the URL that gave didn't play. Returns
+    /// once googlevideo serves the URL.
+    /// </summary>
+    public Task<ResolvedStream> ResolveAsync(
+        string videoId, bool bypassCache = false, CancellationToken ct = default) =>
+        ResolveServedAsync(videoId, bypassCache, withRuntime: bypassCache, MaxPlayWait, ct);
+
+    /// <summary>Resolves for a play still to come, which has time for the runtime.
+    /// Returns once googlevideo serves the URL.</summary>
+    public Task<ResolvedStream> ResolveNextAsync(string videoId, CancellationToken ct = default) =>
+        ResolveServedAsync(videoId, bypassCache: false, withRuntime: true, MaxWait, ct);
+
+    // The wait is each caller's own and comes after the URL is cached: one that
+    // gives up during it leaves the URL to the next.
+    private async Task<ResolvedStream> ResolveServedAsync(
+        string videoId, bool bypassCache, bool withRuntime, TimeSpan maxCachedWait, CancellationToken ct)
+    {
+        var stream = await ResolveUrlAsync(videoId, bypassCache, withRuntime, maxCachedWait, ct);
+        if (WaitFor(stream) is { Ticks: > 0 } wait)
+            await Delay(wait, ct);
+        return stream;
+    }
+
+    private async Task<ResolvedStream> ResolveUrlAsync(
+        string videoId, bool bypassCache, bool withRuntime, TimeSpan maxCachedWait, CancellationToken ct)
     {
         // yt-dlp gets the id inside a music.youtube.com URL.
         YouTubeIds.Require(videoId);
         var quality = _quality();
         if (bypassCache)
-            return await ResolveAndCacheAsync(videoId, quality, ct);
+            return await ResolveAndCacheAsync(videoId, quality, withRuntime, ct);
 
-        if (TryGetCached(videoId, quality) is { } cached)
+        if (TryGetCached(videoId, quality, maxCachedWait) is { } cached)
             return cached;
 
-        // Coalesce concurrent resolves of the same video into one yt-dlp run.
+        // Coalesce concurrent resolves of the same video into one yt-dlp run; a play
+        // doesn't join the slower run with the runtime.
+        var key = (videoId, withRuntime);
         SharedRun run;
         lock (_sync)
         {
-            if (!_pending.TryGetValue(videoId, out run!) || run.Cts.IsCancellationRequested)
+            if (!_pending.TryGetValue(key, out run!) || run.Cts.IsCancellationRequested)
             {
                 run = new SharedRun(new CancellationTokenSource());
-                run.Task = ResolveAndCacheAsync(videoId, quality, run.Cts.Token);
-                _pending[videoId] = run;
+                run.Task = ResolveAndCacheAsync(videoId, quality, withRuntime, run.Cts.Token);
+                _pending[key] = run;
                 var started = run;
                 _ = run.Task.ContinueWith(t =>
                 {
@@ -117,8 +184,8 @@ public sealed partial class StreamResolver
                     _ = t.Exception;
                     lock (_sync)
                     {
-                        if (_pending.TryGetValue(videoId, out var current) && current == started)
-                            _pending.Remove(videoId);
+                        if (_pending.TryGetValue(key, out var current) && current == started)
+                            _pending.Remove(key);
                     }
                 }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             }
@@ -140,16 +207,60 @@ public sealed partial class StreamResolver
     }
 
     private async Task<ResolvedStream> ResolveAndCacheAsync(
-        string videoId, AudioQuality quality, CancellationToken ct)
+        string videoId, AudioQuality quality, bool withRuntime, CancellationToken ct)
     {
-        var resolved = await _resolve(videoId, quality, ct);
+        var resolved = await _resolve(videoId, quality, withRuntime, ct);
         _cache[videoId] = resolved;
         EvictExpired();
         return resolved;
     }
 
+    /// <param name="runtime">Deno's path. Null turns every runtime off: yt-dlp would
+    /// otherwise use a Deno it finds on the PATH, and with it the slower way.</param>
+    internal static IReadOnlyList<string> Arguments(string videoId, AudioQuality quality, string? runtime) =>
+    [
+        "--no-playlist", "--no-warnings", "--quiet",
+        "--no-js-runtimes", .. (runtime is null ? (string[])[] : ["--js-runtimes", $"deno:{runtime}"]),
+        "-f", FormatSelector(quality),
+        "--print", "%(url)s\t%(format_id)s\t%(acodec)s\t%(abr)s\t%(available_at)s",
+        "--write-pages",
+        $"https://music.youtube.com/watch?v={videoId}",
+    ];
+
+    /// <summary>Reads the line <see cref="Arguments"/> asks for; yt-dlp prints NA for
+    /// a field it doesn't have.</summary>
+    /// <exception cref="StreamResolutionException">It isn't such a line.</exception>
+    internal static ResolvedStream ParseOutput(
+        string videoId, AudioQuality quality, string output, double? loudnessDb)
+    {
+        var fields = output.Trim().Split('\t');
+        if (fields.Length < 3 || !Uri.IsWellFormedUriString(fields[0], UriKind.Absolute))
+            throw new StreamResolutionException(videoId, $"unexpected yt-dlp output: {output}");
+
+        return new ResolvedStream
+        {
+            VideoId = videoId,
+            Url = fields[0],
+            Itag = fields[1],
+            AudioCodec = fields[2],
+            AverageBitrateKbps = Number(3),
+            LoudnessDb = loudnessDb,
+            ExpiresAtUtc = ParseExpiry(fields[0]),
+            AvailableAtUtc = Number(4) is { } at and > 0 and < 1e11
+                ? DateTimeOffset.UnixEpoch.AddSeconds(at)
+                : null,
+            Quality = quality,
+        };
+
+        double? Number(int index) =>
+            fields.Length > index &&
+            double.TryParse(fields[index], NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+                ? value
+                : null;
+    }
+
     private async Task<ResolvedStream> ResolveCoreAsync(
-        string videoId, AudioQuality quality, CancellationToken ct)
+        string videoId, AudioQuality quality, bool withRuntime, CancellationToken ct)
     {
         var binary = await _ytDlp!.EnsureAsync(ct);
 
@@ -166,38 +277,14 @@ public sealed partial class StreamResolver
 
         try
         {
-            var result = await ProcessRunner.RunAsync(binary,
-            [
-                "--no-playlist", "--no-warnings", "--quiet",
-                "-f", FormatSelector(quality),
-                "--print", "%(url)s\t%(format_id)s\t%(acodec)s\t%(abr)s",
-                "--write-pages",
-                $"https://music.youtube.com/watch?v={videoId}",
-            ], ct, workingDirectory: pagesDir);
+            var result = await ProcessRunner.RunAsync(
+                binary, Arguments(videoId, quality, withRuntime ? _deno?.InstalledPath : null),
+                ct, workingDirectory: pagesDir);
 
             if (result.ExitCode != 0)
                 throw new StreamResolutionException(videoId, result.StdErr.Trim());
 
-            var fields = result.StdOut.Trim().Split('\t');
-            if (fields.Length < 3 || !Uri.IsWellFormedUriString(fields[0], UriKind.Absolute))
-                throw new StreamResolutionException(videoId, $"unexpected yt-dlp output: {result.StdOut}");
-
-            var resolved = new ResolvedStream
-            {
-                VideoId = videoId,
-                Url = fields[0],
-                Itag = fields[1],
-                AudioCodec = fields[2],
-                AverageBitrateKbps =
-                    fields.Length > 3 &&
-                    double.TryParse(fields[3], NumberStyles.Float, CultureInfo.InvariantCulture, out var abr)
-                        ? abr
-                        : null,
-                LoudnessDb = TryReadLoudness(pagesDir),
-                ExpiresAtUtc = ParseExpiry(fields[0]),
-                Quality = quality,
-            };
-            return resolved;
+            return ParseOutput(videoId, quality, result.StdOut, TryReadLoudness(pagesDir));
         }
         finally
         {

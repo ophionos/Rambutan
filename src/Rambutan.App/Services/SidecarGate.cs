@@ -38,6 +38,12 @@ public sealed class SidecarGate(IStreamSource inner, SidecarBootstrapper bootstr
         return await inner.ResolveAsync(videoId, bypassCache, ct);
     }
 
+    public async Task<ResolvedMedia> ResolveNextAsync(string videoId, CancellationToken ct = default)
+    {
+        await bootstrapper.Ready.WaitAsync(ct);
+        return await inner.ResolveNextAsync(videoId, ct);
+    }
+
     public bool IsAvailableOffline(string videoId) =>
         inner is IOfflineAvailability offline && offline.IsAvailableOffline(videoId);
 }

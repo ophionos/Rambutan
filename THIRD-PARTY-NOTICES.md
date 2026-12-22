@@ -28,12 +28,13 @@ their own licenses. Each component's notice is reproduced here or in the
 
 ## Downloaded at runtime, not included
 
-Rambutan downloads two programs on first use and keeps them in its data
+Rambutan downloads three programs on first use and keeps them in its data
 folder. They are not part of this distribution:
 
 - **FFmpeg**, the LGPL shared build from https://github.com/FFmpeg-Builds/FFmpeg-Builds,
   under the GNU Lesser General Public License (https://ffmpeg.org/legal.html).
 - **yt-dlp**, from https://github.com/yt-dlp/yt-dlp, under the Unlicense.
+- **Deno**, from https://github.com/denoland/deno, under the MIT License.
 
 ## MIT License notices
 
