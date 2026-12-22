@@ -112,6 +112,73 @@ public class ArtworkCacheTests : IDisposable
         Assert.True(cache.BooksBalance());
     }
 
+    /// <summary>Answers once <see cref="Release"/> is set.</summary>
+    private sealed class HeldHandler : HttpMessageHandler
+    {
+        public int Requests;
+        public TaskCompletionSource<HttpStatusCode> Release { get; set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Interlocked.Increment(ref Requests);
+            return new HttpResponseMessage(await Release.Task.WaitAsync(ct)) { Content = new ByteArrayContent(Png) };
+        }
+    }
+
+    [Fact]
+    public async Task EveryoneAskingForANewCover_SharesOneDownload_WhichOneGivingUpDoesNotEnd()
+    {
+        // Two downloads of one cover replaced its file while the first was read,
+        // which Windows refuses the reader.
+        Headless.Start();
+        var handler = new HeldHandler();
+        using var cache = new ArtworkCache(_dir, handler);
+        using var leaving = new CancellationTokenSource();
+
+        var gone = cache.GetBytesAsync("https://example.test/a.jpg", leaving.Token);
+        while (Volatile.Read(ref handler.Requests) == 0)
+            await Task.Delay(5, TestContext.Current.CancellationToken);
+        var bytes = cache.GetBytesAsync("https://example.test/a.jpg", TestContext.Current.CancellationToken);
+        var small = cache.GetAsync("https://example.test/a.jpg", 32);
+        var large = cache.GetAsync("https://example.test/a.jpg");
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        leaving.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => gone);
+        handler.Release.SetResult(HttpStatusCode.OK);
+
+        Assert.Equal(Png, await bytes);
+        Assert.NotNull(await small);
+        Assert.NotNull(await large);
+        Assert.Equal(1, handler.Requests);
+    }
+
+    [Fact]
+    public async Task ADownloadThatFailed_IsTriedAgainByTheNextCaller()
+    {
+        var handler = new HeldHandler();
+        using var cache = new ArtworkCache(_dir, handler);
+        handler.Release.SetResult(HttpStatusCode.NotFound);
+        await Assert.ThrowsAsync<HttpRequestException>(() => cache.GetBytesAsync("https://example.test/a.jpg"));
+
+        handler.Release = new();
+        handler.Release.SetResult(HttpStatusCode.OK);
+
+        Assert.Equal(Png, await cache.GetBytesAsync("https://example.test/a.jpg"));
+    }
+
+    [Fact]
+    public async Task ACoverKeptOnDisk_GivesItsBytes_ButOnlyWhereTheAppMadeTheUrl()
+    {
+        Directory.CreateDirectory(_dir);
+        var file = Path.Combine(_dir, "cover one.png");
+        await File.WriteAllBytesAsync(file, Png, TestContext.Current.CancellationToken);
+        var url = new Uri(file).AbsoluteUri;
+        using var cache = new ArtworkCache(_dir);
+
+        Assert.Equal(Png, await cache.GetCoverBytesAsync(url, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAnyAsync<Exception>(() => cache.GetBytesAsync(url));
+    }
+
     [Fact]
     public async Task OverBudget_TheCoverAskedForLeastRecentlyGoesFirst()
     {

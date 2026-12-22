@@ -43,6 +43,9 @@ public sealed class ArtworkCache(string dataDirectory, HttpMessageHandler? handl
     private readonly ConcurrentDictionary<string, Task<Bitmap?>> _memory = new();
     private int _writesSinceTrim;
 
+    /// <summary>The downloads running, by the file each will write.</summary>
+    private readonly ConcurrentDictionary<string, Lazy<Task>> _downloads = new();
+
     // Insertion/access order for eviction; guards _bytes too. Each key's node,
     // so a touch (every image a list row asks for, on the UI thread) doesn't
     // search the order.
@@ -95,6 +98,18 @@ public sealed class ArtworkCache(string dataDirectory, HttpMessageHandler? handl
     public Task<byte[]> GetBytesAsync(string url, CancellationToken ct = default) =>
         Task.Run(async () => await File.ReadAllBytesAsync(await EnsureOnDiskAsync(url, ct), ct), ct);
 
+    /// <summary>As <see cref="GetBytesAsync"/>, but a cover kept on disk (a
+    /// <c>file:</c> URI) is read in place. Only for a URL the app made itself: the
+    /// phone remote's covers go through <see cref="GetBytesAsync"/>, which never
+    /// reads a file by its path.</summary>
+    public Task<byte[]> GetCoverBytesAsync(string url, CancellationToken ct = default) =>
+        KeptFile(url) is { } path
+            ? Task.Run(() => File.ReadAllBytesAsync(path, ct), ct)
+            : GetBytesAsync(url, ct);
+
+    private static string? KeptFile(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsFile ? uri.LocalPath : null;
+
     /// <summary>The image's file in the disk cache, fetched into it first when
     /// needed. Its extension says nothing of the format. The disk work runs on the
     /// thread pool.</summary>
@@ -106,33 +121,18 @@ public sealed class ArtworkCache(string dataDirectory, HttpMessageHandler? handl
         var path = Path.Combine(_dir, Convert.ToHexStringLower(
             SHA1.HashData(Encoding.UTF8.GetBytes(url))) + ".img");
 
-        if (!File.Exists(path))
+        // Asked before _downloads: a file seen there may still be held by the
+        // download that is putting it in place, and Windows then refuses a reader.
+        var exists = File.Exists(path);
+        if (_downloads.TryGetValue(path, out var running))
         {
-            using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-            response.EnsureSuccessStatusCode();
-            var bytes = await BoundedRead.ReadContentAsync(response.Content, MaxImageBytes, ct);
-            Directory.CreateDirectory(_dir);
-            // Two loads of one url (at different widths) can fetch together; each
-            // writes its own temporary file, so none reads or replaces a half-written one.
-            var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try
-            {
-                await File.WriteAllBytesAsync(temp, bytes, ct);
-                File.Move(temp, path, overwrite: true);
-            }
-            catch (Exception e)
-            {
-                try { File.Delete(temp); } catch { }
-                // The other load won and has the file open to decode it (Windows
-                // then refuses to replace it): its file is the same image.
-                if (e is not (IOException or UnauthorizedAccessException) || !File.Exists(path))
-                    throw;
-            }
-            if (Interlocked.Increment(ref _writesSinceTrim) >= TrimEveryNWrites)
-            {
-                Interlocked.Exchange(ref _writesSinceTrim, 0);
-                _ = Task.Run(TrimDiskCache);
-            }
+            await running.Value.WaitAsync(ct);
+        }
+        else if (!exists)
+        {
+            // One download for everyone who asks; a caller that gives up leaves it
+            // to the others.
+            await _downloads.GetOrAdd(path, _ => new Lazy<Task>(() => DownloadAsync(url, path))).Value.WaitAsync(ct);
         }
         else
         {
@@ -142,15 +142,49 @@ public sealed class ArtworkCache(string dataDirectory, HttpMessageHandler? handl
         return path;
     }
 
+    private async Task DownloadAsync(string url, string path)
+    {
+        try
+        {
+            // Another download can have ended just before this one was added.
+            if (File.Exists(path))
+                return;
+
+            using var response = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+            var bytes = await BoundedRead.ReadContentAsync(response.Content, MaxImageBytes, CancellationToken.None);
+            Directory.CreateDirectory(_dir);
+            // Renamed into place, so an interrupted write never leaves half an image.
+            var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                await File.WriteAllBytesAsync(temp, bytes);
+                File.Move(temp, path, overwrite: true);
+            }
+            catch
+            {
+                try { File.Delete(temp); } catch { }
+                throw;
+            }
+            if (Interlocked.Increment(ref _writesSinceTrim) >= TrimEveryNWrites)
+            {
+                Interlocked.Exchange(ref _writesSinceTrim, 0);
+                _ = Task.Run(TrimDiskCache);
+            }
+        }
+        finally
+        {
+            _downloads.TryRemove(path, out _);
+        }
+    }
+
     /// <summary>Runs on a pool thread. Never throws: a failure gives null.</summary>
     private async Task<Bitmap?> LoadAsync(string key, Task<Bitmap?> self, string url, int decodeWidth)
     {
         try
         {
             // A file: URI is a download's own cover; it is read in place, not cached.
-            var path = Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsFile
-                ? uri.LocalPath
-                : await EnsureOnDiskAsync(url, CancellationToken.None);
+            var path = KeptFile(url) ?? await EnsureOnDiskAsync(url, CancellationToken.None);
 
             await using var stream = File.OpenRead(path);
             BeforeDecode?.Invoke();
