@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Rambutan.App.Controls;
@@ -58,5 +59,17 @@ public class PageBackgroundTests
         window.UpdateLayout();
         Assert.NotSame(first, layer.Source);
         window.Close();
+    });
+
+    /// <summary>Drawn again for every frame above it, it took a quarter of Now
+    /// Playing's time without a GPU; unclipped, it painted over the margin X11
+    /// draws the window's shadow in.</summary>
+    [Fact]
+    public void ItIsKeptAsOnePicture_WithinItsBounds() => Headless.Run(() =>
+    {
+        var background = new PageBackground();
+
+        Assert.IsType<BitmapCache>(background.CacheMode);
+        Assert.True(background.ClipToBounds);
     });
 }

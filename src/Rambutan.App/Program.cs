@@ -47,6 +47,7 @@ sealed class Program
         Instance = instance;
         // Only the instance that runs it: a plain launch opens it next time.
         App.Profile.Store.SetLastUsed(App.Profile.Profile.Id);
+        Services.StartupCollection.Hold();
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         // A profile switch starts the app again once this run has saved everything.
         App.AfterExit?.Invoke();
@@ -69,10 +70,14 @@ sealed class Program
             .With(WaylandOptions())
 #if DEBUG
             .WithDeveloperTools()
+            // For a debugger's output only. Elsewhere it would still write each
+            // warning out, and the first with an exception (no Wayland compositor,
+            // no usable OpenGL) costs a NativeAOT build about a tenth of its
+            // startup: its stack trace sorts a table of every method in the app.
+            .LogToTrace()
 #endif
             .WithInterFont()
-            .With(new FontManagerOptions { DefaultFamilyName = DefaultFamily, FontFallbacks = FontFallbacks })
-            .LogToTrace();
+            .With(new FontManagerOptions { DefaultFamilyName = DefaultFamily, FontFallbacks = FontFallbacks });
 
     internal static X11PlatformOptions X11Options() => new()
     {

@@ -185,6 +185,10 @@ file sink), never to files directly.
   (`Core/Appearance/BackdropBlur`) and draws that picture scaled up, blurring
   again only when the window's size clearly changed. Never a live
   `BlurEffect` there: it runs again for every frame anything above it causes.
+  For the same reason the covers and their scrim are kept as one picture
+  (`BitmapCache`), and so is Now Playing's gradient: without a GPU, a gradient
+  or a scaled picture under the visualizer costs more than the visualizer.
+  Give a new one of either there a cache too.
   An endless animation (`IterationCount="Infinite"`) must stop matching a
   hidden control: Avalonia only pauses it, and a paused one still wakes the UI
   thread every frame. Its selector asks for `[IsVisible=True]`, or, when an
@@ -251,6 +255,11 @@ file sink), never to files directly.
   (`CopyLatest`, `CopyWaveform`) within its `ReadLease`, so a reader that
   isn't seen stops reading: the control stops while it is inactive or its
   window is minimized or hidden.
+- Startup: `App/Services/StartupCollection` holds the garbage collector off
+  until the first frame. A NativeAOT process's first stack trace sorts a table
+  of every method in it (about 19 ms), so nothing on the startup path writes an
+  expected exception out; Avalonia's log goes to the trace in debug builds only
+  for that reason.
 - Native Wayland: `App/Services/WaylandFramePacing` (frame pacing) and
   `App/Services/WaylandToplevel` (raising a window) reach into
   Avalonia.Wayland's internals by name; `WaylandFramePacingTests` and

@@ -43,9 +43,14 @@
   <!-- Translucent over the shell's PageBackground: no blurred copy of its own. The
        page underneath is hidden while this is open (MainWindow), so what shows
        through is the shared backdrop, or the window colour with ambient off.
-       The gradient only deepens the bottom, where the visualizer sits. -->
+       The gradient only deepens the bottom, where the visualizer sits. It is
+       kept as a picture: without a GPU, working it out again for every frame
+       of the visualizer cost more than anything else here. -->
   <Panel Background="Transparent">
-    <Border>
+    <Border x:Name="Shade">
+      <Border.CacheMode>
+        <BitmapCache />
+      </Border.CacheMode>
       <Border.Background>
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
           <GradientStop Offset="0" Color="#000A0A0C" />
