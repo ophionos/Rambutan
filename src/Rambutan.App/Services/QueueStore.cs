@@ -151,13 +151,8 @@ public sealed class QueueStore(string dataDirectory)
         }
     }
 
-    public void Save(QueueSnapshot snapshot)
-    {
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-        var temp = Path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(FromSnapshot(snapshot), QueueJsonContext.Default.SavedQueue));
-        File.Move(temp, Path, overwrite: true);
-    }
+    public void Save(QueueSnapshot snapshot) =>
+        AtomicFile.WriteJson(Path, FromSnapshot(snapshot), QueueJsonContext.Default.SavedQueue);
 
     public static SavedQueue FromSnapshot(QueueSnapshot snapshot) => new()
     {

@@ -65,13 +65,7 @@ sealed class Program
             // and some (COSMIC's, Weston's) publish no allowed actions, which leaves
             // only Close; the native backend also scales fractionally.
             .UseWaylandWithFallback()
-            // The main window draws its own title bar, so Avalonia draws the caption
-            // buttons and resize grips into it. Without these options the X11 window
-            // manager or the Wayland compositor adds its frame above ours, and the bar
-            // shows twice. Both are experimental in Avalonia 12.1; recheck on upgrades.
-#pragma warning disable AVALONIA_X11_CSD
-            .With(new X11PlatformOptions { EnableDrawnDecorations = true })
-#pragma warning restore AVALONIA_X11_CSD
+            .With(X11Options())
             .With(WaylandOptions())
 #if DEBUG
             .WithDeveloperTools()
@@ -79,6 +73,23 @@ sealed class Program
             .WithInterFont()
             .With(new FontManagerOptions { DefaultFamilyName = DefaultFamily, FontFallbacks = FontFallbacks })
             .LogToTrace();
+
+    internal static X11PlatformOptions X11Options() => new()
+    {
+        // The main window draws its own title bar, so Avalonia draws the caption
+        // buttons and resize grips into it. Without this (and its Wayland
+        // counterpart below) the X11 window manager or the Wayland compositor adds
+        // its frame above ours, and the bar shows twice. Both are experimental in
+        // Avalonia 12.1; recheck on upgrades.
+#pragma warning disable AVALONIA_X11_CSD
+        EnableDrawnDecorations = true,
+#pragma warning restore AVALONIA_X11_CSD
+        // Without a GPU, Avalonia otherwise allocates a framebuffer the size of the
+        // window for every frame and reports it as memory pressure, which kept the
+        // garbage collector running for as long as anything moved. Nothing is
+        // allocated while a GPU draws.
+        UseRetainedFramebuffer = true,
+    };
 
     internal static WaylandPlatformOptions WaylandOptions() => new()
     {

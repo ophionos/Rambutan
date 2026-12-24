@@ -325,7 +325,7 @@ public sealed class YouTubeMatches(
         try
         {
             lock (_lock)
-                StationSnapshotStore.WriteAtomically(_path, JsonSerializer.Serialize(saved, LocalMatchJsonContext.Default.SavedLocalMatches));
+                AtomicFile.WriteJson(_path, saved, LocalMatchJsonContext.Default.SavedLocalMatches);
         }
         catch (Exception ex)
         {

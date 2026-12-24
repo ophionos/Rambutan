@@ -62,11 +62,8 @@ public sealed class SearchHistoryStore(string dataDirectory)
 
     public void Save(IReadOnlyList<string> queries)
     {
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-        var temp = Path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(
-            new SavedSearchHistory { Queries = [.. queries] }, SearchHistoryJsonContext.Default.SavedSearchHistory));
-        File.Move(temp, Path, overwrite: true);
+        AtomicFile.WriteJson(Path,
+            new SavedSearchHistory { Queries = [.. queries] }, SearchHistoryJsonContext.Default.SavedSearchHistory);
     }
 }
 

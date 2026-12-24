@@ -129,7 +129,7 @@ public sealed class CreatedForStore(string dataDirectory)
         try
         {
             lock (_write)
-                StationSnapshotStore.WriteAtomically(Path, JsonSerializer.Serialize(file, StationJsonContext.Default.SavedCreatedFor));
+                AtomicFile.WriteJson(Path, file, StationJsonContext.Default.SavedCreatedFor);
         }
         catch (Exception ex)
         {

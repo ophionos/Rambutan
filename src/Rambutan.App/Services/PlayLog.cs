@@ -150,9 +150,7 @@ public sealed class PlayLogStore(string dataDirectory)
         text.Append(JsonSerializer.Serialize(new PlayLogHeader(), PlayLogJsonContext.Default.PlayLogHeader)).Append('\n');
         foreach (var play in plays)
             text.Append(JsonSerializer.Serialize(play, PlayLogJsonContext.Default.PlayRecord)).Append('\n');
-        var temp = Path + ".tmp";
-        File.WriteAllText(temp, text.ToString(), new UTF8Encoding(false));
-        File.Move(temp, Path, overwrite: true);
+        AtomicFile.WriteText(Path, text.ToString());
     }
 
     private string? FirstLine()

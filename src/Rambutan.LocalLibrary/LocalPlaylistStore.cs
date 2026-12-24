@@ -51,10 +51,7 @@ public sealed class LocalPlaylistStore(string dataDirectory) : ILocalPlaylistSto
     public void Save(IReadOnlyList<LocalPlaylist> playlists)
     {
         var saved = new SavedLocalPlaylists { Playlists = [.. playlists.Select(FromPlaylist)] };
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        var temp = _path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(saved, LocalPlaylistsJsonContext.Default.SavedLocalPlaylists));
-        File.Move(temp, _path, overwrite: true);
+        AtomicFile.WriteJson(_path, saved, LocalPlaylistsJsonContext.Default.SavedLocalPlaylists);
     }
 
     private static LocalPlaylist? ToPlaylist(SavedLocalPlaylist? p)

@@ -57,10 +57,7 @@ public sealed class SidebarPinStore(string dataDirectory) : ISidebarPinStore
         {
             Pins = [.. pins.Select(p => new SavedSidebarPin { Kind = KindName(p.Kind), Id = p.Id, Title = p.Title, Cover = p.CoverUrl })],
         };
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        var temp = _path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(saved, SidebarPinsJsonContext.Default.SavedSidebarPins));
-        File.Move(temp, _path, overwrite: true);
+        AtomicFile.WriteJson(_path, saved, SidebarPinsJsonContext.Default.SavedSidebarPins);
     }
 
     // The kinds' names in the file; never rename one. An entry of a kind this

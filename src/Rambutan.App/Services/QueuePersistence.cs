@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Threading;
 using Rambutan.Core.Diagnostics;
 using Rambutan.Core.Queue;
@@ -17,7 +19,10 @@ public sealed class QueuePersistence
     private readonly QueueModel _queue;
     private readonly QueueStore _store;
     private DispatcherTimer? _timer;
-    private bool _dirty;
+    // Held over the snapshot and its write, so an older queue can't land after a
+    // newer one, and an exit waits for a save that is running.
+    private readonly Lock _saveLock = new();
+    private volatile bool _dirty;
 
     private QueuePersistence(QueueModel queue, QueueStore store)
     {
@@ -45,7 +50,11 @@ public sealed class QueuePersistence
         if (_timer is null)
         {
             _timer = new DispatcherTimer { Interval = Debounce };
-            _timer.Tick += (_, _) => Flush();
+            _timer.Tick += (_, _) =>
+            {
+                _timer.Stop();
+                _ = SaveInBackgroundAsync();
+            };
         }
         _timer.Stop();
         _timer.Start();
@@ -55,18 +64,30 @@ public sealed class QueuePersistence
     public void Flush()
     {
         _timer?.Stop();
-        if (!_dirty)
-            return;
-        _dirty = false;
+        SaveIfDirty();
+    }
 
-        try
+    /// <summary>A long queue takes longer than a frame to write, and every track
+    /// change is saved, so while the app runs it happens off the UI thread.</summary>
+    internal Task SaveInBackgroundAsync() => Task.Run(SaveIfDirty);
+
+    private void SaveIfDirty()
+    {
+        lock (_saveLock)
         {
-            _store.Save(_queue.Snapshot());
-        }
-        catch (Exception ex)
-        {
-            // Disk full or read-only profile: the queue still works this run.
-            AppLog.Write("queue", $"Couldn't save the queue: {ex.Message}");
+            if (!_dirty)
+                return;
+            // Before the snapshot: a change after it marks the queue again.
+            _dirty = false;
+            try
+            {
+                _store.Save(_queue.Snapshot());
+            }
+            catch (Exception ex)
+            {
+                // Disk full or read-only profile: the queue still works this run.
+                AppLog.Write("queue", $"Couldn't save the queue: {ex.Message}");
+            }
         }
     }
 }
