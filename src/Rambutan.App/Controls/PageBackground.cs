@@ -26,6 +26,11 @@ namespace Rambutan.App.Controls;
 /// took about a third of the app's CPU time. The blur has one width on the window, so the
 /// cover is blurred again when the window's size has clearly changed.
 ///
+/// The covers and the scrim are kept as one picture (<see cref="BitmapCache"/>),
+/// drawn again only when one of them changes. Without a GPU, scaling the cover
+/// up and laying the scrim over it for every frame took about a quarter of
+/// Now Playing's time.
+///
 /// It is the only blurred backdrop: Now Playing is translucent over it.
 ///
 /// A cover with little colour (a pastel) would blur to an olive or khaki that
@@ -88,6 +93,10 @@ public sealed class PageBackground : Panel
             };
         }
         Children.Add(_scrim);
+        // The covers reach past the window's edge, where X11 has the margin
+        // around the window that its shadow is drawn in.
+        ClipToBounds = true;
+        CacheMode = new BitmapCache();
         _scrim.Bind(Border.BackgroundProperty, this.GetObservable(ScrimProperty));
     }
 
