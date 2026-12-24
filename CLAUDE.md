@@ -255,6 +255,11 @@ file sink), never to files directly.
   (`CopyLatest`, `CopyWaveform`) within its `ReadLease`, so a reader that
   isn't seen stops reading: the control stops while it is inactive or its
   window is minimized or hidden.
+- Startup: `App/Services/StartupCollection` holds the garbage collector off
+  until the first frame. A NativeAOT process's first stack trace sorts a table
+  of every method in it (about 19 ms), so nothing on the startup path writes an
+  expected exception out; Avalonia's log goes to the trace in debug builds only
+  for that reason.
 - Native Wayland: `App/Services/WaylandFramePacing` (frame pacing) and
   `App/Services/WaylandToplevel` (raising a window) reach into
   Avalonia.Wayland's internals by name; `WaylandFramePacingTests` and

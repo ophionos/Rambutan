@@ -225,6 +225,7 @@ public partial class App : Application
             SetupProfileSwitch(desktop, main.Profiles);
             window.AttachPersistence(WindowStatePersistence.Attach(window, _services.GetRequiredService<AppSettings>()));
             StartupTrace.Attach(window);
+            StartupCollection.ReleaseAfterFirstFrame(window);
             desktop.MainWindow = window;
             desktop.Exit += (_, _) => OnExit();
 
