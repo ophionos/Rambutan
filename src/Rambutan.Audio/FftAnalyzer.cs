@@ -1,5 +1,3 @@
-using System.Numerics;
-
 namespace Rambutan.Audio;
 
 /// <summary>
@@ -28,7 +26,9 @@ public sealed class FftAnalyzer
 
     private readonly float[] _window = new float[WindowSize];
     private readonly float[] _mono = new float[WindowSize];
-    private readonly Complex[] _fft = new Complex[WindowSize];
+    private readonly float[] _windowed = new float[WindowSize];
+    private readonly float[] _power = new float[WindowSize / 2];
+    private readonly RealFft _fft = new(WindowSize);
     private readonly float[] _bands = new float[BandCount];
     private readonly float[] _bandsSnapshot = new float[BandCount];
     private readonly (int Start, int End)[] _bandBins;
@@ -204,21 +204,18 @@ public sealed class FftAnalyzer
     private void Analyze()
     {
         for (var i = 0; i < WindowSize; i++)
-            _fft[i] = new Complex(_mono[i] * _window[i], 0);
+            _windowed[i] = _mono[i] * _window[i];
 
-        Transform(_fft);
+        _fft.Power(_windowed, _power);
 
         for (var band = 0; band < BandCount; band++)
         {
             var (start, end) = _bandBins[band];
-            var peak = 0.0;
+            var power = 0f;
             for (var bin = start; bin < end; bin++)
-            {
-                var magnitude = _fft[bin].Magnitude / (WindowSize / 4.0);
-                if (magnitude > peak)
-                    peak = magnitude;
-            }
+                power = Math.Max(power, _power[bin]);
 
+            var peak = Math.Sqrt(power) / (WindowSize / 4.0);
             var db = 20.0 * Math.Log10(Math.Max(peak, 1e-9));
             _bands[band] = Math.Clamp((float)((db - MinDb) / -MinDb), 0f, 1f);
         }
@@ -227,40 +224,6 @@ public sealed class FftAnalyzer
         {
             _bands.CopyTo(_bandsSnapshot, 0);
             _version++;
-        }
-    }
-
-    /// <summary>In-place iterative radix-2 Cooley–Tukey.</summary>
-    private static void Transform(Complex[] data)
-    {
-        var n = data.Length;
-
-        for (int i = 1, j = 0; i < n; i++)
-        {
-            var bit = n >> 1;
-            for (; (j & bit) != 0; bit >>= 1)
-                j ^= bit;
-            j |= bit;
-            if (i < j)
-                (data[i], data[j]) = (data[j], data[i]);
-        }
-
-        for (var length = 2; length <= n; length <<= 1)
-        {
-            var angle = -2 * Math.PI / length;
-            var wBase = new Complex(Math.Cos(angle), Math.Sin(angle));
-            for (var i = 0; i < n; i += length)
-            {
-                var w = Complex.One;
-                for (var k = 0; k < length / 2; k++)
-                {
-                    var even = data[i + k];
-                    var odd = data[i + k + length / 2] * w;
-                    data[i + k] = even + odd;
-                    data[i + k + length / 2] = even - odd;
-                    w *= wBase;
-                }
-            }
         }
     }
 
