@@ -136,7 +136,7 @@ public sealed class StationSnapshotStore(string dataDirectory)
         try
         {
             lock (_write)
-                WriteAtomically(Path, JsonSerializer.Serialize(saved, StationJsonContext.Default.SavedStations));
+                AtomicFile.WriteJson(Path, saved, StationJsonContext.Default.SavedStations);
         }
         catch (Exception ex)
         {
@@ -194,14 +194,6 @@ public sealed class StationSnapshotStore(string dataDirectory)
             ? new StationRow(source, StationMatch.NotFound, null)
             : new StationRow(source, match, track);
     }
-
-    internal static void WriteAtomically(string path, string json)
-    {
-        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, json);
-        File.Move(temp, path, overwrite: true);
-    }
 }
 
 /// <summary>
@@ -257,7 +249,7 @@ public sealed class StationMatchStore(string dataDirectory, StationMatchCache ca
         try
         {
             lock (_write)
-                StationSnapshotStore.WriteAtomically(Path, JsonSerializer.Serialize(saved, StationJsonContext.Default.SavedStationMatches));
+                AtomicFile.WriteJson(Path, saved, StationJsonContext.Default.SavedStationMatches);
         }
         catch (Exception ex)
         {

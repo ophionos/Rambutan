@@ -64,10 +64,7 @@ internal sealed class LocalIndexFile(string dataDirectory, string coverDirectory
             DownloadLeftovers = leftovers.Count > 0 ? [.. leftovers] : null,
             DownloadsImported = downloadsImported ? true : null,
         };
-        Directory.CreateDirectory(dataDirectory);
-        var temp = _path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(saved, LocalIndexJsonContext.Default.SavedLocalIndex));
-        File.Move(temp, _path, overwrite: true);
+        AtomicFile.WriteJson(_path, saved, LocalIndexJsonContext.Default.SavedLocalIndex);
     }
 
     private static LocalFile ToFile(SavedLocalFile f, string covers) => new(

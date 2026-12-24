@@ -224,7 +224,7 @@ public sealed class SpotifyImportRecordStore(string dataDirectory)
         try
         {
             lock (_write)
-                StationSnapshotStore.WriteAtomically(Path, JsonSerializer.Serialize(saved, SpotifyImportJsonContext.Default.SavedSpotifyImports));
+                AtomicFile.WriteJson(Path, saved, SpotifyImportJsonContext.Default.SavedSpotifyImports);
         }
         catch (Exception ex)
         {

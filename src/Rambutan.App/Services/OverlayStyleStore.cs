@@ -52,10 +52,7 @@ public sealed class OverlayStyleStore(string dataDirectory)
     /// or not at all.</summary>
     public void Save(OverlayConfig config)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-        var temp = FilePath + ".tmp";
-        File.WriteAllText(temp, OverlayConfigFormat.ToFileJson(config));
-        File.Move(temp, FilePath, overwrite: true);
+        AtomicFile.WriteText(FilePath, OverlayConfigFormat.ToFileJson(config));
     }
 
     /// <summary>Back to the default style.</summary>

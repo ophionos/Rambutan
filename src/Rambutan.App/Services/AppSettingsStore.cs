@@ -292,11 +292,6 @@ public sealed class AppSettingsStore(string dataDirectory)
         return settings;
     }
 
-    public void Save(AppSettings settings)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        var temp = _path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(settings, SettingsJsonContext.Default.AppSettings));
-        File.Move(temp, _path, overwrite: true);
-    }
+    public void Save(AppSettings settings) =>
+        AtomicFile.WriteJson(_path, settings, SettingsJsonContext.Default.AppSettings);
 }

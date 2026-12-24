@@ -331,7 +331,7 @@ public sealed class DownloadStore : IDownloadStore, IDisposable
                 return;
             }
             var saved = new SavedPendingDownloads { Tracks = pending.Select(p => FromTrack(p.Track, p.Order)).ToList() };
-            WriteAtomic(_pendingPath, JsonSerializer.Serialize(saved, DownloadsJsonContext.Default.SavedPendingDownloads));
+            AtomicFile.WriteJson(_pendingPath, saved, DownloadsJsonContext.Default.SavedPendingDownloads);
         }
         catch (Exception ex)
         {
@@ -384,14 +384,6 @@ public sealed class DownloadStore : IDownloadStore, IDisposable
             }
             return new SavedDownloads();
         }
-    }
-
-    private static void WriteAtomic(string path, string json)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, json);
-        File.Move(temp, path, overwrite: true);
     }
 
     /// <summary>Partial files a crash left in the current folder. Only our own

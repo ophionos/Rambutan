@@ -382,10 +382,7 @@ public sealed partial class ProfileStore(AppDataLocation root)
                 return error;
             try
             {
-                Directory.CreateDirectory(Root.DataDir);
-                var temp = IndexPath + ".tmp";
-                File.WriteAllText(temp, Serialize(index.Profiles, index.LastUsed));
-                File.Move(temp, IndexPath, overwrite: true);
+                AtomicFile.WriteText(IndexPath, Serialize(index.Profiles, index.LastUsed));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

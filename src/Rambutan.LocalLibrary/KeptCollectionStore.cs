@@ -43,10 +43,7 @@ public sealed class KeptCollectionStore(string dataDirectory) : IKeptCollectionS
         var saved = new SavedKeptCollections { Collections = collections.Select(FromCollection).ToList() };
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            var temp = _path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(saved, DownloadsJsonContext.Default.SavedKeptCollections));
-            File.Move(temp, _path, overwrite: true);
+            AtomicFile.WriteJson(_path, saved, DownloadsJsonContext.Default.SavedKeptCollections);
         }
         catch (Exception ex)
         {
