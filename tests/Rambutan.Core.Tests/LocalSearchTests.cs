@@ -86,4 +86,26 @@ public class LocalSearchTests
     [InlineData("   ")]
     public void ABlankQuery_FindsNothing(string query) =>
         Assert.Same(LocalMatches.None, LocalSearch.Find([Song("x")], query, 10, Linux));
+
+    [Fact]
+    public void AVeryLongTitle_IsSearchedToItsEnd()
+    {
+        var plain = new string('x', 400) + "\t  Last ";
+        LocalFile[] files =
+        [
+            Song(plain, "A", "B"),
+            Song("é" + plain, "A", "B"),
+        ];
+
+        Assert.Equal(2, LocalSearch.Find(files, "xx last", 10, Linux).Total);
+    }
+
+    [Fact]
+    public void WordsSplitBetweenTheTitleAndTheRest_Match()
+    {
+        LocalFile[] files = [Song("Blue Monday", "New Order", "Substance")];
+
+        Assert.Equal(1, LocalSearch.Find(files, "monday order", 10, Linux).Total);
+        Assert.Equal(0, LocalSearch.Find(files, "monday disorder", 10, Linux).Total);
+    }
 }

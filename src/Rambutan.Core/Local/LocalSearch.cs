@@ -39,14 +39,18 @@ public static class LocalSearch
             if (file.IsMissing || file.Tags is not { } tags)
                 continue;
             var title = Fold(tags.Title ?? paths.NameWithoutExtension(file.Path));
-            var rest = Fold($"{tags.Artist} {tags.AlbumArtist} {tags.Album}");
-            if (!words.All(w => title.Contains(w, StringComparison.Ordinal) || rest.Contains(w, StringComparison.Ordinal)))
-                continue;
+            var inTitle = words.All(w => title.Contains(w, StringComparison.Ordinal));
+            if (!inTitle)
+            {
+                var rest = Fold($"{tags.Artist} {tags.AlbumArtist} {tags.Album}");
+                if (!words.All(w => title.Contains(w, StringComparison.Ordinal) || rest.Contains(w, StringComparison.Ordinal)))
+                    continue;
+            }
 
             ranked[file.Id] =
                 title == phrase ? 0
                 : title.StartsWith(phrase, StringComparison.Ordinal) ? 1
-                : words.All(w => title.Contains(w, StringComparison.Ordinal)) ? 2
+                : inTitle ? 2
                 : 3;
             matches.Add(file);
         }
@@ -64,8 +68,10 @@ public static class LocalSearch
     {
         if (string.IsNullOrEmpty(text))
             return "";
-        var decomposed = text.Normalize(NormalizationForm.FormD);
-        var builder = new StringBuilder(decomposed.Length);
+        // A search folds every file's names, and ASCII has nothing to decompose.
+        var decomposed = Ascii.IsValid(text) ? text : text.Normalize(NormalizationForm.FormD);
+        Span<char> folded = decomposed.Length <= 256 ? stackalloc char[256] : new char[decomposed.Length];
+        var length = 0;
         var space = true;
         foreach (var c in decomposed)
         {
@@ -74,13 +80,13 @@ public static class LocalSearch
             if (char.IsWhiteSpace(c))
             {
                 if (!space)
-                    builder.Append(' ');
+                    folded[length++] = ' ';
                 space = true;
                 continue;
             }
-            builder.Append(char.ToLowerInvariant(c));
+            folded[length++] = char.ToLowerInvariant(c);
             space = false;
         }
-        return builder.ToString().TrimEnd();
+        return folded[..length].TrimEnd().ToString();
     }
 }
