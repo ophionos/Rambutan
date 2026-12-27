@@ -419,6 +419,24 @@ file sink), never to files directly.
   the offset drops by as much so the rows stay put; a list too short for
   that never collapses, so it can't flip back and forth. A state shown only
   in the hero (a failed page's Try again) holds it up (`HoldExpanded`).
+- Finding in a list: the playlist, local playlist and Library lists (On this
+  computer's files too, not its Playlists) have a filter field and a sort
+  button above the rows (`Views/FindBar`, empty states in
+  `Views/FindOutcome`), over a `ViewModels/ListFinder` that lives with the
+  page's view model and is never saved. The rule is
+  `Core/Lists/ListArrangement` (folding is `Core/Text/FoldedText`, shared with
+  `LocalSearch`), run off the UI thread. The page's own collection keeps every
+  row in the list's order; the list shows and plays `Find.Shown`, which is
+  that same collection while nothing is filtered or sorted, else a list of its
+  own. So Play, Shuffle and a row go by `Shown`; Download all, copies, exports
+  and edits go by the page's collection, and reordering is off. Rows keep
+  their playlist number (`RowNumber.Numbers`). A filter or a sort loads the
+  pages left (at most 200, stopped when the page is left or it is cleared),
+  and nothing is called missing before they are in. While it is active a
+  collapsed hero stays collapsed (`CollapsingHero.HoldCollapsed`). "Newest
+  file first" goes by a file's modified time or a download's time: the index
+  keeps no time added. Ctrl+F focuses the page's field marked
+  `PageFilter.IsField` (Settings' too), else opens Search.
 - Side columns: `Core/Layout/SideColumnFit` says whether a pane has room for
   a column of cards beside its main column (the main column's own width, a
   gap, and three cards at least); a narrower pane keeps the one column. It

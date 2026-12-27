@@ -112,6 +112,8 @@ Stats page shows a sample play log.</sub>
 **Listen**
 - Search, Home, Moods & genres, albums, artists, playlists, radio and your
   library, with likes, saves and playlist editing.
+- Find a song in a long playlist or in your library as you type (Ctrl+F), and
+  sort the list. What plays is what you see, in that order.
 - Your YouTube Music history, under Library, grouped as YouTube Music groups
   it. You can remove a song from it.
 - Gapless playback, crossfade, volume normalization and a 10-band equalizer.

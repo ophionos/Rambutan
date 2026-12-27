@@ -4,17 +4,19 @@
              xmlns:vm="using:Rambutan.App.ViewModels"
              xmlns:controls="using:Rambutan.App.Controls"
              xmlns:conv="using:Rambutan.App.Converters"
+             xmlns:views="using:Rambutan.App.Views"
              x:Class="Rambutan.App.Views.LocalPlaylistPage"
              x:Name="Root"
              x:DataType="vm:LocalPlaylistPageViewModel">
 
-  <Grid RowDefinitions="Auto,*">
+  <Grid RowDefinitions="Auto,Auto,*">
     <!-- The same header as a YouTube Music playlist's, without what only
          YouTube Music has (owner, download); a thin bar once the list is
          scrolled. -->
     <controls:CollapsingHero Grid.Row="0" List="{Binding #TrackList}" Title="{Binding Title}"
                              CoverUrl="{Binding Cover, Converter={x:Static conv:ArtworkConverter.Instance}}"
-                             CoverIcon="{StaticResource Icon.Queue}">
+                             CoverIcon="{StaticResource Icon.Queue}"
+                             HoldCollapsed="{Binding Find.IsActive}">
     <Grid ColumnDefinitions="Auto,*" Margin="4,0,16,20" IsVisible="{Binding !IsGone}">
       <Border Classes="heroart" Width="176" Height="176">
         <Panel>
@@ -75,19 +77,22 @@
     </Grid>
     </controls:CollapsingHero>
 
-    <StackPanel Grid.Row="1" Spacing="8" VerticalAlignment="Top" Margin="4,0,16,0" IsVisible="{Binding IsLoading}">
+    <!-- Outside the hero, so it stays when the hero gives way to the bar. -->
+    <views:FindBar Grid.Row="1" DataContext="{Binding Find}" List="{Binding #TrackList}" Margin="4,0,16,8" />
+
+    <StackPanel Grid.Row="2" Spacing="8" VerticalAlignment="Top" Margin="4,0,16,0" IsVisible="{Binding IsLoading}">
       <Border Classes="skeleton" Height="40" CornerRadius="6" />
       <Border Classes="skeleton" Height="40" CornerRadius="6" />
       <Border Classes="skeleton" Height="40" CornerRadius="6" />
     </StackPanel>
 
-    <StackPanel Grid.Row="1" Margin="0,0,12,0" Classes="empty" IsVisible="{Binding IsEmpty}">
+    <StackPanel Grid.Row="2" Margin="0,0,12,0" Classes="empty" IsVisible="{Binding IsEmpty}">
       <PathIcon Data="{StaticResource Icon.Queue}" />
       <TextBlock Classes="title" Text="{l:T localPlaylist.emptyTitle}" />
       <TextBlock Classes="hint" Text="{l:T localPlaylist.emptyHint}" />
     </StackPanel>
 
-    <StackPanel Grid.Row="0" Grid.RowSpan="2" Margin="0,0,12,0" Classes="empty" IsVisible="{Binding IsGone}">
+    <StackPanel Grid.Row="0" Grid.RowSpan="3" Margin="0,0,12,0" Classes="empty" IsVisible="{Binding IsGone}">
       <PathIcon Data="{StaticResource Icon.Queue}" />
       <TextBlock Classes="title" Text="{l:T localPlaylist.goneTitle}" />
       <TextBlock Classes="hint" Text="{l:T localPlaylist.goneHint}" />
@@ -95,12 +100,13 @@
 
     <!-- Drag a row or press Alt+↑/↓ on the selected one to move it
          (Controls/DragReorder), as on a YouTube Music playlist. -->
-    <ListBox x:Name="TrackList" Grid.Row="1" Classes="tracks pagescroll" Background="Transparent" ItemsSource="{Binding Rows}"
+    <ListBox x:Name="TrackList" Grid.Row="2" Classes="tracks pagescroll" Background="Transparent" ItemsSource="{Binding Find.Shown}"
              IsVisible="{Binding !!Rows.Count}"
              AutomationProperties.Name="{l:T common.tracks}"
              AutomationProperties.HelpText="{Binding ListHelp}"
              controls:ScrollMemory.IsEnabled="True"
              controls:RowNumber.IsEnabled="True"
+             controls:RowNumber.Numbers="{Binding Find.Numbers}"
              controls:DragReorder.Command="{Binding DragReorderCommand}"
              controls:ItemActivation.Command="{Binding PlayFromCommand}"
              controls:TrackColumns.FixedWidth="292">
@@ -216,5 +222,7 @@
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
+
+    <views:FindOutcome Grid.Row="2" DataContext="{Binding Find}" Margin="0,0,12,0" />
   </Grid>
 </UserControl>

@@ -12,6 +12,7 @@ using Rambutan.App.Controls;
 using Rambutan.App.Localization;
 using Rambutan.App.Services;
 using Rambutan.Core.Downloads;
+using Rambutan.Core.Lists;
 using Rambutan.Core.Local;
 using Rambutan.Core.Models;
 using Rambutan.Core.Playback;
@@ -95,7 +96,22 @@ public partial class LocalLibraryViewModel : ViewModelBase
     private Task? _refresh;
     private bool _refreshAgain;
 
+    /// <summary>Every row the source filter lists. The list shows, and plays,
+    /// <see cref="Find"/>'s <c>Shown</c>.</summary>
     public ObservableCollection<LocalTrackRow> Tracks { get; } = [];
+
+    /// <summary>The list's filter and sort; both stay when the source filter
+    /// changes. The Playlists filter has no use for them.</summary>
+    public ListFinder<LocalTrackRow> Find { get; }
+
+    // The index keeps no time a file was added: a file has the time it was last
+    // written, a download the time it was downloaded.
+    private static ListKeys KeysOf(LocalTrackRow row) => new(
+        row.Title,
+        row.File?.Tags is { AlbumArtist: { } albumArtist, Artist: { } artist } && albumArtist != artist
+            ? $"{artist} {albumArtist}"
+            : row.Track.ArtistDisplay,
+        row.Track.Album, row.Track.Duration, row.Download?.DownloadedAt ?? row.File?.ModifiedAt);
 
     /// <summary>The downloads' jobs, export and actions; null where downloads
     /// aren't composed, and then only the folders' files are listed.</summary>
@@ -161,6 +177,7 @@ public partial class LocalLibraryViewModel : ViewModelBase
         _coordinator = coordinator;
         _folders = folders;
         _post = post ?? (action => Dispatcher.UIThread.Post(action));
+        Find = new ListFinder<LocalTrackRow>(Tracks, KeysOf, [.. PlaylistPageViewModel.SongSorts, ListSort.Newest]);
         Downloads = downloads;
         PlaylistLibrary = playlists;
         Filters =
@@ -375,7 +392,7 @@ public partial class LocalLibraryViewModel : ViewModelBase
         throw new InvalidOperationException($"row {id} isn't in the list");
     }
 
-    /// <summary>A row plays with the whole list as its queue, as a playlist's row
+    /// <summary>A row plays with the list as it shows as its queue, as a playlist's row
     /// does, leaving out the downloads whose file is gone; such a row downloads
     /// again instead.</summary>
     [RelayCommand]
@@ -390,17 +407,17 @@ public partial class LocalLibraryViewModel : ViewModelBase
         }
         if (_coordinator is null)
             return Task.CompletedTask;
-        var playable = Tracks.Where(r => !r.IsMissing).ToList();
+        var playable = Find.Shown.Where(r => !r.IsMissing).ToList();
         var index = playable.IndexOf(row);
         return index >= 0
             ? _coordinator.PlayQueueAsync(playable.Select(r => r.Track).ToList(), index)
             : Task.CompletedTask;
     }
 
-    /// <summary>Plays every row the filter lists, from the first.</summary>
+    /// <summary>Plays every row shown, from the first.</summary>
     [RelayCommand]
     private Task PlayAllAsync() =>
-        Tracks.FirstOrDefault(r => !r.IsMissing) is { } first ? PlayAsync(first) : Task.CompletedTask;
+        Find.Shown.FirstOrDefault(r => !r.IsMissing) is { } first ? PlayAsync(first) : Task.CompletedTask;
 
     [RelayCommand]
     private void Rescan() => _scans.Start();

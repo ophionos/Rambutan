@@ -38,10 +38,11 @@ public partial class LibraryPage : UserControl
     /// <summary>Continuation-driven paging as on playlist pages. Extent changes
     /// raise this too, so a first page too short to scroll keeps loading until it
     /// fills the view. A failed page waits for its Try again instead of re-firing
-    /// on every scroll tick. A hidden tab's list never pages.</summary>
+    /// on every scroll tick. A hidden tab's list never pages, and a filter or a
+    /// sort loads every page itself.</summary>
     private void LoadMoreNearEnd(ScrollViewer scroll, LibrarySection? section)
     {
-        if (section is { HasMore: true, IsLoadingMore: false, LoadError: null } &&
+        if (section is { HasMore: true, IsLoadingMore: false, LoadError: null, Find.IsActive: false } &&
             ReferenceEquals(section, _vm?.SelectedSection) &&
             ScrollPaging.IsNearEnd(scroll.Offset.Y, scroll.Viewport.Height, scroll.Extent.Height))
         {
@@ -102,6 +103,7 @@ public partial class LibraryPage : UserControl
         _vm = DataContext as LibraryPageViewModel;
         if (_vm is not null)
             _vm.PropertyChanged += OnViewModelChanged;
+        PlaceFind();
         if (_vm is not null)
             _vm.PickPlaylistFile = async () =>
             {
@@ -134,11 +136,18 @@ public partial class LibraryPage : UserControl
             };
     }
 
+    // One bar for the three lists: it goes to the one its tab shows in.
+    private void PlaceFind() =>
+        SectionFind.List = _vm is null ? null : _vm.IsSongs ? SongList : _vm.IsHistory ? HistoryList : Cards;
+
     // Each card tab starts at its top; the scroller is shared between them.
     // Songs and History keep their own lists' positions.
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(LibraryPageViewModel.SelectedSection))
+        {
             Scroller.Offset = new Vector(Scroller.Offset.X, 0);
+            PlaceFind();
+        }
     }
 }

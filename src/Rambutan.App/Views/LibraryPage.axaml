@@ -11,7 +11,7 @@
              x:Name="Root"
              x:DataType="vm:LibraryPageViewModel">
 
-  <Grid RowDefinitions="Auto,Auto,*,Auto">
+  <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
     <controls:ActionRow Grid.Row="0" Spacing="10" Margin="4,0,16,8" MoreClasses="icon subtle">
       <TextBlock controls:ActionRow.Keep="True" Text="{l:T library.title}" FontSize="{StaticResource Token.Font.Page}" FontWeight="ExtraBold" VerticalAlignment="Center" />
       <!-- The two sources, in view; shown signed out too, so the files stay reachable. -->
@@ -133,7 +133,18 @@
       </controls:ChipList.ItemsPanel>
     </controls:ChipList>
 
-    <Panel Grid.Row="2" DataContext="{Binding SelectedSection}" x:DataType="vm:LibrarySection"
+    <!-- The tab's own filter and sort, for whichever of the three lists shows it. -->
+    <Panel Grid.Row="2" DataContext="{Binding SelectedSection}" x:DataType="vm:LibrarySection">
+      <Panel.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="#Root.((vm:LibraryPageViewModel)DataContext).IsYouTubeMusic" />
+          <Binding Path="!NeedsSignIn" />
+        </MultiBinding>
+      </Panel.IsVisible>
+      <views:FindBar x:Name="SectionFind" DataContext="{Binding Find}" Margin="4,0,16,12" />
+    </Panel>
+
+    <Panel Grid.Row="3" DataContext="{Binding SelectedSection}" x:DataType="vm:LibrarySection"
            IsVisible="{Binding #Root.((vm:LibraryPageViewModel)DataContext).IsYouTubeMusic}">
       <StackPanel Margin="0,0,12,0" Classes="empty" IsVisible="{Binding NeedsSignIn}">
         <PathIcon Data="{StaticResource Icon.Person}" />
@@ -200,7 +211,7 @@
             <Binding Path="!NeedsSignIn" FallbackValue="False" />
           </MultiBinding>
         </ScrollViewer.IsVisible>
-        <ItemsControl ItemsSource="{Binding Items}" Margin="4,0"
+        <ItemsControl x:Name="Cards" ItemsSource="{Binding Find.Shown}" Margin="4,0"
                       controls:CollectionMenu.InLibrary="{Binding !IsOfflineCopy}"
                       AutomationProperties.Name="{Binding Kind, Converter={x:Static vm:Converters.LibrarySectionName}}"
                       controls:RovingFocus.IsEnabled="True">
@@ -226,7 +237,7 @@
            clear of the bar, and the 4 the cards keep at each side. -->
       <ListBox x:Name="SongList" Classes="tracks pagescroll" Background="Transparent" Padding="4,0,16,0"
                DataContext="{Binding #Root.((vm:LibraryPageViewModel)DataContext).Songs}"
-               ItemsSource="{Binding Items}"
+               ItemsSource="{Binding Find.Shown}"
                AutomationProperties.Name="{Binding Kind, Converter={x:Static vm:Converters.LibrarySectionName}}"
                controls:ScrollMemory.IsEnabled="True"
                controls:ItemActivation.Command="{Binding #Root.((vm:LibraryPageViewModel)DataContext).PlaySongCommand}"
@@ -457,6 +468,8 @@
         </ListBox>
       </DockPanel>
 
+      <views:FindOutcome DataContext="{Binding Find}" Margin="0,0,12,0" />
+
       <!-- Load failed with nothing to show: the failure takes the page. Declared last so it sits above the
            (empty, but hit-testable) list in the same cell, which would otherwise
            swallow clicks on Try again and Details. -->
@@ -468,7 +481,7 @@
 
     <!-- On this computer. Its own list with its own scroller, so a library of
          thousands of files is virtualized. -->
-    <DockPanel Grid.Row="1" Grid.RowSpan="3"
+    <DockPanel Grid.Row="1" Grid.RowSpan="4"
                IsVisible="{Binding #Root.((vm:LibraryPageViewModel)DataContext).IsThisComputer}"
                DataContext="{Binding Local}" x:DataType="vm:LocalLibraryViewModel">
       <controls:ChipList DockPanel.Dock="Top" Classes="chips" Margin="4,0,16,12"
@@ -615,6 +628,9 @@
                      IsVisible="{Binding #Root.((vm:LibraryPageViewModel)DataContext).IsImportingPlaylist}" />
       </StackPanel>
 
+      <views:FindBar DockPanel.Dock="Top" DataContext="{Binding Find}" List="{Binding #LocalList}" Margin="4,0,16,12"
+                     IsVisible="{Binding !#Root.((vm:LibraryPageViewModel)DataContext).Local.IsPlaylistsFilter, FallbackValue=False}" />
+
       <Panel>
         <StackPanel Margin="0,0,12,0" Classes="empty" IsVisible="{Binding NoPlaylists}">
           <PathIcon Data="{StaticResource Icon.Queue}" />
@@ -683,8 +699,8 @@
           <Border Classes="skeleton" Height="48" CornerRadius="8" />
         </StackPanel>
 
-        <ListBox Classes="tracks" Background="Transparent" Margin="4,0,12,0"
-                 ItemsSource="{Binding Tracks}"
+        <ListBox x:Name="LocalList" Classes="tracks" Background="Transparent" Margin="4,0,12,0"
+                 ItemsSource="{Binding Find.Shown}"
                  IsVisible="{Binding !!Tracks.Count}"
                  AutomationProperties.Name="{l:T library.local.listName}"
                  controls:ItemActivation.Command="{Binding PlayCommand}"
@@ -832,12 +848,14 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+
+        <views:FindOutcome DataContext="{Binding Find}" Margin="0,0,12,0" />
       </Panel>
     </DockPanel>
 
     <!-- The next page loads as the list nears its end (code-behind); this
          only says so while it does. A failed page shows its Try again above. -->
-    <ProgressBar Grid.Row="3" IsIndeterminate="True" Width="80" HorizontalAlignment="Left" Margin="4,8,16,8"
+    <ProgressBar Grid.Row="4" IsIndeterminate="True" Width="80" HorizontalAlignment="Left" Margin="4,8,16,8"
                  AutomationProperties.Name="{l:T common.loading}">
       <ProgressBar.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">

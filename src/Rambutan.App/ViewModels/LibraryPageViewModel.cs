@@ -41,14 +41,16 @@ public partial class LibraryPageViewModel : ViewModelBase, ITrackMenuHost
         get => _selectedSection;
         set
         {
+            var left = _selectedSection;
             if (value is null || !SetProperty(ref _selectedSection, value))
                 return;
+            left.Find.Suspend();
             OnPropertyChanged(nameof(IsPlaylists));
             OnPropertyChanged(nameof(IsSongs));
             OnPropertyChanged(nameof(IsHistory));
             OnPropertyChanged(nameof(CardSection));
             if (_shown && _catalog is not null && IsYouTubeMusic)
-                _ = value.EnsureLoadedAsync();
+                _ = ShowSectionAsync();
         }
     }
 
@@ -103,8 +105,10 @@ public partial class LibraryPageViewModel : ViewModelBase, ITrackMenuHost
                 _ = Local?.ShowAsync();
             else
                 Local?.Hide();
-            if (IsYouTubeMusic && _catalog is not null)
-                _ = SelectedSection.EnsureLoadedAsync();
+            if (!IsYouTubeMusic)
+                SelectedSection.Find.Suspend();
+            else if (_catalog is not null)
+                _ = ShowSectionAsync();
         }
     }
 
@@ -185,13 +189,22 @@ public partial class LibraryPageViewModel : ViewModelBase, ITrackMenuHost
         if (IsThisComputer)
             await Local!.ShowAsync();
         else
-            await SelectedSection.EnsureLoadedAsync();
+            await ShowSectionAsync();
+    }
+
+    /// <summary>Loads the tab on screen if it needs to; a filter left in it goes
+    /// on with the pages it hadn't loaded.</summary>
+    private Task ShowSectionAsync()
+    {
+        SelectedSection.Find.Resume();
+        return SelectedSection.EnsureLoadedAsync();
     }
 
     /// <summary>Another page took the screen: the local list stops following the scan.</summary>
     public void OnHidden()
     {
         _shown = false;
+        SelectedSection.Find.Suspend();
         Local?.Hide();
     }
 
@@ -206,22 +219,22 @@ public partial class LibraryPageViewModel : ViewModelBase, ITrackMenuHost
     [RelayCommand]
     private Task PlayEntryAsync(CatalogEntry entry) => _navigation.PlayEntryAsync(entry);
 
-    /// <summary>A song plays with the Songs tab's loaded rows as its queue, as a
+    /// <summary>A song plays with the rows the Songs tab shows as its queue, as a
     /// playlist's row does.</summary>
     [RelayCommand]
     private Task PlaySongAsync(SongEntry song)
     {
-        var tracks = Songs.Items.OfType<SongEntry>().Select(e => e.Track).ToList();
+        var tracks = Songs.Find.Shown.OfType<SongEntry>().Select(e => e.Track).ToList();
         var index = tracks.FindIndex(t => t.VideoId == song.Track.VideoId);
         return index >= 0 ? _coordinator.PlayQueueAsync(tracks, index) : Task.CompletedTask;
     }
 
-    /// <summary>A history song plays with the whole history as its queue, newest
+    /// <summary>A history song plays with the history as it shows as its queue, newest
     /// first, as the Songs tab's rows do.</summary>
     [RelayCommand]
     private Task PlayHistoryEntryAsync(HistoryEntry entry)
     {
-        var entries = History.Items.OfType<HistoryEntry>().ToList();
+        var entries = History.Find.Shown.OfType<HistoryEntry>().ToList();
         var index = entries.IndexOf(entry);
         return index >= 0
             ? _coordinator.PlayQueueAsync(entries.Select(e => e.Track).ToList(), index)

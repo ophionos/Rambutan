@@ -802,7 +802,9 @@ public partial class MainWindow : Window
                 Run(vm.Navigation.ForwardCommand);
                 break;
             case (Key.F, KeyModifiers.Control):
-                Run(vm.GoSearchCommand);
+                // The page's own filter where it shows one, else Search.
+                if (!PageFilter.Focus(ContentPanel))
+                    Run(vm.GoSearchCommand);
                 break;
             case (Key.K, KeyModifiers.Control):
                 // Where the title bar's field isn't shown (the Search page, the

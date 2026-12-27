@@ -201,6 +201,10 @@ public partial class NavigationService : ViewModelBase
             left.Hide();
         if (newValue is LocalPlaylistPageViewModel shown && !ReferenceEquals(oldValue, shown))
             _ = shown.ShowAsync();
+        if (oldValue is PlaylistPageViewModel hidden && !ReferenceEquals(newValue, hidden))
+            hidden.OnHidden();
+        if (newValue is PlaylistPageViewModel playlist && !ReferenceEquals(oldValue, playlist))
+            playlist.OnShown();
     }
 
     /// <summary>Opens a root page, such as Settings (made anew each visit).</summary>
