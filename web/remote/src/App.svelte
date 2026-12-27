@@ -96,7 +96,7 @@
   let duration = $derived(player?.durationMs ?? track?.durationMs ?? 0);
   let position = $derived(
     seeking ??
-      Math.min(duration || Infinity, (player?.positionMs ?? 0) + (playing ? now - receivedAt : 0)),
+      Math.min(duration || Infinity, (player?.positionMs ?? 0) + (playing ? (now - receivedAt) * (player?.rate ?? 1) : 0)),
   );
   let volume = $derived(volumeDrag ?? Math.round((player?.volume ?? 1) * 100));
 

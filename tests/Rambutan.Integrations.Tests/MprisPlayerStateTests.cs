@@ -60,6 +60,22 @@ public sealed class MprisPlayerStateTests
         Assert.False(seeked);
     }
 
+    [Fact]
+    public void The_position_moves_at_the_rate_and_changing_it_is_no_seek()
+    {
+        var (state, clock) = Create();
+        state.SetTrack(Track());
+        state.SetStatus(SessionPlaybackStatus.Playing);
+        clock.Advance(TimeSpan.FromSeconds(4));
+        Assert.True(state.SetRate(2));
+        Assert.False(state.SetRate(2));
+        clock.Advance(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(TimeSpan.FromSeconds(24), state.Position);
+        state.SetTimeline(TimeSpan.FromSeconds(24), null, out var seeked, out _);
+        Assert.False(seeked);
+    }
+
     [Theory]
     [InlineData(0.5, 0.5)]
     [InlineData(-0.2, 0.0)]

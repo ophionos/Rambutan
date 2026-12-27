@@ -164,6 +164,16 @@ public sealed class MprisMediaSessionService : IMediaSessionService, IPathMethod
         EmitChanged(["PlaybackStatus"]);
     }
 
+    public void UpdateRate(double rate)
+    {
+        lock (_sync)
+        {
+            if (!_state.SetRate(rate))
+                return;
+        }
+        EmitChanged(["Rate", "MinimumRate", "MaximumRate"]);
+    }
+
     public void UpdateVolume(double volume)
     {
         lock (_sync)
@@ -452,7 +462,8 @@ public sealed class MprisMediaSessionService : IMediaSessionService, IPathMethod
         PlayerInterface => name switch
         {
             "PlaybackStatus" => (VariantValue?)VariantValue.String(_state.PlaybackStatus),
-            "Rate" or "MinimumRate" or "MaximumRate" => VariantValue.Double(1.0),
+            // Read-only: the limits say that no other rate can be asked for.
+            "Rate" or "MinimumRate" or "MaximumRate" => VariantValue.Double(_state.Rate),
             "Metadata" => MetadataValue(),
             "Position" => VariantValue.Int64(MprisPlayerState.ToMicroseconds(_state.Position)),
             "CanGoNext" or "CanGoPrevious" or "CanPlay" or "CanPause" => VariantValue.Bool(_state.HasTrack),

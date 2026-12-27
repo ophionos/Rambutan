@@ -1160,7 +1160,11 @@ public partial class App : Application
             shown = track;
             shownCover = track is null ? null : covers.PathFor(track.VideoId);
             session.UpdateNowPlaying(track is null ? null : matches.Fill(track));
+            ShowRate();
         }
+        void ShowRate() =>
+            session.UpdateRate(SpokenIds.IsSpoken(shown?.VideoId) ? coordinator.SpokenSpeed : 1.0);
+        coordinator.SpokenSpeedChanged += _ => Dispatcher.UIThread.Post(ShowRate);
         // A scan can give the local file that plays another cover, or take it away.
         _services!.GetRequiredService<LocalLibraryScans>().Changed += () => Dispatcher.UIThread.Post(() =>
         {
