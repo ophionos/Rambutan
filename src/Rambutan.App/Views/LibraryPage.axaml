@@ -243,6 +243,11 @@
             <Binding Path="!NeedsSignIn" />
           </MultiBinding>
         </ListBox.IsVisible>
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate>
+            <controls:VirtualizingRowPanel />
+          </ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
         <!-- Typed, not the ItemTemplate: the tab's items are catalog entries,
              and only a song has a row. -->
         <ListBox.DataTemplates>
@@ -511,7 +516,7 @@
               <DataTemplate x:DataType="vm:DownloadJobRow">
                 <Grid ColumnDefinitions="Auto,*,200,Auto" Margin="0,2" Height="48">
                   <Border Classes="rowart">
-                    <controls:RemoteImage Url="{Binding Track.ThumbnailUrl}" Stretch="UniformToFill" />
+                    <controls:RemoteImage Url="{Binding Track.ThumbnailUrl}" DecodeWidth="96" Stretch="UniformToFill" />
                   </Border>
                   <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                     <TextBlock Classes="rowtitle" Text="{Binding Track.Title}" />
@@ -693,6 +698,11 @@
                gap 16, actions 112, duration 56, and 52 for the size the
                Downloads filter puts before the duration (or the missing note
                in its place), so that filter's titles keep their room too. -->
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <controls:VirtualizingRowPanel />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:LocalTrackRow">
               <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto" Margin="0,2"

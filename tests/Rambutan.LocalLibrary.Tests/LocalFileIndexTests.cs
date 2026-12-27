@@ -232,6 +232,22 @@ public sealed class LocalFileIndexTests : IDisposable
     }
 
     [Fact]
+    public async Task AnIndexSavedWithAByteOrderMark_AndNamesInAnyScript_StillLoads()
+    {
+        Write("ライト.mp3", "Été");
+        using (var library = Library())
+            await library.ScanAsync();
+        var path = Path.Combine(_data, "local-index.json");
+        File.WriteAllText(path, File.ReadAllText(path), new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+        using var again = Library();
+
+        var file = Assert.Single(again.Files());
+        Assert.EndsWith("ライト.mp3", file.Path);
+        Assert.False(File.Exists(path + ".unreadable"));
+    }
+
+    [Fact]
     public async Task ADamagedIndex_IsSetAside_AndNewIdsCannotMeetItsOldOnes()
     {
         Directory.CreateDirectory(_data);

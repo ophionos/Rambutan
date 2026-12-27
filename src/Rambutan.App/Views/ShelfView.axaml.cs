@@ -13,9 +13,6 @@ namespace Rambutan.App.Views;
 /// </summary>
 public partial class ShelfView : UserControl
 {
-    /// <summary>The items panel's spacing, which the page stride includes.</summary>
-    private const double CardSpacing = 4;
-
     public static readonly StyledProperty<ICommand?> OpenCommandProperty =
         AvaloniaProperty.Register<ShelfView, ICommand?>(nameof(OpenCommand));
 
@@ -68,8 +65,7 @@ public partial class ShelfView : UserControl
     private void Page(bool forward, RoutedEventArgs e)
     {
         e.Handled = true;
-        var first = Items.ContainerFromIndex(0);
-        var stride = first is null ? 0 : first.Bounds.Width + CardSpacing;
+        var stride = (Items.ItemsPanelRoot as VirtualizingShelfPanel)?.Stride ?? 0;
         var target = ScrollPaging.PageTarget(
             Scroller.Offset.X, Scroller.Viewport.Width, Scroller.Extent.Width, stride, forward);
         Scroller.Offset = new Vector(target, Scroller.Offset.Y);

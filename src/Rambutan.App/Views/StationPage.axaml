@@ -75,6 +75,11 @@
           <Setter Property="Opacity" Value="0.6" />
         </Style>
       </ListBox.Styles>
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate>
+          <controls:VirtualizingRowPanel />
+        </ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:StationRowItem">
           <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" Margin="0,2"

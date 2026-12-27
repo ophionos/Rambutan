@@ -215,7 +215,7 @@
                       <DataTemplate x:DataType="core:TrackInfo">
                         <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
                           <Border Grid.Column="0" Classes="rowart">
-                            <controls:RemoteImage Url="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
+                            <controls:RemoteImage Url="{Binding ThumbnailUrl}" DecodeWidth="96" Stretch="UniformToFill" />
                           </Border>
                           <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                             <TextBlock Classes="rowtitle" Text="{Binding Title}" />

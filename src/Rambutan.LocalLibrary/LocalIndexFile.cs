@@ -23,7 +23,7 @@ internal sealed class LocalIndexFile(string dataDirectory, string coverDirectory
         {
             if (!File.Exists(_path))
                 return new LoadedLocalIndex([], 1, [], DownloadsImported: false);
-            var saved = JsonSerializer.Deserialize(File.ReadAllText(_path), LocalIndexJsonContext.Default.SavedLocalIndex);
+            var saved = JsonSerializer.Deserialize(ReadUtf8(), LocalIndexJsonContext.Default.SavedLocalIndex);
             if (saved is null || saved.Version is < 1 or > SavedLocalIndex.CurrentVersion)
                 throw new InvalidDataException($"version {saved?.Version} isn't one this build reads");
             var files = saved.Files
@@ -52,6 +52,15 @@ internal sealed class LocalIndexFile(string dataDirectory, string coverDirectory
             }
             return new LoadedLocalIndex([], DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), [], DownloadsImported: false);
         }
+    }
+
+    // Parsed as it is on disk, not through a string: 20,000 files are 6 MB of it,
+    // and the index loads before the first frame.
+    private ReadOnlySpan<byte> ReadUtf8()
+    {
+        ReadOnlySpan<byte> json = File.ReadAllBytes(_path);
+        var mark = "\uFEFF"u8;
+        return json.StartsWith(mark) ? json[mark.Length..] : json;
     }
 
     /// <summary>Call one at a time: the writes share a temporary file.</summary>

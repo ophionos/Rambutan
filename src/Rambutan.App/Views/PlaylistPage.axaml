@@ -165,6 +165,11 @@
              controls:TrackColumns.FixedWidth="286">
       <!-- Columns at fixed positions (Controls/TrackColumns). FixedWidth: number
            40, cover 52, actions 138, duration 56; ItemInset the item's padding. -->
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate>
+          <controls:VirtualizingRowPanel />
+        </ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="core:TrackInfo">
           <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto" Margin="0,2"
@@ -196,7 +201,7 @@
               </PathIcon>
             </Panel>
             <Border Grid.Column="1" Classes="rowart">
-              <controls:RemoteImage Url="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
+              <controls:RemoteImage Url="{Binding ThumbnailUrl}" Stretch="UniformToFill" DecodeWidth="96" />
             </Border>
             <StackPanel Grid.Column="2" Spacing="1" VerticalAlignment="Center">
               <TextBlock Classes="rowtitle" Text="{Binding Title}" />
