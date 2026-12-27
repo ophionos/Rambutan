@@ -15,7 +15,7 @@ on the recorded InnerTube fixtures, with generated audio and placeholder artwork
 ```bash
 export UI_SHOTS=<scratchpad>/ui-shots        # where screenshots go (default ./ui-shots, gitignored)
 python3 tools/ui-driver/ui.py start          # builds, starts Xvfb + the app, waits for the window
-python3 tools/ui-driver/ui.py run "shot home" "click 70 100" "type daft" "key Return" "wait 1" "shot search"
+python3 tools/ui-driver/ui.py run "shot home" "click 50 123" "type daft" "key Return" "wait 1" "shot search"
 python3 tools/ui-driver/ui.py stop
 ```
 
@@ -42,10 +42,10 @@ Steps: `shot NAME`, `click X Y [--double] [--right] [--button 8|9]` (8/9: mouse 
 `scroll X Y CLICKS` (wheel; positive is down), `move X Y` (hover), `drag X1 Y1 X2 Y2`, `key Control_L+f`
 (X keysym names joined by `+`), `type TEXT` (US layout, printable ASCII; quote it, e.g. `"type 'SID=a; SAPISID=x'"`), `wait SECONDS`.
 
-Useful landmarks in the default layout: sidebar Home (70,65), Search (70,100),
-Library (70,140), Settings (70,175); first Home card (290,200); player bar play/pause (640,766),
-centred at any width; the artwork thumbnail at the player bar's left (36,766) opens Now Playing
-(or `key Control_L+p`).
+Useful landmarks in the default layout (the sidebar starts collapsed to its rail): Home (50,80),
+Search (50,123), Library (50,165), Stats (50,207), Settings (50,249); first Home card (200,280);
+player bar play/pause (639,736), centred at any width; the artwork thumbnail at the player bar's
+left (50,747) opens Now Playing (or `key Control_L+p`).
 
 ## What the recordings contain
 
@@ -64,7 +64,7 @@ centred at any width; the artwork thumbnail at the player bar's left (36,766) op
   emoji lines, and the last three are word-timed (the karaoke sweep); *Giorgio by Moroder* is plain (unsynced); *Motherboard* is instrumental; *Touch* has
   none; anything else gets a generic synced verse. `--fail lyrics` shows "Couldn't reach lyrics"
   (for tracks not already in the lyrics cache, which lives in the demo data directory).
-- Audio plays in real time into a silent device; the visualizer, crossfade and seek bar all work.
+- Audio plays in real time into a silent device (without a sound card, `ui.py` gives ALSA one); the visualizer, crossfade and seek bar all work.
   Each track is a generated chord loop as long as the track's listed duration.
 
 Demo runs keep their own data under `~/.local/share/Rambutan/demo` (settings, cookies, caches),

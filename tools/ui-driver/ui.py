@@ -80,6 +80,21 @@ def _display_running():
     return Path(f"/tmp/.X{number}-lock").exists() or Path(f"/tmp/.X11-unix/X{number}").exists()
 
 
+def _silent_output():
+    """ALSA configuration for a machine with no sound card: its default device
+    discards what it is given. Without one no output opens and nothing plays.
+    The description has the word "null", which the engine paces to real time."""
+    base = Path("/usr/share/alsa/alsa.conf")
+    if Path("/dev/snd").exists():
+        return str(base)
+    own = STATE / "alsa.conf"
+    own.write_text(
+        "pcm.!default {\n  type null\n"
+        "  hint { show on description \"Null output (demo)\" }\n}\n"
+        "ctl.!default { type null }\n")
+    return f"{base}:{own}" if base.exists() else str(own)
+
+
 def start(args):
     STATE.mkdir(parents=True, exist_ok=True)
     if not _display_running():
@@ -102,6 +117,7 @@ def start(args):
         env["RAMBUTAN_DEMO_LATENCY"] = str(args.latency)
     if args.fail:
         env["RAMBUTAN_DEMO_FAIL"] = args.fail
+    env.setdefault("ALSA_CONFIG_PATH", _silent_output())
     log = open(STATE / "app.log", "w")
     proc = subprocess.Popen(
         ["dotnet", "run", "--no-build", "--project", str(REPO / "src/Rambutan.App")],
