@@ -47,7 +47,7 @@
       <TextBlock Text="{l:T settings.title}" FontSize="{StaticResource Token.Font.Page}" FontWeight="ExtraBold"
                  VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                  AutomationProperties.HeadingLevel="1" />
-      <TextBox x:Name="FilterBox" Grid.Column="1" Classes="searchfield" Width="280" Margin="16,0,0,0"
+      <TextBox x:Name="FilterBox" Grid.Column="1" controls:PageFilter.IsField="True" Classes="searchfield" Width="280" Margin="16,0,0,0"
                VerticalAlignment="Center"
                PlaceholderText="{l:T settings.filter.placeholder}"
                AutomationProperties.Name="{l:T settings.filter.placeholder}">

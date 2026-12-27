@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Rambutan.App.Localization"
+             xmlns:vm="using:Rambutan.App.ViewModels"
+             x:Class="Rambutan.App.Views.FindOutcome"
+             x:DataType="vm:ListFinder">
+
+  <!-- What a filter that shows no row says, in the list's place: still looking,
+       nothing in the whole list, or nothing in the part that could be loaded. -->
+  <Panel>
+    <StackPanel Classes="empty" IsVisible="{Binding IsLooking}">
+      <PathIcon Data="{StaticResource Icon.Search}" />
+      <TextBlock Classes="title" Text="{l:T find.looking.title}" />
+      <TextBlock Classes="hint" Text="{l:T find.looking.hint}" />
+    </StackPanel>
+    <StackPanel Classes="empty" IsVisible="{Binding IsNothing}">
+      <PathIcon Data="{StaticResource Icon.Search}" />
+      <TextBlock Classes="title" Text="{l:T find.nothing.title}" />
+      <TextBlock Classes="hint" Text="{l:T find.nothing.hint}" />
+      <Button Content="{l:T find.clear}" HorizontalAlignment="Center" Margin="0,10,0,0" Command="{Binding ClearCommand}" />
+    </StackPanel>
+    <StackPanel Classes="empty" IsVisible="{Binding IsNothingLoaded}">
+      <PathIcon Data="{StaticResource Icon.Search}" />
+      <TextBlock Classes="title" Text="{l:T find.nothingLoaded.title}" />
+      <TextBlock Classes="hint" Text="{l:T find.nothingLoaded.hint}" />
+      <Button Content="{l:T find.clear}" HorizontalAlignment="Center" Margin="0,10,0,0" Command="{Binding ClearCommand}" />
+    </StackPanel>
+  </Panel>
+</UserControl>

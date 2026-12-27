@@ -30,6 +30,14 @@ internal static class Headless
 
     public static void Run(Action body) =>
         Session.Value.Dispatch(body, CancellationToken.None).GetAwaiter().GetResult();
+
+    /// <summary>A body that awaits, each part of it on the UI thread.</summary>
+    public static Task RunAsync(Func<Task> body) =>
+        Session.Value.Dispatch(async () =>
+        {
+            await body();
+            return true;
+        }, CancellationToken.None);
 }
 
 /// <summary>

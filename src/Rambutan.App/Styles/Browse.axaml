@@ -315,6 +315,26 @@
     <Setter Property="FontSize" Value="{StaticResource Token.Font.Body}" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
+  <Style Selector="TextBox.searchfield.compact">
+    <Setter Property="Padding" Value="8,6,12,6" />
+    <Setter Property="MinHeight" Value="34" />
+  </Style>
+  <!-- The order of a list, beside its filter field and filled as it is, so it
+       doesn't compete with the page's own buttons. -->
+  <Style Selector="Button.sort">
+    <Setter Property="Padding" Value="14,6,10,6" />
+    <Setter Property="MinHeight" Value="34" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="{StaticResource Token.Weight.Item}" />
+  </Style>
+  <Style Selector="Button.sort /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Token.Brush.Overlay.14}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.sort:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Token.Brush.Overlay.1F}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Token.Brush.Overlay.2B}" />
+  </Style>
   <Style Selector="TextBox.searchfield /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{StaticResource Token.Brush.Overlay.14}" />
     <Setter Property="BorderBrush" Value="Transparent" />

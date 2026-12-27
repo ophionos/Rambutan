@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -8,6 +9,7 @@ using Rambutan.App.Converters;
 using Rambutan.Core.Catalog;
 using Rambutan.Core.Diagnostics;
 using Rambutan.Core.Downloads;
+using Rambutan.Core.Lists;
 using Rambutan.Core.Models;
 using Rambutan.Core.Playback;
 using Rambutan.Core.Sidebar;
@@ -60,7 +62,20 @@ public partial class PlaylistPageViewModel : ViewModelBase, ITrackMenuHost, IPin
     [NotifyCanExecuteChangedFor(nameof(RenameCommand), nameof(DeleteCommand), nameof(RemoveTrackCommand))]
     private bool _isEditable;
 
+    /// <summary>The rows loaded, in the playlist's order. The list shows, and
+    /// plays, <see cref="Find"/>'s <c>Shown</c>; what acts on the whole playlist
+    /// (Download all, the copy, the edits) goes by these.</summary>
     public ObservableCollection<TrackInfo> Tracks { get; } = [];
+
+    /// <summary>The page's filter and sort. Either loads the pages not loaded yet.</summary>
+    public ListFinder<TrackInfo> Find { get; }
+
+    /// <summary>What a playlist's songs can be sorted by.</summary>
+    internal static readonly ListSort[] SongSorts =
+        [ListSort.Default, ListSort.Title, ListSort.Artist, ListSort.Album, ListSort.Duration];
+
+    internal static ListKeys KeysOf(TrackInfo track) =>
+        new(track.Title, track.ArtistDisplay, track.Album, track.Duration);
 
     /// <summary>The pane has room for a column beside the rows (the view says
     /// so, from <see cref="Rambutan.Core.Layout.SideColumnFit"/>). The related
@@ -126,11 +141,15 @@ public partial class PlaylistPageViewModel : ViewModelBase, ITrackMenuHost, IPin
     private Task PlayEntryAsync(CatalogEntry entry) => _navigation.PlayEntryAsync(entry);
 
     /// <summary>What the list hands to Controls/DragReorder: null on a playlist that
-    /// can't be reordered, so a row never looks draggable and then refuses the drop.</summary>
-    public IAsyncRelayCommand<ReorderRequest>? DragReorderCommand => IsEditable ? ReorderCommand : null;
+    /// can't be reordered, or whose rows show filtered or sorted, so a row never
+    /// looks draggable and then refuses the drop.</summary>
+    public IAsyncRelayCommand<ReorderRequest>? DragReorderCommand => IsEditable && !Find.IsActive ? ReorderCommand : null;
 
     /// <summary>The list's screen-reader help, which names the move keys only where they work.</summary>
-    public string? ListHelp => IsEditable ? Strings.Get("playlist.listHelp") : null;
+    public string? ListHelp => HelpFor(IsEditable, Find);
+
+    internal static string? HelpFor(bool editable, ListFinder find) =>
+        !editable ? null : Strings.Get(find.IsActive ? "playlist.listHelpArranged" : "playlist.listHelp");
 
     public PlaylistPageViewModel(
         ICatalog catalog, PlaybackCoordinator coordinator,
@@ -141,7 +160,22 @@ public partial class PlaylistPageViewModel : ViewModelBase, ITrackMenuHost, IPin
         _navigation = navigation;
         _actions = actions;
         _playlistId = playlistId;
+        Find = new ListFinder<TrackInfo>(Tracks, KeysOf, SongSorts, () => HasMore, LoadRestAsync);
+        Find.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(ListFinder.IsActive))
+                return;
+            OnPropertyChanged(nameof(DragReorderCommand));
+            OnPropertyChanged(nameof(ListHelp));
+        };
     }
+
+    /// <summary>The page is on screen (again): a filter left with pages still to
+    /// load goes on loading them.</summary>
+    public void OnShown() => Find.Resume();
+
+    /// <summary>Another page took the screen: no more pages load for the filter.</summary>
+    public void OnHidden() => Find.Suspend();
 
     public PinKind PinKind => PinKind.Playlist;
     public string PinId => CollectionActionsViewModel.PlaylistPinId(_playlistId);
@@ -183,6 +217,7 @@ public partial class PlaylistPageViewModel : ViewModelBase, ITrackMenuHost, IPin
                 ? DurationFormat.Summary(Tracks)
                 : playlist.SecondSubtitle;
             Pin?.Refresh();
+            Find.Continue();
             // After the tracks are on the page: the column is an extra.
             _ = LoadRelatedAsync();
         }
@@ -206,16 +241,43 @@ public partial class PlaylistPageViewModel : ViewModelBase, ITrackMenuHost, IPin
 
     /// <summary>Continuation-driven paging; the view calls this near scroll end.</summary>
     [RelayCommand]
-    public async Task LoadMoreAsync()
+    public Task LoadMoreAsync()
     {
-        if (_continuation is null || IsLoadingMore)
-            return;
+        // Whoever needs every page waits for the one already on its way.
+        if (_loadingMore.IsCompleted && _continuation is not null)
+            _loadingMore = LoadNextPageAsync(_continuation);
+        return _loadingMore;
+    }
 
+    private Task _loadingMore = Task.CompletedTask;
+
+    /// <summary>The most pages loaded in a row for the whole playlist, in case the
+    /// server ever repeats a token.</summary>
+    private const int MaxPages = 200;
+
+    /// <summary>Loads the pages not loaded yet, until none is left, one fails
+    /// (<see cref="LoadError"/>) or it is cancelled.</summary>
+    private async Task LoadRestAsync(CancellationToken ct)
+    {
+        for (var page = 0; page < MaxPages && _continuation is not null && !ct.IsCancellationRequested; page++)
+        {
+            await LoadMoreAsync();
+            if (LoadError is not null)
+                return;
+        }
+    }
+
+    private async Task LoadNextPageAsync(ContinuationToken token)
+    {
+        var load = _load;
         IsLoadingMore = true;
         LoadError = null;
         try
         {
-            var page = await _catalog.GetPlaylistContinuationAsync(_playlistId, _continuation);
+            var page = await _catalog.GetPlaylistContinuationAsync(_playlistId, token);
+            // The page was loaded anew meanwhile, from its first page.
+            if (load != _load)
+                return;
             _continuation = page.Continuation;
             HasMore = _continuation is not null;
             // The last page of a short playlist carries the related playlists.
@@ -229,12 +291,16 @@ public partial class PlaylistPageViewModel : ViewModelBase, ITrackMenuHost, IPin
         }
         catch (Exception ex)
         {
-            LoadError = LoadError.From(ex, LoadSubject.MoreTracks, LoadMoreCommand);
+            if (load == _load)
+                LoadError = LoadError.From(ex, LoadSubject.MoreTracks, LoadMoreCommand);
         }
         finally
         {
             IsLoadingMore = false;
         }
+        // After Try again on a failed page, a filter goes on with the rest.
+        if (LoadError is null)
+            Find.Continue();
     }
 
     [RelayCommand]
@@ -242,14 +308,14 @@ public partial class PlaylistPageViewModel : ViewModelBase, ITrackMenuHost, IPin
 
     [RelayCommand]
     private Task PlayAllAsync() =>
-        Tracks.Count > 0 ? _coordinator.PlayQueueAsync(Tracks.ToList()) : Task.CompletedTask;
+        Find.Shown.Count > 0 ? _coordinator.PlayQueueAsync(Find.Shown.ToList()) : Task.CompletedTask;
 
-    /// <summary>Plays the loaded tracks in a random order (like Play all, it
+    /// <summary>Plays the tracks shown in a random order (like Play all, it
     /// doesn't wait for pages not yet scrolled to).</summary>
     [RelayCommand]
     private Task ShuffleAsync() =>
-        Tracks.Count > 0
-            ? _coordinator.PlayQueueAsync(EntryPlayback.Shuffled(Tracks, Random.Shared))
+        Find.Shown.Count > 0
+            ? _coordinator.PlayQueueAsync(EntryPlayback.Shuffled(Find.Shown, Random.Shared))
             : Task.CompletedTask;
 
     public bool CanDownload => _actions?.Downloads is not null;
@@ -309,14 +375,11 @@ public partial class PlaylistPageViewModel : ViewModelBase, ITrackMenuHost, IPin
     {
         if (_actions is null)
             return;
-        for (var page = 0; page < 200 && _continuation is not null; page++)
+        await LoadRestAsync(CancellationToken.None);
+        if (_continuation is not null && LoadError is { } error)
         {
-            await LoadMoreAsync();
-            if (LoadError is not null)
-            {
-                _actions.ReportError(Strings.Format("toast.download.loadFailed", ("error", LoadError.Detail)));
-                return;
-            }
+            _actions.ReportError(Strings.Format("toast.download.loadFailed", ("error", error.Detail)));
+            return;
         }
         // Kept with the downloads once every page is in, so it opens offline.
         _actions.DownloadAll(Tracks, KeptAt is null
@@ -326,8 +389,11 @@ public partial class PlaylistPageViewModel : ViewModelBase, ITrackMenuHost, IPin
     }
 
     [RelayCommand]
-    private Task PlayFromAsync(TrackInfo track) =>
-        _coordinator.PlayQueueAsync(Tracks.ToList(), Math.Max(0, Tracks.IndexOf(track)));
+    private Task PlayFromAsync(TrackInfo track)
+    {
+        var shown = Find.Shown.ToList();
+        return _coordinator.PlayQueueAsync(shown, Math.Max(0, shown.IndexOf(track)));
+    }
 
 
     // ---- Mutations. Outcomes, failures included, are toasts: the page's
@@ -459,7 +525,8 @@ public partial class PlaylistPageViewModel : ViewModelBase, ITrackMenuHost, IPin
         {
             if (successor is null && HasMore)
             {
-                await LoadMoreAsync();
+                if (!IsLoadingMore)
+                    await LoadMoreAsync();
                 if (LoadError is { } error)
                     throw new InvalidOperationException(error.Detail);
                 var at = Tracks.IndexOf(track);
@@ -482,7 +549,7 @@ public partial class PlaylistPageViewModel : ViewModelBase, ITrackMenuHost, IPin
     }
 
     private bool CanReorder(ReorderRequest? request) =>
-        IsEditable && request is { From: >= 0, To: >= 0 } &&
+        IsEditable && !Find.IsActive && request is { From: >= 0, To: >= 0 } &&
         request.From < Tracks.Count && request.To < Tracks.Count && request.From != request.To &&
         Tracks.All(t => t.SetVideoId is not null);
 

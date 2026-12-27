@@ -312,6 +312,12 @@ public class CollapsingHeroTests
         rig.List.SelectedIndex = rig.List.IndexFromContainer(row);
         row.Focus(NavigationMethod.Tab);
 
+        // The sort button and the filter field come between the list and the bar.
+        rig.Window.KeyPress(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
+        Assert.Equal("SortButton", (rig.Focused as Control)?.Name);
+        rig.Window.KeyPress(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
+        Assert.Equal("Field", (rig.Focused as Control)?.Name);
+
         rig.Window.KeyPress(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
         Assert.Same(rig.Hero.BarMoreButton, rig.Focused);
         rig.Window.KeyPress(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);

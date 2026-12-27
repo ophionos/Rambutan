@@ -10,11 +10,12 @@
              x:Name="Root"
              x:DataType="vm:PlaylistPageViewModel">
 
-  <Grid RowDefinitions="Auto,*,Auto">
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
     <!-- Gives way to a thin bar once the list is scrolled. A failed next page
          keeps it up: its Try again is in the hero. -->
     <controls:CollapsingHero Grid.Row="0" List="{Binding #TrackList}"
                              Title="{Binding Title}" CoverUrl="{Binding ThumbnailUrl}"
+                             HoldCollapsed="{Binding Find.IsActive}"
                              HoldExpanded="{Binding LoadError, Converter={x:Static ObjectConverters.IsNotNull}}">
     <Grid ColumnDefinitions="Auto,*" Margin="4,0,16,20">
       <Grid.IsVisible>
@@ -73,14 +74,14 @@
              its name as a tooltip and an accessible name; the rest in More. -->
         <controls:ActionRow Spacing="12" Margin="0,12,0,0">
           <Button Classes="accent heroprimary" controls:ActionRow.Keep="True" Command="{Binding PlayAllCommand}"
-                  IsEnabled="{Binding !!Tracks.Count}"
+                  IsEnabled="{Binding Find.HasShown}"
                   ToolTip.Tip="{l:T common.play}" AutomationProperties.Name="{l:T common.play}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <PathIcon Data="{StaticResource Icon.Play}" Width="18" Height="18" VerticalAlignment="Center" />
               <TextBlock Text="{l:T common.play}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
-          <Button Classes="icon outline" Command="{Binding ShuffleCommand}" IsEnabled="{Binding !!Tracks.Count}"
+          <Button Classes="icon outline" Command="{Binding ShuffleCommand}" IsEnabled="{Binding Find.HasShown}"
                   ToolTip.Tip="{l:T common.shuffle}" AutomationProperties.Name="{l:T common.shuffle}">
             <PathIcon Data="{StaticResource Icon.Shuffle}" Width="18" Height="18" />
           </Button>
@@ -133,8 +134,11 @@
     </Grid>
     </controls:CollapsingHero>
 
+    <!-- Outside the hero, so it stays when the hero gives way to the bar. -->
+    <views:FindBar Grid.Row="1" DataContext="{Binding Find}" List="{Binding #TrackList}" Margin="4,0,16,8" />
 
-    <StackPanel Grid.Row="1" Spacing="8" VerticalAlignment="Top" Margin="4,0,16,0">
+
+    <StackPanel Grid.Row="2" Spacing="8" VerticalAlignment="Top" Margin="4,0,16,0">
       <StackPanel.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
           <Binding Path="IsLoading" />
@@ -152,11 +156,12 @@
 
     <!-- On a playlist the account owns, drag a row or press Alt+↑/↓ on the
          selected one to move it (Controls/DragReorder, as in the queue). -->
-    <ListBox x:Name="TrackList" Grid.Row="1" Classes="tracks pagescroll" Background="Transparent" ItemsSource="{Binding Tracks}"
+    <ListBox x:Name="TrackList" Grid.Row="2" Classes="tracks pagescroll" Background="Transparent" ItemsSource="{Binding Find.Shown}"
              AutomationProperties.Name="{l:T common.tracks}"
              AutomationProperties.HelpText="{Binding ListHelp}"
              controls:ScrollMemory.IsEnabled="True"
              controls:RowNumber.IsEnabled="True"
+             controls:RowNumber.Numbers="{Binding Find.Numbers}"
              controls:DragReorder.Command="{Binding DragReorderCommand}"
              controls:ItemActivation.Command="{Binding PlayFromCommand}"
              controls:TrackColumns.HasAlbum="True"
@@ -178,8 +183,9 @@
                 controls:TrackMenu.Track="{Binding}"
                 controls:TrackMenu.Host="{Binding #Root.((vm:PlaylistPageViewModel)DataContext)}">
             <!-- Row number, or the playing marker in its place. The number
-                 is the row's position (Controls/RowNumber), so it continues across
-                 Load more and closes up after a remove. -->
+                 is the row's position in the playlist, filtered or sorted too
+                 (Controls/RowNumber), so it continues across Load more and
+                 closes up after a remove. -->
             <Panel Grid.Column="0" Width="28" Margin="0,0,12,0">
               <TextBlock Classes="tracknumber" Text="{Binding $parent[ListBoxItem].(controls:RowNumber.Number)}">
                 <TextBlock.IsVisible>
@@ -289,22 +295,24 @@
          the rows' widest). It lies over the list's empty right part, level
          with the first row, and stays there while the rows scroll; the wheel
          over it scrolls the list. After the list, so Tab reaches it last. -->
-    <Panel x:Name="SideColumn" Grid.Row="1" HorizontalAlignment="Left" VerticalAlignment="Top"
+    <Panel x:Name="SideColumn" Grid.Row="2" HorizontalAlignment="Left" VerticalAlignment="Top"
            IsVisible="{Binding ShowsSideColumn}">
       <views:ShelfView DataContext="{Binding Related}"
                        OpenCommand="{Binding #Root.((vm:PlaylistPageViewModel)DataContext).OpenEntryCommand}"
                        PlayCommand="{Binding #Root.((vm:PlaylistPageViewModel)DataContext).PlayEntryCommand}" />
     </Panel>
 
+    <views:FindOutcome Grid.Row="2" DataContext="{Binding Find}" Margin="0,0,12,0" />
+
     <!-- The next page loads as the list nears its end (code-behind); this
          only says so while it does. A failed page shows its Try again above. -->
-    <ProgressBar Grid.Row="2" IsIndeterminate="True" Width="80" HorizontalAlignment="Left" Margin="4,8,16,8"
+    <ProgressBar Grid.Row="3" IsIndeterminate="True" Width="80" HorizontalAlignment="Left" Margin="4,8,16,8"
                  AutomationProperties.Name="{l:T common.loading}" IsVisible="{Binding IsLoadingMore}" />
 
     <!-- Load failed with nothing to show: the failure takes the page. Declared last so it sits above the
          (empty, but hit-testable) list in the same cell, which would otherwise
          swallow clicks on Try again and Details. -->
-    <ContentControl Margin="0,0,12,0" Grid.Row="1" Content="{Binding LoadError}"
+    <ContentControl Margin="0,0,12,0" Grid.Row="2" Content="{Binding LoadError}"
                     ContentTemplate="{StaticResource ErrorState.Full}"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     IsVisible="{Binding !Tracks.Count}" />
