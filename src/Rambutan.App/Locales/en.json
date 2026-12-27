@@ -1124,6 +1124,7 @@
     "toast.playback.commandFailed": "Playback error: {detail}",
     "toast.playback.outputChanged": "Audio output: {device}",
     "toast.playback.outputLost": "No audio output device — playback paused.",
+    "toast.playback.outputUnavailable": "Couldn't open an audio output. Check that a device is connected, then press Play.",
     "toast.playback.skippedOffline": "You're offline. Skipped “{title}” to the next song that plays without a connection.",
     "toast.playback.stoppedAfterFailures": "Playback stopped after repeated failures.",
     "toast.playback.stoppedOffline": "You're offline, and “{title}” and the songs after it need a connection.",

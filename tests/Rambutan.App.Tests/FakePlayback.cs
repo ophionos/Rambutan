@@ -31,6 +31,7 @@ internal static class FakePlayback
         public void ClearNext() { }
         public void BeginCrossfade(TimeSpan duration) { }
         public Task<SeekResult> SeekAsync(TimeSpan position, CancellationToken ct = default) => Task.FromResult(new SeekResult(true, null));
+        public void SetSpeed(string key, double speed) { }
         public void Pause() { }
         public void Resume() { }
         public void Stop() { }

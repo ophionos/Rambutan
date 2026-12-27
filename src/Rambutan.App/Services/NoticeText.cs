@@ -26,6 +26,7 @@ public static class NoticeText
             PlaybackNoticeKind.TrackSkipped => Strings.Format("toast.playback.trackSkipped", title, detail),
             PlaybackNoticeKind.OutputChanged => Strings.Format("toast.playback.outputChanged", ("device", notice.Subject)),
             PlaybackNoticeKind.OutputLost => Strings.Get("toast.playback.outputLost"),
+            PlaybackNoticeKind.OutputUnavailable => Strings.Get("toast.playback.outputUnavailable"),
             PlaybackNoticeKind.AutoplayFailed => Strings.Format("toast.playback.autoplayFailed", title, detail),
             PlaybackNoticeKind.AutoplayEmpty => Strings.Format("toast.playback.autoplayEmpty", title),
             PlaybackNoticeKind.AutoplayNoRadio => Strings.Format("toast.playback.autoplayNoRadio", title),
