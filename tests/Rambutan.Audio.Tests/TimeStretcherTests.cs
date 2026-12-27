@@ -125,8 +125,9 @@ public class TimeStretcherTests
         var chunk = new float[960 * 2];
         track.Read(chunk);
 
-        // A collection another test causes can count the rest of this thread's
-        // allocation block, once; what the callback allocates shows in every pass.
+        // While other tests run, the runtime's count for this thread now and then jumps
+        // by up to 8 KB with nothing allocated on it (a loop of plain arithmetic shows
+        // the same). What the callback itself allocates shows in every pass.
         var least = Enumerable.Range(0, 3).Min(_ =>
         {
             var before = GC.GetAllocatedBytesForCurrentThread();
