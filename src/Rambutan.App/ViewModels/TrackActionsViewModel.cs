@@ -13,6 +13,7 @@ using Rambutan.Core.Local;
 using Rambutan.Core.Models;
 using Rambutan.Core.Playback;
 using Rambutan.Core.Playlists;
+using Rambutan.Core.Spoken;
 using Rambutan.Core.Queue;
 using Rambutan.App.Localization;
 using Rambutan.App.Services;
@@ -312,6 +313,9 @@ public partial class TrackActionsViewModel : ViewModelBase
     /// </summary>
     public static bool IsOnYouTube(TrackInfo? track) => track is null || YouTubeIds.IsVideoId(track.VideoId);
 
+    /// <summary>Opens the page of an episode or a book, by its id.</summary>
+    public Action<string>? OpenSpoken { get; set; }
+
     [RelayCommand]
     private void PlayNext(TrackInfo? track)
     {
@@ -423,12 +427,15 @@ public partial class TrackActionsViewModel : ViewModelBase
     }
 
     /// <summary>The player bar's title link. Tracks whose source
-    /// row linked no album carry no browse id, and their title isn't a link.</summary>
+    /// row linked no album carry no browse id, and their title isn't a link. An
+    /// episode's or a book's opens its own page.</summary>
     [RelayCommand]
     private void GoToAlbum(TrackInfo? track)
     {
         if (track?.AlbumBrowseId is { } browseId)
             OpenAlbum?.Invoke(browseId);
+        else if (SpokenIds.IsSpoken(track?.VideoId))
+            OpenSpoken?.Invoke(track!.VideoId);
     }
 
     [RelayCommand(CanExecute = nameof(IsOnYouTube))]
@@ -518,8 +525,9 @@ public partial class TrackActionsViewModel : ViewModelBase
     }
 
     /// <summary>A YouTube Music song can go to either kind of playlist; a local
-    /// file only to one on this computer.</summary>
-    public bool CanAddToPlaylist(TrackInfo? track) => IsOnYouTube(track) || LocalPlaylists is not null;
+    /// file only to one on this computer; an episode or a book to neither.</summary>
+    public bool CanAddToPlaylist(TrackInfo? track) =>
+        IsOnYouTube(track) || (LocalPlaylists is not null && !SpokenIds.IsSpoken(track!.VideoId));
 
     [RelayCommand(CanExecute = nameof(CanAddToPlaylist))]
     private async Task AddToPlaylistAsync(TrackInfo? track)

@@ -362,6 +362,7 @@ public class DemoModeTests
 
     private sealed class StubPlayer : Rambutan.Core.Playback.IAudioPlayer
     {
+        public void SetSpeed(string key, double speed) { }
         public bool Paused { get; private set; }
         public double Volume { get; set; }
         public event Action<Rambutan.Core.Playback.AudioPlayerEvent>? EventRaised;

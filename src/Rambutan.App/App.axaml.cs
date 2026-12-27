@@ -22,6 +22,7 @@ using Rambutan.Core.Diagnostics;
 using Rambutan.Core.Downloads;
 using Rambutan.Core.Models;
 using Rambutan.Core.Playback;
+using Rambutan.Core.Spoken;
 using Rambutan.Core.Playlists;
 using Rambutan.Core.Remote;
 using Rambutan.Core.Queue;
@@ -39,6 +40,7 @@ using Rambutan.Integrations.Spotify;
 using Rambutan.LocalLibrary;
 using Rambutan.Lyrics.Providers;
 using Rambutan.Lyrics.Store;
+using Rambutan.Spoken;
 using Rambutan.Streams;
 using Rambutan.App.Localization;
 
@@ -336,6 +338,7 @@ public partial class App : Application
             Autoplay = settings.Autoplay,
             AudioQuality = AudioQualityNames.Parse(settings.AudioQuality),
             Volume = settings.Volume,
+            SpokenSpeed = PlaybackSettings.ClampSpeed(settings.SpokenSpeed),
         };
 
         var services = new ServiceCollection();
@@ -465,8 +468,16 @@ public partial class App : Application
                 _ => Reachability.Unknown,
             }
             : _ => Task.FromResult(Demo.Fails("streams") ? Reachability.Unreachable : Reachability.Reachable)));
-        // Local files go round the gate: they need ffmpeg, not yt-dlp.
-        services.AddSingleton<IStreamSource>(sp => new LocalFirstSource(
+        // Podcasts and audiobooks: each a source of its own, asked for nothing while
+        // its setting is off. Their places are kept whatever the settings.
+        services.AddSingleton(_ => new SpokenPlaces(
+            new SpokenPlaceStore(dataDir), m => AppLog.Write("spoken", m)));
+        services.AddSingleton(sp => new SpokenSources(
+            [.. sp.GetServices<ISpokenSource>()], sp.GetRequiredService<SpokenPlaces>()));
+        services.AddSingleton(sp => new SpokenListening(sp.GetRequiredService<SpokenPlaces>()));
+
+        // Local files and speech go round the gate: they need ffmpeg, not yt-dlp.
+        services.AddSingleton<IStreamSource>(sp => new SpokenFirstSource(new LocalFirstSource(
             new SidecarGate(
                 new DownloadsFirstSource(
                     Demo is null
@@ -477,6 +488,8 @@ public partial class App : Application
                     sp.GetRequiredService<DownloadStore>()),
                 sp.GetRequiredService<SidecarBootstrapper>()),
             sp.GetRequiredService<LocalLibraryScans>().Index,
+            ct => sp.GetRequiredService<SidecarBootstrapper>().AudioReady.WaitAsync(ct)),
+            sp.GetRequiredService<SpokenSources>(),
             ct => sp.GetRequiredService<SidecarBootstrapper>().AudioReady.WaitAsync(ct)));
 
         // Hover warm-up: the gate passes it to a source that can warm.
@@ -501,7 +514,11 @@ public partial class App : Application
         services.AddSingleton(sp => new PlaybackCoordinator(
             sp.GetRequiredService<IStreamSource>(), sp.GetRequiredService<IAudioPlayer>(),
             sp.GetRequiredService<QueueModel>(), sp.GetRequiredService<PlaybackSettings>(),
-            sp.GetRequiredService<ICatalog>()));
+            sp.GetRequiredService<ICatalog>())
+        {
+            Spoken = sp.GetRequiredService<SpokenSources>(),
+        });
+        services.AddSingleton(sp => new SleepTimer(sp.GetRequiredService<PlaybackCoordinator>()));
         services.AddSingleton(sp => new SidecarBootstrapper(
             sp.GetRequiredService<YtDlpManager>(), sp.GetRequiredService<FfmpegManager>(),
             sp.GetRequiredService<DenoManager>(), needsYtDlp: Demo is null));
@@ -683,12 +700,14 @@ public partial class App : Application
         services.AddSingleton(sp =>
         {
             var hub = new PlaybackListenerHub();
-            hub.Add(discord);
+            // What an episode or a book is called goes to none of the music's.
+            hub.AddMusic(discord);
             if (_lastFm is not null)
-                hub.Add(_lastFm);
-            hub.Add(listenBrainz);
-            hub.Add(sp.GetRequiredService<PlayLog>());
-            hub.Add(sp.GetRequiredService<WatchHistory>());
+                hub.AddMusic(_lastFm);
+            hub.AddMusic(listenBrainz);
+            hub.AddMusic(sp.GetRequiredService<PlayLog>());
+            hub.AddMusic(sp.GetRequiredService<WatchHistory>());
+            hub.Add(sp.GetRequiredService<SpokenListening>());
             return hub;
         });
 
@@ -794,7 +813,8 @@ public partial class App : Application
                 sp.GetRequiredService<QueueModel>(),
                 sp.GetRequiredService<TrackRatings>(),
                 sp.GetRequiredService<ToastHostViewModel>(),
-                changed => LocalTracksChanged(sp, changed))
+                changed => LocalTracksChanged(sp, changed),
+                sp.GetRequiredService<SleepTimer>())
             {
                 ShowAs = sp.GetRequiredService<YouTubeMatches>().Fill,
             };
@@ -972,6 +992,7 @@ public partial class App : Application
         settings.Autoplay = playback.Autoplay;
         settings.AudioQuality = AudioQualityNames.Format(playback.AudioQuality);
         settings.Volume = playback.Volume;
+        settings.SpokenSpeed = playback.SpokenSpeed;
         var appearance = services.GetRequiredService<AppearanceSettings>();
         settings.AmbientBackground = appearance.AmbientBackground;
         settings.ArtworkMeter = appearance.ArtworkMeter;
@@ -1139,7 +1160,11 @@ public partial class App : Application
             shown = track;
             shownCover = track is null ? null : covers.PathFor(track.VideoId);
             session.UpdateNowPlaying(track is null ? null : matches.Fill(track));
+            ShowRate();
         }
+        void ShowRate() =>
+            session.UpdateRate(SpokenIds.IsSpoken(shown?.VideoId) ? coordinator.SpokenSpeed : 1.0);
+        coordinator.SpokenSpeedChanged += _ => Dispatcher.UIThread.Post(ShowRate);
         // A scan can give the local file that plays another cover, or take it away.
         _services!.GetRequiredService<LocalLibraryScans>().Changed += () => Dispatcher.UIThread.Post(() =>
         {
@@ -1323,6 +1348,7 @@ public partial class App : Application
         // Queued scrobbles are already on disk; this only stops the worker.
         _lastFm?.Dispose();
         _listenBrainz?.Dispose();
+        _services.GetRequiredService<SpokenPlaces>().Flush();
         // Writes the play running, so it counts.
         _services.GetRequiredService<PlayLog>().Dispose();
         // Off the UI thread, and bounded: a phone holding the event stream must

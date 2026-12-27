@@ -22,6 +22,10 @@ public interface IMediaSessionService : IDisposable
 
     void UpdateTimeline(TimeSpan position, TimeSpan? duration);
 
+    /// <summary>How much of the track plays in a second, for a surface that moves the
+    /// position on itself (MPRIS).</summary>
+    void UpdateRate(double rate);
+
     event Action? PlayPauseRequested;
     event Action? NextRequested;
     event Action? PreviousRequested;
@@ -91,6 +95,7 @@ public sealed class NullMediaSessionService : IMediaSessionService
     public void UpdateNowPlaying(TrackInfo? track) { }
     public void UpdateArtwork() { }
     public void UpdatePlaybackState(SessionPlaybackStatus status) { }
+    public void UpdateRate(double rate) { }
     public void UpdateVolume(double volume) { }
     public void UpdateShuffle(bool shuffle) { }
     public void UpdateRepeat(RepeatMode repeat) { }

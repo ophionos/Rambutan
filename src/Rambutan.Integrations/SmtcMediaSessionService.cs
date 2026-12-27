@@ -149,6 +149,9 @@ public sealed class SmtcMediaSessionService(Func<string, string?>? localCover = 
         }
     }
 
+    // Its timeline is pushed about once a second.
+    public void UpdateRate(double rate) { }
+
     // SMTC has no volume: Windows sets each app's volume in its own mixer.
     public void UpdateVolume(double volume) { }
 

@@ -14,6 +14,8 @@ public enum PlaybackNoticeKind
     OutputChanged,
     /// <summary>No audio output device is left; playback paused.</summary>
     OutputLost,
+    /// <summary>No audio output could be opened, so playback stopped on the track.</summary>
+    OutputUnavailable,
     /// <summary>Autoplay's radio request failed. Subject: the seed's title; Detail: why.</summary>
     AutoplayFailed,
     /// <summary>Autoplay found nothing that hasn't played. Subject: the seed's title.</summary>

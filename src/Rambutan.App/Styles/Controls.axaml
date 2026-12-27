@@ -642,7 +642,12 @@
   <Style Selector="Window.mini Button.miniOnly, Window.mini views|ToastHost.miniOnly">
     <Setter Property="IsVisible" Value="True" />
   </Style>
-  <Style Selector="Window.mini Border.fullOnly, Window.mini StackPanel.fullOnly, Window.mini Button.fullOnly">
+  <!-- An episode or a book isn't rated or saved to a playlist. -->
+  <Style Selector="StackPanel#BarIdentityActions.speech">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
+  <Style Selector="Window.mini Border.fullOnly, Window.mini StackPanel.fullOnly, Window.mini Button.fullOnly, Window.mini Panel.fullOnly">
     <Setter Property="IsVisible" Value="False" />
   </Style>
 

@@ -35,6 +35,12 @@
     <DataTemplate DataType="{x:Type vm:LibraryPageViewModel}">
       <views:LibraryPage />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PodcastsPageViewModel}">
+      <views:PodcastsPage />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AudiobooksPageViewModel}">
+      <views:AudiobooksPage />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:ListeningStatsViewModel}">
       <views:StatsPage />
     </DataTemplate>
@@ -222,7 +228,7 @@
               <Button Classes="link" FontSize="{StaticResource Token.Font.Body}" FontWeight="SemiBold"
                       Command="{Binding Actions.GoToAlbumCommand}"
                       CommandParameter="{Binding Player.ShownTrack}"
-                      Classes.inert="{Binding Player.ShownTrack.AlbumBrowseId, Converter={x:Static ObjectConverters.IsNull}}"
+                      Classes.inert="{Binding !Player.TitleOpens}"
                       ToolTip.Tip="{l:T common.goTo, Arg={Binding Player.DisplayedTrack.Album}}">
                 <TextBlock x:Name="BarTitle" Text="{Binding Player.Title}" TextTrimming="CharacterEllipsis" />
               </Button>
@@ -250,7 +256,8 @@
 
             <!-- Rating and save. In a compact bar (PlayerBarLayout) they fold
                  into More, whose flyout holds the same three. -->
-            <StackPanel x:Name="BarIdentityActions" Grid.Column="2" Classes="fullOnly" Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel x:Name="BarIdentityActions" Grid.Column="2" Classes="fullOnly" Orientation="Horizontal" VerticalAlignment="Center"
+                        Classes.speech="{Binding Player.Listening.IsSpeech}">
               <StackPanel x:Name="BarFullActions" Orientation="Horizontal">
                 <!-- Toggles showing the song's rating; the control
                      draws the thumb and names it for what a press does now. -->
@@ -303,18 +310,28 @@
                      IsVisible="{Binding Player.ShownTrack, Converter={x:Static ObjectConverters.IsNull}}" />
 
           <!-- Transport, centred, over the seek line with its two ends beside it.
-               Shuffle and repeat flank the transport, as modes of it. The time
+               Shuffle and repeat flank the transport, as modes of it; for an
+               episode or a book, the skips take their places. The time
                slots are fixed-width so ticking digits never nudge the line;
                idle, the whole group dims. -->
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6"
                       Classes.idle="{Binding Player.ShownTrack, Converter={x:Static ObjectConverters.IsNull}}">
             <Panel HorizontalAlignment="Center">
               <StackPanel Orientation="Horizontal" Spacing="10">
-                <Button Classes="icon subtle fullOnly" Classes.active="{Binding Player.IsShuffleOn}"
-                        Command="{Binding Player.ToggleShuffleCommand}"
-                        ToolTip.Tip="{Binding Player.ShuffleTip}">
-                  <PathIcon Data="{StaticResource Icon.Shuffle}" Width="18" Height="18" />
-                </Button>
+                <Panel Classes="fullOnly">
+                  <Button Classes="icon subtle" Classes.active="{Binding Player.IsShuffleOn}"
+                          Command="{Binding Player.ToggleShuffleCommand}"
+                          IsVisible="{Binding !Player.Listening.IsSpeech}"
+                          ToolTip.Tip="{Binding Player.ShuffleTip}">
+                    <PathIcon Data="{StaticResource Icon.Shuffle}" Width="18" Height="18" />
+                  </Button>
+                  <Button Classes="icon subtle" Command="{Binding Player.Listening.SkipBackCommand}"
+                          ToolTip.Tip="{l:T player.skipBack}"
+                          IsVisible="{Binding Player.Listening.IsSpeech}"
+                          IsEnabled="{Binding Player.NowPlaying, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <PathIcon Data="{StaticResource Icon.SkipBack}" Width="20" Height="20" />
+                  </Button>
+                </Panel>
                 <Button Classes="icon" Command="{Binding Player.PreviousCommand}" ToolTip.Tip="{l:T player.previous}"
                         IsEnabled="{Binding Player.HasQueue}">
                   <PathIcon Data="{StaticResource Icon.Previous}" Width="24" Height="24" />
@@ -337,16 +354,25 @@
                         IsEnabled="{Binding Player.HasQueue}">
                   <PathIcon Data="{StaticResource Icon.Next}" Width="24" Height="24" />
                 </Button>
-                <Button Classes="icon subtle fullOnly" Classes.active="{Binding Player.IsRepeatOn}"
-                        Command="{Binding Player.CycleRepeatCommand}"
-                        ToolTip.Tip="{Binding Player.RepeatTip}">
-                  <Panel>
-                    <PathIcon Data="{StaticResource Icon.Repeat}" Width="18" Height="18"
-                              IsVisible="{Binding !Player.IsRepeatOne}" />
-                    <PathIcon Data="{StaticResource Icon.RepeatOne}" Width="18" Height="18"
-                              IsVisible="{Binding Player.IsRepeatOne}" />
-                  </Panel>
-                </Button>
+                <Panel Classes="fullOnly">
+                  <Button Classes="icon subtle" Classes.active="{Binding Player.IsRepeatOn}"
+                          Command="{Binding Player.CycleRepeatCommand}"
+                          IsVisible="{Binding !Player.Listening.IsSpeech}"
+                          ToolTip.Tip="{Binding Player.RepeatTip}">
+                    <Panel>
+                      <PathIcon Data="{StaticResource Icon.Repeat}" Width="18" Height="18"
+                                IsVisible="{Binding !Player.IsRepeatOne}" />
+                      <PathIcon Data="{StaticResource Icon.RepeatOne}" Width="18" Height="18"
+                                IsVisible="{Binding Player.IsRepeatOne}" />
+                    </Panel>
+                  </Button>
+                  <Button Classes="icon subtle" Command="{Binding Player.Listening.SkipForwardCommand}"
+                          ToolTip.Tip="{l:T player.skipForward}"
+                          IsVisible="{Binding Player.Listening.IsSpeech}"
+                          IsEnabled="{Binding Player.NowPlaying, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <PathIcon Data="{StaticResource Icon.SkipForward}" Width="20" Height="20" />
+                  </Button>
+                </Panel>
               </StackPanel>
             </Panel>
 
@@ -419,10 +445,29 @@
                other way back. -->
           <StackPanel x:Name="BarModes" Grid.Column="2" Orientation="Horizontal" Spacing="2"
                       VerticalAlignment="Center" HorizontalAlignment="Right">
-            <Button Classes="icon subtle fullOnly" Classes.active="{Binding NowPlaying.AreLyricsOnScreen}"
-                    Command="{Binding NowPlaying.OpenLyricsCommand}"
-                    ToolTip.Tip="{Binding NowPlaying.LyricsButtonTip}">
-              <PathIcon Data="{StaticResource Icon.Lyrics}" Width="18" Height="18" />
+            <Panel Classes="fullOnly">
+              <Button Classes="icon subtle" Classes.active="{Binding NowPlaying.AreLyricsOnScreen}"
+                      Command="{Binding NowPlaying.OpenLyricsCommand}"
+                      IsVisible="{Binding !Player.Listening.IsSpeech}"
+                      ToolTip.Tip="{Binding NowPlaying.LyricsButtonTip}">
+                <PathIcon Data="{StaticResource Icon.Lyrics}" Width="18" Height="18" />
+              </Button>
+              <Button x:Name="SpeedButton" Classes="icon subtle"
+                      IsVisible="{Binding Player.Listening.IsSpeech}"
+                      ToolTip.Tip="{Binding Player.Listening.SpeedTip}">
+                <TextBlock Text="{Binding Player.Listening.SpeedLabel}" FontSize="{StaticResource Token.Font.Meta}"
+                           FontWeight="SemiBold" />
+              </Button>
+            </Panel>
+            <Panel Classes="fullOnly">
+              <Button x:Name="ChaptersButton" Classes="icon subtle" IsVisible="{Binding Player.Listening.ShowsChapters}"
+                      ToolTip.Tip="{l:T player.chapters}">
+                <PathIcon Data="{StaticResource Icon.Chapters}" Width="20" Height="20" />
+              </Button>
+            </Panel>
+            <Button x:Name="SleepButton" Classes="icon subtle fullOnly" Classes.active="{Binding Player.Listening.IsSleepOn}"
+                    ToolTip.Tip="{Binding Player.Listening.SleepTip}">
+              <PathIcon Data="{StaticResource Icon.SleepTimer}" Width="18" Height="18" />
             </Button>
             <Button Classes="icon subtle fullOnly" Classes.active="{Binding IsQueueOpen}"
                     Command="{Binding ToggleQueueCommand}"
@@ -745,6 +790,22 @@
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <PathIcon Data="{StaticResource Icon.Library}" Width="20" Height="20" VerticalAlignment="Center" />
                 <TextBlock Text="{l:T nav.library}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="nav" Command="{Binding GoPodcastsCommand}" ToolTip.Tip="{l:T nav.podcasts}"
+                    IsVisible="{Binding ShowsPodcasts}"
+                    Classes.active="{Binding Navigation.Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:NavSection.Podcasts}}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <PathIcon Data="{StaticResource Icon.Podcasts}" Width="20" Height="20" VerticalAlignment="Center" />
+                <TextBlock Text="{l:T nav.podcasts}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="nav" Command="{Binding GoAudiobooksCommand}" ToolTip.Tip="{l:T nav.audiobooks}"
+                    IsVisible="{Binding ShowsAudiobooks}"
+                    Classes.active="{Binding Navigation.Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:NavSection.Audiobooks}}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <PathIcon Data="{StaticResource Icon.Audiobooks}" Width="20" Height="20" VerticalAlignment="Center" />
+                <TextBlock Text="{l:T nav.audiobooks}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
             <Button Classes="nav" Command="{Binding GoStatsCommand}" ToolTip.Tip="{l:T nav.stats}"

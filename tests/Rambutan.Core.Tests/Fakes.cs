@@ -94,6 +94,12 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
     /// googlevideo serves only the start of).</summary>
     public int FailPreloadOpensRemaining;
 
+    /// <summary>The next seek's URL no longer opens.</summary>
+    public bool FailSeekOpen;
+
+    /// <summary>Every PlayAsync throws, as with no audio device in the machine.</summary>
+    public bool NoOutput;
+
     public IReadOnlyList<string> Log
     {
         get { lock (_lock) return _log.ToArray(); }
@@ -104,6 +110,8 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
     public Task PlayAsync(AudioTrackRequest request, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
+        if (NoOutput)
+            throw new OutputUnavailableException("no device");
         if (FailOpensRemaining > 0)
         {
             FailOpensRemaining--;
@@ -152,6 +160,11 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
     public Task<SeekResult> SeekAsync(TimeSpan position, CancellationToken ct = default)
     {
         NextAtSeek = Next;
+        if (FailSeekOpen)
+        {
+            FailSeekOpen = false;
+            throw new StreamOpenException("403");
+        }
         DuringSeek?.Invoke();
         Add($"seek:{position.TotalSeconds:0}");
         Chain++;
@@ -161,6 +174,8 @@ internal sealed class FakeAudioPlayer : IAudioPlayer
         Next = null;
         return Task.FromResult(new SeekResult(false, Chain));
     }
+
+    public void SetSpeed(string key, double speed) => Add($"speed:{key}={speed:0.##}");
 
     public void Pause() => Add("pause");
     public void Resume() => Add("resume");

@@ -38,6 +38,9 @@ public sealed class MprisPlayerState(
 
     public bool IsPlaying => Status == SessionPlaybackStatus.Playing;
 
+    /// <summary>How much of the track plays in a second.</summary>
+    public double Rate { get; private set; } = 1.0;
+
     /// <summary>0 to 1.</summary>
     public double Volume { get; private set; } = 1.0;
 
@@ -73,7 +76,7 @@ public sealed class MprisPlayerState(
         {
             if (Track is null || Status == SessionPlaybackStatus.Stopped)
                 return TimeSpan.Zero;
-            var position = IsPlaying ? _position + clock.GetElapsedTime(_positionAt) : _position;
+            var position = IsPlaying ? _position + clock.GetElapsedTime(_positionAt) * Rate : _position;
             return Duration is { } d && position > d ? d : position;
         }
     }
@@ -99,6 +102,16 @@ public sealed class MprisPlayerState(
         // Freeze or restart the clock at the position reached so far.
         MoveTo(Position);
         Status = status;
+        return true;
+    }
+
+    /// <summary>True when the rate changed.</summary>
+    public bool SetRate(double rate)
+    {
+        if (rate == Rate)
+            return false;
+        MoveTo(Position);
+        Rate = rate;
         return true;
     }
 

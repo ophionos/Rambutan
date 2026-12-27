@@ -120,7 +120,7 @@ runs the commands of the definition of done directly.
 
 ## Architecture
 
-Nine projects under `src/`. **Feature libraries reference `Rambutan.Core` only;
+Ten projects under `src/`. **Feature libraries reference `Rambutan.Core` only;
 `Rambutan.App` composes everything.** Never add a reference between feature
 libraries; a type two of them share belongs in Core.
 
@@ -131,6 +131,7 @@ libraries; a type two of them share belongs in Core.
 | `Rambutan.Streams` | yt-dlp + ffmpeg + Deno sidecars, stream resolution, audio disk cache, the downloads' fetcher (`GoogleVideoFetcher`, Core's `IAudioFetcher`), export through the ffmpeg executable (with the track's ids in keys of our own, `YOUTUBE_VIDEO_ID` and `YOUTUBE_SONG_ID`, `Core/Local/LocalTagValues`: a Vorbis comment, an ID3 `TXXX` frame, and in an .m4a, whose muxer drops unknown tags, freeform atoms `Mp4FreeformTags` adds afterwards; never rename them, they stay in users' files). The **only** project that touches stream extraction. |
 | `Rambutan.Audio` | Engine: ffmpeg decode → ring buffer → crossfade mixer → SoundFlow output, FFT analyzer. Reads googlevideo URLs directly (no proxy). Also reads local files' tags, length and cover (`FfmpegMediaFileReader`), so libav stays in one project. |
 | `Rambutan.LocalLibrary` | The local library: scans the watched folders into the per-profile index (`local-index.json`) and cover cache (`local-covers`), through Core's `IMediaFileReader`, and plays them (`LocalFirstSource`). Also the downloads (`DownloadStore`, played by `DownloadsFirstSource`; kept apart from the cache: no cap, no eviction), recorded on their files' entries in that index, the offline copies of pages (`KeptCollectionStore`), and the local playlists' file (`LocalPlaylistStore`, `local-playlists.json`; their rules and `LocalPlaylistLibrary` are `Core/Playlists`). |
+| `Rambutan.Spoken` | Podcasts and audiobook servers, both optional (Settings, off by default): the listening places' file, the feeds, the servers' clients. |
 | `Rambutan.Lyrics` | Lyrics model + timing rules, LRC parser/writer, Lyricsfile (YAML subset) parser for LRCLIB's word-synced records, LRCLIB provider + chain, per-track cache, custom-lyrics store, `LyricsService`. |
 | `Rambutan.Integrations` | SMTC (Windows), MPRIS and the tray-host check (Linux, over D-Bus), track-change notifications (Windows toasts under the installed shortcut's AUMID, so never in a dev or portable run; `org.freedesktop.Notifications` on Linux), single-instance, Velopack updates, Discord Rich Presence (hand-rolled IPC), Last.fm scrobbling and stations, ListenBrainz scrobbling (the token kept with its server in `App/Services/ListenBrainzTokenVault`, so it never goes to another server) and artists' stations (LB Radio). |
 | `Rambutan.LocalApi` | Kestrel host started on demand: `/remote` (the phone remote, on the LAN only while its setting is on; token pairing, state over SSE) and `/overlay` (the OBS overlay, in its own host on loopback only, port 41742 for the installed app's data folder, with its own read-only key; style file `overlay-style.json`, versioned). |
@@ -155,8 +156,10 @@ file sink), never to files directly.
   section list marks the section in view (`Core/Layout/SectionInView`; in
   two columns, the first in order that is in view).
 - Credentials: `App/Services/CookieVault.cs`, `LastFmSessionVault.cs`,
-  `LastFmKeyVault.cs` (the user's own Last.fm API key and secret) and
-  `RemoteTokenVault.cs` (the phone remote's pairing), all through `StoredCredential`: DPAPI on Windows; on Linux the Secret Service
+  `LastFmKeyVault.cs` (the user's own Last.fm API key and secret),
+  `RemoteTokenVault.cs` (the phone remote's pairing) and
+  `AudiobookServerVault.cs` (the audiobook servers, each with its tokens,
+  never a password), all through `StoredCredential`: DPAPI on Windows; on Linux the Secret Service
   (`Integrations/Linux/SecretServiceStore`, D-Bus via Tmds.DBus.Protocol, no
   native libsecret), items keyed by the data folder. **With no keyring running,
   Linux falls back to an unencrypted 0600 file**, and the sign-in screen says so.
@@ -324,6 +327,23 @@ file sink), never to files directly.
   buttons once per taskbar button and never removes them, so the setting
   hides them. The bar stays in the normal state, paused or not: the paused
   and error states draw yellow and red, which read as warnings.
+- Speech (podcast episodes and audiobooks) plays through the same coordinator
+  and queue under ids of its own (`Core/Spoken/SpokenIds`: `podcast:…`,
+  `audiobook:…`), which are in `queue.json` and never change form.
+  `Spoken/SpokenFirstSource` sits outermost on `IStreamSource` and answers them
+  from the `ISpokenSource` that owns them; one never reaches the streams or
+  YouTube Music. The coordinator asks `ISpokenPlayback` where to resume and
+  for chapters, under its lock, so both come from memory. Speech has a speed
+  of its own (`PlaybackSettings.SpokenSpeed`; `Audio/TimeStretcher` keeps the
+  pitch), no crossfade, preload or autoplay; Next and Previous move by chapter.
+  `Core/Spoken/SpokenPlaces` keeps the listener's place in each
+  (`spoken-places.json`, versioned, per profile): of two places the one changed
+  later wins, here or on a server, and it is finished in its last 30 s.
+  Nothing that counts or announces music hears of speech
+  (`PlaybackListenerHub.AddMusic`), and no lyrics are looked up for it.
+- Sleep timer: `Core/Playback/SleepTimer`, for music and speech: a time (the
+  sound fades out over 8 s), or the end of the track or chapter. It isn't kept
+  between runs.
 - Lyrics degrade in explicit states: word-synced → line-synced → plain → "no
   lyrics found". Imported custom lyrics always win over providers.
   A local track's own lyrics come next (`Lyrics/Store/LocalLyrics`): the

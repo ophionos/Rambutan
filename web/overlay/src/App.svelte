@@ -82,7 +82,7 @@
   const duration = $derived(player?.durationMs ?? track?.durationMs ?? null);
   const position = $derived.by(() => {
     if (!player) return 0;
-    const advanced = player.positionMs + (playing ? now - receivedAt : 0);
+    const advanced = player.positionMs + (playing ? (now - receivedAt) * (player.rate ?? 1) : 0);
     return duration ? Math.min(advanced, duration) : advanced;
   });
   const fraction = $derived(duration ? Math.max(0, Math.min(1, position / duration)) : 0);

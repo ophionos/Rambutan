@@ -8,6 +8,7 @@
     <Project Path="src/Rambutan.LocalApi/Rambutan.LocalApi.csproj" />
     <Project Path="src/Rambutan.LocalLibrary/Rambutan.LocalLibrary.csproj" />
     <Project Path="src/Rambutan.Lyrics/Rambutan.Lyrics.csproj" />
+    <Project Path="src/Rambutan.Spoken/Rambutan.Spoken.csproj" />
     <Project Path="src/Rambutan.Streams/Rambutan.Streams.csproj" />
   </Folder>
   <Folder Name="/tools/">
@@ -22,6 +23,7 @@
     <Project Path="tests/Rambutan.LocalApi.Tests/Rambutan.LocalApi.Tests.csproj" />
     <Project Path="tests/Rambutan.LocalLibrary.Tests/Rambutan.LocalLibrary.Tests.csproj" />
     <Project Path="tests/Rambutan.Lyrics.Tests/Rambutan.Lyrics.Tests.csproj" />
+    <Project Path="tests/Rambutan.Spoken.Tests/Rambutan.Spoken.Tests.csproj" />
     <Project Path="tests/Rambutan.Streams.Tests/Rambutan.Streams.Tests.csproj" />
   </Folder>
 </Solution>

@@ -101,6 +101,28 @@ public class RemoteSessionTests
     }
 
     [Fact]
+    public async Task Speech_SaysItsSpeed_AndProgressAtItIsInStep()
+    {
+        using var coordinator = CreateCoordinator();
+        coordinator.SpokenSpeed = 1.5;
+        using var session = CreateSession(coordinator);
+        await coordinator.PlayQueueAsync(Tracks("podcast:a:b", "t1"));
+        Assert.Equal(1.5, session.Current.Rate);
+        var changes = 0;
+        session.Changed += () => changes++;
+
+        _now += TimeSpan.FromSeconds(4);
+        _player.RaiseProgress(TimeSpan.FromSeconds(6));
+        Assert.Equal(0, changes);
+
+        coordinator.SpokenSpeed = 2;
+        Assert.Equal(2, session.Current.Rate);
+        Assert.Equal(6000, session.Current.PositionMs);
+        await coordinator.JumpToAsync(1);
+        Assert.Equal(1, session.Current.Rate);
+    }
+
+    [Fact]
     public async Task Progress_ThatJumps_IsPublished()
     {
         using var coordinator = CreateCoordinator();

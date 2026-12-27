@@ -205,6 +205,18 @@ public sealed class AppSettings
     /// Default off, like every outbound integration.</summary>
     public bool AddPlaysToYouTubeHistory { get; set; }
 
+    /// <summary>Podcasts: their page and sidebar entry. Off by default; while off,
+    /// no feed is asked for and the page isn't built.</summary>
+    public bool PodcastsEnabled { get; set; }
+
+    /// <summary>Audiobooks from the user's own Audiobookshelf or BookOrbit server:
+    /// their page and sidebar entry. Off by default; while off, no server is
+    /// contacted, and the connections are kept.</summary>
+    public bool AudiobooksEnabled { get; set; }
+
+    /// <summary>How fast podcasts and audiobooks play, 0.5 to 3, the pitch kept.</summary>
+    public double SpokenSpeed { get; set; } = 1.0;
+
     /// <summary>Display language: a string-table code ("en", "de"), or
     /// null to follow the OS. <c>RAMBUTAN_LOCALE</c> overrides it for a session.</summary>
     public string? Language { get; set; }
