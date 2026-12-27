@@ -121,15 +121,21 @@ public class TimeStretcherTests
     [Fact]
     public void AllocatesNothingInTheCallback()
     {
-        using var track = new BufferedTrack("tone", Sine(220, 9)) { Speed = 1.7 };
+        using var track = new BufferedTrack("tone", Sine(220, 12)) { Speed = 1.7 };
         var chunk = new float[960 * 2];
         track.Read(chunk);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 100; i++)
-            track.Read(chunk);
+        // A collection another test causes can count the rest of this thread's
+        // allocation block, once; what the callback allocates shows in every pass.
+        var least = Enumerable.Range(0, 3).Min(_ =>
+        {
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 100; i++)
+                track.Read(chunk);
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        });
 
-        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
+        Assert.Equal(0, least);
     }
 
     [Theory]

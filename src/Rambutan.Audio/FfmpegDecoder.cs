@@ -39,7 +39,12 @@ public sealed unsafe class FfmpegDecoder : IDisposable
     {
         AVDictionary* options = null;
         if (headers is { Count: > 0 })
+        {
             ffmpeg.av_dict_set(&options, "headers", HeaderLines(headers), 0);
+            // ffmpeg repeats them wherever a redirect points: a server's token
+            // would go to another host.
+            ffmpeg.av_dict_set(&options, "max_redirects", "0", 0);
+        }
         // Googlevideo edges drop idle connections; ffmpeg's own reconnect logic
         // resumes with Range requests.
         ffmpeg.av_dict_set(&options, "reconnect", "1", 0);
