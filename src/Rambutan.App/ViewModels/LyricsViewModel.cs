@@ -11,6 +11,7 @@ using Rambutan.Core.Diagnostics;
 using Rambutan.Core.Models;
 using Rambutan.Core.Playback;
 using Rambutan.Core.Queue;
+using Rambutan.Core.Spoken;
 using Rambutan.Lyrics.Models;
 using Rambutan.Lyrics.Parsing;
 using Rambutan.Lyrics.Providers;
@@ -23,7 +24,7 @@ namespace Rambutan.App.ViewModels;
 /// has its own visual: the pane is never blank.</summary>
 public enum LyricsState
 {
-    /// <summary>Nothing is playing, so there's no pane.</summary>
+    /// <summary>Nothing is playing, or speech is, so there's no pane.</summary>
     Hidden,
     Loading,
     Synced,
@@ -383,6 +384,9 @@ public sealed partial class LyricsViewModel : ViewModelBase
     /// <summary>A new track (or none): drop the old lyrics and look the new ones up.</summary>
     public void OnTrackChanged(TrackInfo? track)
     {
+        // Speech has none, and its title is nobody's business but its source's.
+        if (SpokenIds.IsSpoken(track?.VideoId))
+            track = null;
         if (track is not null && _track is not null && track.VideoId == _track.VideoId &&
             State is not (LyricsState.Hidden or LyricsState.Unavailable or LyricsState.NotLookedUp))
         {

@@ -156,7 +156,7 @@ file sink), never to files directly.
   two columns, the first in order that is in view).
 - Credentials: `App/Services/CookieVault.cs`, `LastFmSessionVault.cs`,
   `LastFmKeyVault.cs` (the user's own Last.fm API key and secret) and
-  `RemoteTokenVault.cs` (the phone remote's pairing), all through `StoredCredential`: DPAPI on Windows; on Linux the Secret Service
+  `RemoteTokenVault.cs` (the phone remote's pairing) and `AudiobookServerVault.cs` (the audiobook servers, each with its tokens, never a password), all through `StoredCredential`: DPAPI on Windows; on Linux the Secret Service
   (`Integrations/Linux/SecretServiceStore`, D-Bus via Tmds.DBus.Protocol, no
   native libsecret), items keyed by the data folder. **With no keyring running,
   Linux falls back to an unencrypted 0600 file**, and the sign-in screen says so.

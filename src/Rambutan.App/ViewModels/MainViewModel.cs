@@ -472,6 +472,16 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void GoStats() => Navigation.GoStats();
 
+    /// <summary>The sidebar entries of the features a setting turns on.</summary>
+    [ObservableProperty] private bool _showsPodcasts;
+    [ObservableProperty] private bool _showsAudiobooks;
+
+    [RelayCommand]
+    private void GoPodcasts() => Navigation.GoPodcasts();
+
+    [RelayCommand]
+    private void GoAudiobooks() => Navigation.GoAudiobooks();
+
     // A fresh VM each visit re-seeds from the live settings objects.
     [RelayCommand]
     private void GoSettings()

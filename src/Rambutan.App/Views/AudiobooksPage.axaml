@@ -1,0 +1,8 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Rambutan.App.Localization"
+             xmlns:vm="using:Rambutan.App.ViewModels"
+             x:Class="Rambutan.App.Views.AudiobooksPage"
+             x:DataType="vm:AudiobooksPageViewModel">
+  <TextBlock Classes="pagetitle" Text="{l:T nav.audiobooks}" VerticalAlignment="Top" />
+</UserControl>

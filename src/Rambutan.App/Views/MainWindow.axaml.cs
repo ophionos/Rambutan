@@ -174,6 +174,9 @@ public partial class MainWindow : Window
         VolumeButton.Flyout!.Opened += (_, _) =>
             Avalonia.Threading.Dispatcher.UIThread.Post(() => VolumeFlyoutSlider.Focus(),
                 Avalonia.Threading.DispatcherPriority.Loaded);
+        ChoiceMenu.Attach(SpeedButton, () => Listening?.SpeedChoices() ?? []);
+        ChoiceMenu.Attach(ChaptersButton, () => Listening?.ChapterChoices() ?? []);
+        ChoiceMenu.Attach(SleepButton, () => Listening?.SleepChoices() ?? []);
         // The window resized, the Sign in button came or went, or the text size changed.
         foreach (var part in new Control[] { Sidebar, SidebarNav, SidebarAccount })
             part.PropertyChanged += (_, e) =>
@@ -218,6 +221,8 @@ public partial class MainWindow : Window
             }
         }, handledEventsToo: true);
     }
+
+    private ListeningViewModel? Listening => (DataContext as MainViewModel)?.Player.Listening;
 
     // Widths of the parts that fold away in a compact bar, as last measured while
     // shown: a hidden control measures to nothing. The fit needs both bars' sizes

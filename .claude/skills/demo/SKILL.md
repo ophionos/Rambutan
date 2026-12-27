@@ -20,7 +20,9 @@ python3 tools/ui-driver/ui.py stop
 ```
 
 Several sessions on one machine each need their own display, state directory and demo
-data: `UI_DISPLAY=:92 UI_STATE=/tmp/rambutan-ui-92 XDG_DATA_HOME=/tmp/rambutan-data-92`.
+data: `UI_DISPLAY=:92 UI_STATE=/tmp/rambutan-ui-92 RAMBUTAN_DATA_DIR=/tmp/rambutan-data-92
+RAMBUTAN_TOOLS_DIR=~/.local/share/Rambutan/tools`. Without a data folder of its own, a
+second demo hands over to the first and quits.
 `start` launches Xvfb only when that display has no server yet (`/tmp/.X92-lock`), and
 `stop` stops only the app whose pid is in `$UI_STATE/app.pid`, never another session's.
 

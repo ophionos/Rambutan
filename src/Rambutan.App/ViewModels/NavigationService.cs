@@ -23,6 +23,8 @@ public enum NavSection
     Home,
     Search,
     Library,
+    Podcasts,
+    Audiobooks,
     Stats,
     Settings,
 }
@@ -163,6 +165,29 @@ public partial class NavigationService : ViewModelBase
         _library.Source = source;
         NavigateRoot(_library, NavSection.Library);
         _ = _library.EnsureLoadedAsync();
+    }
+
+    /// <summary>Opens a page made by App for a feature that can be turned off; null
+    /// where it isn't composed, and then nothing opens.</summary>
+    public Func<PodcastsPageViewModel>? PodcastsPage { get; set; }
+
+    /// <inheritdoc cref="PodcastsPage"/>
+    public Func<AudiobooksPageViewModel>? AudiobooksPage { get; set; }
+
+    public void GoPodcasts()
+    {
+        if (PodcastsPage?.Invoke() is not { } page)
+            return;
+        NavigateRoot(page, NavSection.Podcasts);
+        page.Shown();
+    }
+
+    public void GoAudiobooks()
+    {
+        if (AudiobooksPage?.Invoke() is not { } page)
+            return;
+        NavigateRoot(page, NavSection.Audiobooks);
+        page.Shown();
     }
 
     /// <summary>Opens the listening stats, which read the play log each time they
