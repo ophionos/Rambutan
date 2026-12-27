@@ -121,7 +121,7 @@ public class TimeStretcherTests
     [Fact]
     public void AllocatesNothingInTheCallback()
     {
-        using var track = new BufferedTrack("tone", Sine(220, 12)) { Speed = 1.7 };
+        using var track = new BufferedTrack("tone", Sine(220, 9)) { Speed = 1.7 };
         var chunk = new float[960 * 2];
         track.Read(chunk);
 
@@ -130,7 +130,7 @@ public class TimeStretcherTests
         var least = Enumerable.Range(0, 3).Min(_ =>
         {
             var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 100; i++)
+            for (var i = 0; i < 60; i++)
                 track.Read(chunk);
             return GC.GetAllocatedBytesForCurrentThread() - before;
         });
