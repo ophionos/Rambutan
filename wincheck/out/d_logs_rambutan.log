@@ -1,0 +1,18 @@
+2026-12-28 04:44:32.504Z [i18n] Language: en (asked for system, OS en-US)
+2026-12-28 04:44:32.506Z [profiles] Opened profile default in process 1396.
+2026-12-28 04:44:32.911Z [demo] browse → home
+2026-12-28 04:44:32.911Z [demo] account/account_menu → account
+2026-12-28 04:44:33.214Z [session] check: valid
+2026-12-28 04:44:33.216Z [demo] RotateCookies → session
+2026-12-28 04:44:33.216Z [session] rotate: nothing changed
+2026-12-28 04:44:33.257Z [demo] browse → home-more
+2026-12-28 04:44:53.407Z [audio] listing output devices: No playback devices available.
+2026-12-28 04:44:59.051Z [demo] browse → moods
+2026-12-28 04:44:59.053Z [demo] search → search
+2026-12-28 04:45:03.370Z [warmup] resolving fa5IWHDbftI ahead of a play
+2026-12-28 04:45:04.638Z [warmup] resolving fa5IWHDbftI ahead of a play
+2026-12-28 04:45:06.633Z [demo] browse → library
+2026-12-28 04:45:06.953Z [demo] browse → library-more
+2026-12-28 04:45:08.930Z [demo] browse → playlist
+2026-12-28 04:45:12.211Z [playback] no output for lcOxhH8N3Bo: No playback devices available.
+2026-12-28 04:45:12.211Z [playback] PlaybackNotice { Kind = OutputUnavailable, Subject = , Detail =  }
