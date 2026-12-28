@@ -34,6 +34,13 @@ public sealed unsafe class FfmpegDecoder : IDisposable
     private double _seekTargetSeconds = -1; // <0: no discard pending
     private long _samplesToDiscard;
 
+    /// <summary>What a file may be, by its content: recordings only. The playlist
+    /// formats (DASH, concat) open whatever path the file names, whatever the file is
+    /// called, and on Windows a path on another computer sends it the user's sign-in.</summary>
+    internal const string FileFormats =
+        "aac,ac3,adx,aiff,amr,ape,asf,au,caf,dsf,dts,eac3,flac,iff,matroska,webm,mov,mp4,m4a,3gp,3g2,mj2," +
+        "mp3,mpc,mpc8,mpegts,oma,ogg,shn,tak,tta,voc,w64,wav,wv";
+
     /// <param name="headers">Extra HTTP request headers; ignored for a file.</param>
     public FfmpegDecoder(string url, TimeSpan? seekTo = null, IReadOnlyDictionary<string, string>? headers = null)
     {
@@ -42,8 +49,15 @@ public sealed unsafe class FfmpegDecoder : IDisposable
         {
             ffmpeg.av_dict_set(&options, "headers", HeaderLines(headers), 0);
             // ffmpeg repeats them wherever a redirect points: a server's token
-            // would go to another host.
-            ffmpeg.av_dict_set(&options, "max_redirects", "0", 0);
+            // would go to another host. The app's name alone may; podcasts' audio
+            // is mostly behind redirects.
+            if (headers.Keys.Any(name => !name.Equals("User-Agent", StringComparison.OrdinalIgnoreCase)))
+                ffmpeg.av_dict_set(&options, "max_redirects", "0", 0);
+        }
+        if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+            !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            ffmpeg.av_dict_set(&options, "format_whitelist", FileFormats, 0);
         }
         // Googlevideo edges drop idle connections; ffmpeg's own reconnect logic
         // resumes with Range requests.

@@ -46,11 +46,44 @@ public class SpokenDecodeTests
         Assert.IsType<StreamOpenException>(track.Error);
         Assert.Empty(elsewhere.Requests);
 
-        // Without one, as a podcast's audio, redirects are followed.
-        using var open = new BufferedTrack(server.Url("/1.wav"), "episode");
+        // A podcast's audio sends only the app's name, and most of it is behind redirects.
+        using var open = new BufferedTrack(server.Url("/1.wav"), "episode",
+            headers: new Dictionary<string, string> { ["User-Agent"] = "Test/1.0" });
         PlayOut(open);
         Assert.Null(open.Error);
-        Assert.NotEmpty(elsewhere.Requests);
+        Assert.Contains("User-Agent: Test/1.0", Assert.Single(elsewhere.Requests));
+    }
+
+    /// <summary>On Windows the file it names could be on another computer, which is
+    /// then sent the user's sign-in.</summary>
+    [Fact]
+    public void A_playlist_named_as_audio_opens_no_other_file()
+    {
+        Assert.SkipUnless(Libav.Available, NoLibav);
+        var folder = Directory.CreateTempSubdirectory("rambutan-test-").FullName;
+        try
+        {
+            var other = Path.Combine(folder, "other.wav");
+            File.WriteAllBytes(other, Server.Wav());
+            var concat = Path.Combine(folder, "concat.mp3");
+            File.WriteAllText(concat, "ffconcat version 1.0\nfile other.wav\n");
+            var dash = Path.Combine(folder, "dash.mp3");
+            File.WriteAllText(dash, $"""
+                <?xml version="1.0"?><MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static" mediaPresentationDuration="PT1S" profiles="urn:mpeg:dash:profile:isoff-on-demand:2011"><Period><AdaptationSet mimeType="audio/mp4" contentType="audio"><Representation id="1" bandwidth="64000" codecs="mp4a.40.2"><BaseURL>file://{other}</BaseURL></Representation></AdaptationSet></Period></MPD>
+                """);
+
+            foreach (var playlist in (string[])[concat, dash])
+            {
+                Assert.Throws<FfmpegException>(() => new FfmpegDecoder(playlist).Dispose());
+                Assert.Null(new FfmpegMediaFileReader().Read(playlist));
+            }
+            new FfmpegDecoder(other).Dispose();
+            Assert.NotNull(new FfmpegMediaFileReader().Read(other));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
     }
 
     private static TimeSpan PlayOut(BufferedTrack track)
@@ -121,7 +154,7 @@ public class SpokenDecodeTests
             }
         }
 
-        private static byte[] Wav()
+        public static byte[] Wav()
         {
             const int rate = 48000, data = rate * 2;
             using var stream = new MemoryStream();

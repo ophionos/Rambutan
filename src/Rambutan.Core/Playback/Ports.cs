@@ -34,8 +34,8 @@ public interface IRadioSource
 /// normalization.</param>
 /// <param name="Segments">For one recording in several files (an audiobook), the files
 /// in order on its timeline; <paramref name="Url"/> is then the first one's.</param>
-/// <param name="Headers">HTTP request headers the media's server needs. They hold
-/// credentials: never log them.</param>
+/// <param name="Headers">HTTP request headers the media's server needs. They may hold
+/// credentials: never log them. With any but a User-Agent, redirects aren't followed.</param>
 public sealed record ResolvedMedia(
     string Url, string AudioCodec, double? LoudnessDb = null,
     IReadOnlyList<MediaSegment>? Segments = null,
