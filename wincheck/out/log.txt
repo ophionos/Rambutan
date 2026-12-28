@@ -1,0 +1,96 @@
+startup base 324.0 [325, 336, 325, 323, 315, 307, 341, 319]
+startup new 304.5 [293, 320, 301, 314, 305, 293, 305, 304]
+ok startup
+sys.getwindowsversion(major=10, minor=0, build=26100, platform=2, service_pack='') (1024, 768)
+client (0, 0, 944, 692) window (40, 20, 1000, 720)
+FAIL caption Traceback (most recent call last):
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 46, in step
+    try: f(); say('ok',n)
+         ^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 60, in caption
+    for n,dx in (('close',33),('max',80),('min',127)): move(w-dx,28); time.sleep(.5); shot('02-hover-'+n)
+                                                       ^^^^^^^^^^^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 33, in move
+    p=at(x,y); win32api.SetCursorPos(p); win32api.mouse_event(win32con.MOUSEEVENTF_MOVE,1,0); win32api.mouse_event(win32con.MOUSEEVENTF_MOVE,-1&0xffffffff,0); time.sleep(.15)
+                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OverflowError: Python int too large to convert to C long
+
+FAIL maximize Traceback (most recent call last):
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 46, in step
+    try: f(); say('ok',n)
+         ^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 64, in maximize
+    click(w-80,28,wait=1.2); say('zoomed',win32gui.IsZoomed(H)if hasattr(win32gui,'IsZoomed') else win32gui.GetWindowPlacement(H)[1]); shot('03-max',True)
+    ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 35, in click
+    move(x,y); d,u=(8,16) if right else (2,4); win32api.mouse_event(d,0,0); time.sleep(.05); win32api.mouse_event(u,0,0); time.sleep(wait)
+    ^^^^^^^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 33, in move
+    p=at(x,y); win32api.SetCursorPos(p); win32api.mouse_event(win32con.MOUSEEVENTF_MOVE,1,0); win32api.mouse_event(win32con.MOUSEEVENTF_MOVE,-1&0xffffffff,0); time.sleep(.15)
+                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OverflowError: Python int too large to convert to C long
+
+FAIL nav Traceback (most recent call last):
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 46, in step
+    try: f(); say('ok',n)
+         ^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 69, in nav
+    click(50,249,wait=.04); shot('06-slide-a'); time.sleep(.06); shot('06-slide-b'); time.sleep(1.5); shot('07-settings')
+    ^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 35, in click
+    move(x,y); d,u=(8,16) if right else (2,4); win32api.mouse_event(d,0,0); time.sleep(.05); win32api.mouse_event(u,0,0); time.sleep(wait)
+    ^^^^^^^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 33, in move
+    p=at(x,y); win32api.SetCursorPos(p); win32api.mouse_event(win32con.MOUSEEVENTF_MOVE,1,0); win32api.mouse_event(win32con.MOUSEEVENTF_MOVE,-1&0xffffffff,0); time.sleep(.15)
+                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OverflowError: Python int too large to convert to C long
+
+FAIL menu Traceback (most recent call last):
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 46, in step
+    try: f(); say('ok',n)
+         ^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 75, in menu
+    click(500,330,True,wait=.03); shot('11-menu-a',True); time.sleep(.5); shot('11-menu-b',True); key(ESC)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 35, in click
+    move(x,y); d,u=(8,16) if right else (2,4); win32api.mouse_event(d,0,0); time.sleep(.05); win32api.mouse_event(u,0,0); time.sleep(wait)
+    ^^^^^^^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 33, in move
+    p=at(x,y); win32api.SetCursorPos(p); win32api.mouse_event(win32con.MOUSEEVENTF_MOVE,1,0); win32api.mouse_event(win32con.MOUSEEVENTF_MOVE,-1&0xffffffff,0); time.sleep(.15)
+                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OverflowError: Python int too large to convert to C long
+
+FAIL play Traceback (most recent call last):
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 46, in step
+    try: f(); say('ok',n)
+         ^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 80, in play
+    click(50,165,wait=2); shot('14-library'); click(250,380,wait=3); shot('15-playlist'); click(368,219,wait=4); key(CTRL,ord('P'),wait=3); shot('16-nowplaying')
+    ^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 35, in click
+    move(x,y); d,u=(8,16) if right else (2,4); win32api.mouse_event(d,0,0); time.sleep(.05); win32api.mouse_event(u,0,0); time.sleep(wait)
+    ^^^^^^^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 33, in move
+    p=at(x,y); win32api.SetCursorPos(p); win32api.mouse_event(win32con.MOUSEEVENTF_MOVE,1,0); win32api.mouse_event(win32con.MOUSEEVENTF_MOVE,-1&0xffffffff,0); time.sleep(.15)
+                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OverflowError: Python int too large to convert to C long
+
+memory MB 324 private 201 alive None
+cpu % now playing 2.5
+after close 0 []
+ok app
+FAIL upgrade Traceback (most recent call last):
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 46, in step
+    try: f(); say('ok',n)
+         ^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 90, in upgrade
+    p=subprocess.Popen([exe('base')],env=env('up')); H=main(p.pid); time.sleep(6); click(50,165,wait=2); win32gui.PostMessage(H,0x10,0,0); time.sleep(4)
+                                                                                   ^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 35, in click
+    move(x,y); d,u=(8,16) if right else (2,4); win32api.mouse_event(d,0,0); time.sleep(.05); win32api.mouse_event(u,0,0); time.sleep(wait)
+    ^^^^^^^^^
+  File "D:\a\Rambutan\Rambutan\wincheck\look.py", line 33, in move
+    p=at(x,y); win32api.SetCursorPos(p); win32api.mouse_event(win32con.MOUSEEVENTF_MOVE,1,0); win32api.mouse_event(win32con.MOUSEEVENTF_MOVE,-1&0xffffffff,0); time.sleep(.15)
+                                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OverflowError: Python int too large to convert to C long
+
