@@ -18,7 +18,7 @@
                              CoverIcon="{StaticResource Icon.Queue}"
                              HoldCollapsed="{Binding Find.IsActive}">
     <Grid ColumnDefinitions="Auto,*" Margin="4,0,16,20" IsVisible="{Binding !IsGone}">
-      <Border Classes="heroart" Width="176" Height="176">
+      <Border Classes="heroart">
         <Panel>
           <PathIcon Data="{StaticResource Icon.Queue}" Width="48" Height="48" Opacity="0.35" />
           <controls:RemoteImage Url="{Binding Cover, Converter={x:Static conv:ArtworkConverter.Instance}}"

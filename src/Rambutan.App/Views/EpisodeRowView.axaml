@@ -51,7 +51,7 @@
                  IsVisible="{Binding DownloadFailure, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     </StackPanel>
 
-    <Panel Grid.Column="2" Width="{Binding #View.ActionsWidth}" Margin="8,0,0,0">
+    <Panel Grid.Column="2" Width="{Binding #View.ActionsWidth}" Margin="8,0,0,0" IsVisible="{Binding !#View.IsTight}">
       <StackPanel Classes="rowactions" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
         <Button Classes="icon subtle small" ToolTip.Tip="{Binding PlayTip}" AutomationProperties.Name="{Binding PlayTip}"
                 Command="{Binding #View.PlayCommand}" CommandParameter="{Binding}">
@@ -84,7 +84,7 @@
     </Panel>
 
     <!-- Visual only: the row's name says it. -->
-    <Panel Grid.Column="3" Width="28" Margin="4,0">
+    <Panel Grid.Column="3" Width="{Binding #View.MarkWidth}" Margin="4,0">
       <PathIcon Classes="downloadmark" Width="16" Height="16" Margin="0" IsVisible="{Binding IsDownloaded}"
                 ToolTip.Tip="{l:T podcasts.episode.downloaded}" />
       <Ellipse Width="18" Height="18" Stroke="{StaticResource Token.Brush.Overlay.2B}" StrokeThickness="2" IsVisible="{Binding IsDownloading}" />

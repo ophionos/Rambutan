@@ -165,6 +165,8 @@
   </Style>
 
   <Style Selector="Border.heroart">
+    <Setter Property="Width" Value="176" />
+    <Setter Property="Height" Value="176" />
     <Setter Property="CornerRadius" Value="{StaticResource Token.Radius.Card}" />
     <Setter Property="ClipToBounds" Value="True" />
     <Setter Property="BoxShadow" Value="0 8 24 0 #66000000" />
@@ -176,6 +178,16 @@
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="MaxLines" Value="2" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+
+  <!-- Beside a full-size cover, a narrow pane has no room for words. -->
+  <Style Selector="controls|CollapsingHero.narrow Border.heroart">
+    <Setter Property="Width" Value="88" />
+    <Setter Property="Height" Value="88" />
+  </Style>
+  <Style Selector="controls|CollapsingHero.narrow TextBlock.herotitle">
+    <Setter Property="FontSize" Value="{StaticResource Token.Font.Page}" />
+    <Setter Property="LineHeight" Value="NaN" />
   </Style>
 
   <!-- The bar that takes the hero's place once the list is scrolled

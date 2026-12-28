@@ -12,7 +12,7 @@
                              CoverIcon="{StaticResource Icon.Audiobooks}" IsVisible="{Binding HasBook}"
                              HoldExpanded="{Binding IsDescriptionOpen}">
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Margin="4,0,16,16">
-        <Border Classes="heroart" Background="{StaticResource Token.Brush.Overlay.14}" Width="176" Height="176" VerticalAlignment="Top">
+        <Border Classes="heroart" Background="{StaticResource Token.Brush.Overlay.14}" VerticalAlignment="Top">
           <Panel>
             <PathIcon Data="{StaticResource Icon.Audiobooks}" Width="48" Height="48" Opacity="0.35" />
             <controls:RemoteImage Url="{Binding CoverUrl}" Stretch="UniformToFill" />

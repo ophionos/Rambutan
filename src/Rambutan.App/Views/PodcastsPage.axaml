@@ -130,7 +130,7 @@
           <!-- The cards out of view aren't built, so Tab would pass them by: this
                stands in for them until they are (PodcastsPage.axaml.cs). -->
           <Panel x:Name="ShowsGate" Height="0" Focusable="False" FocusAdorner="{x:Null}" GotFocus="OnShowsGateFocused" />
-          <ItemsControl x:Name="ShowsList" ItemsSource="{Binding Shows}" Margin="-8,0,0,0" AutomationProperties.Name="{l:T podcasts.shows}"
+          <ItemsControl x:Name="ShowsList" ItemsSource="{Binding Shows}" AutomationProperties.Name="{l:T podcasts.shows}"
                         controls:RovingFocus.IsEnabled="True">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>

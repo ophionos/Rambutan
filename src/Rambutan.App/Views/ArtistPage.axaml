@@ -19,7 +19,7 @@
     <StackPanel Spacing="14" Margin="4,0">
 
       <Grid ColumnDefinitions="Auto,*">
-        <Border Classes="heroart" CornerRadius="88" Width="176" Height="176">
+        <Border Classes="heroart" CornerRadius="88">
           <controls:RemoteImage Url="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
         </Border>
         <StackPanel Grid.Column="1" Margin="24,0,0,0" Spacing="12" VerticalAlignment="Center">

@@ -43,6 +43,10 @@ namespace Rambutan.App.Controls;
 /// </summary>
 public sealed class CollapsingHero : Control
 {
+    /// <summary>Below this width the hero takes the <c>narrow</c> class: a small cover
+    /// and title (Browse.axaml).</summary>
+    public const double NarrowWidth = 460;
+
     public static readonly StyledProperty<Control?> HeroProperty =
         AvaloniaProperty.Register<CollapsingHero, Control?>(nameof(Hero));
 
@@ -451,6 +455,7 @@ public sealed class CollapsingHero : Control
 
     protected override Size MeasureOverride(Size availableSize)
     {
+        Classes.Set("narrow", availableSize.Width < NarrowWidth);
         _heroSlot.Measure(availableSize);
         _bar.Measure(availableSize);
         if (!_isCollapsed)

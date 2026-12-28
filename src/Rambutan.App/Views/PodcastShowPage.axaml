@@ -15,7 +15,7 @@
                              IsVisible="{Binding LoadError, Converter={x:Static ObjectConverters.IsNull}}"
                              HoldExpanded="{Binding IsDescriptionOpen}">
       <Grid ColumnDefinitions="Auto,*" Margin="4,0,16,16">
-        <Border Classes="heroart" Width="176" Height="176" VerticalAlignment="Top">
+        <Border Classes="heroart" VerticalAlignment="Top">
           <Panel>
             <PathIcon Data="{StaticResource Icon.Podcasts}" Width="48" Height="48" Opacity="0.35" />
             <controls:RemoteImage Url="{Binding ArtworkUrl}" Stretch="UniformToFill" />

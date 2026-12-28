@@ -408,10 +408,28 @@ public partial class MainViewModel : ViewModelBase
             _settings.SidebarCollapsed = !value;
     }
 
+    private bool _queueHasRoom = true;
+    private bool _wantsQueue;
+
     partial void OnIsQueueOpenChanged(bool value)
     {
+        // Closed for lack of room, or opened in spite of it, isn't the user's choice
+        // for every window.
+        if (!_queueHasRoom)
+            return;
+        _wantsQueue = value;
         if (_settings is not null)
             _settings.QueueCollapsed = !value;
+    }
+
+    /// <summary>Closes the queue when the window has no more room for it beside the page,
+    /// and brings it back when it does. Asked for in a small window, it still opens.</summary>
+    public void FitQueue(bool hasRoom)
+    {
+        if (hasRoom == _queueHasRoom)
+            return;
+        _queueHasRoom = hasRoom;
+        IsQueueOpen = hasRoom && (IsQueueOpen || _wantsQueue);
     }
 
     partial void OnIsMiniPlayerChanged(bool value)

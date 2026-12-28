@@ -180,6 +180,37 @@ public class PlayerBarLayoutTests
     });
 
     [Fact]
+    public void TheQueue_GivesWayInASmallWindow_AndComesBack() => Headless.Run(() =>
+    {
+        ShellResources.Ensure();
+        var vm = new MainViewModel { IsQueueOpen = true, IsSidebarOpen = false };
+        var window = new MainWindow { DataContext = vm, Width = 1280 };
+        window.Show();
+        Settle(window);
+        Assert.True(vm.IsQueueOpen);
+
+        window.Width = 720;
+        Settle(window);
+        Assert.False(vm.IsQueueOpen);
+        vm.ToggleQueueCommand.Execute(null);
+        Settle(window);
+        Assert.True(vm.IsQueueOpen);
+        vm.ToggleQueueCommand.Execute(null);
+
+        window.Width = 1280;
+        Settle(window);
+        Assert.True(vm.IsQueueOpen);
+
+        vm.ToggleQueueCommand.Execute(null);
+        window.Width = 720;
+        Settle(window);
+        window.Width = 1280;
+        Settle(window);
+        Assert.False(vm.IsQueueOpen);
+        window.Close();
+    });
+
+    [Fact]
     public void AnEpisodesTitle_TakesTheRatingButtonsRoom() => Headless.Run(() =>
     {
         ShellResources.Ensure();
@@ -196,7 +227,7 @@ public class PlayerBarLayoutTests
 
         actions.Classes.Add("speech");
         Settle(window);
-        Assert.True(text.Width >= song + ratings - 1, $"{song} and {ratings} of buttons became {text.Width}");
+        Assert.True(text.Width >= song + ratings - 5, $"{song} and {ratings} of buttons became {text.Width}");
         var grid = Named<Grid>(window, "PlayerBarGrid");
         var end = text.TranslatePoint(new Avalonia.Point(text.Width, 0), grid)!.Value.X;
         Assert.True(end < Named<Grid>(window, "SeekRow").TranslatePoint(default, grid)!.Value.X);

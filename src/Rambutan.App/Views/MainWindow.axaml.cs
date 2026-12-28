@@ -14,6 +14,7 @@ using Rambutan.App.Controls;
 using Rambutan.App.Localization;
 using Rambutan.App.Services;
 using Rambutan.App.ViewModels;
+using Rambutan.Core.Layout;
 using Rambutan.Core.Local;
 
 namespace Rambutan.App.Views;
@@ -91,6 +92,7 @@ public partial class MainWindow : Window
             }
             else if (e.Property == ClientSizeProperty)
             {
+                FitQueue();
                 HoldMinWidth();
                 HoldMinHeight();
                 // The status strip wraps by width.
@@ -185,7 +187,10 @@ public partial class MainWindow : Window
             part.PropertyChanged += (_, e) =>
             {
                 if (e.Property == BoundsProperty)
+                {
                     FitSidebar();
+                    FitQueue();
+                }
             };
         // Another track: a long title takes room from the seek line. Not
         // before the bar's first layout, whose parts aren't measured yet.
@@ -281,9 +286,7 @@ public partial class MainWindow : Window
             BarIdentityActions.Measure(Size.Infinity);
         }
         var isSpeech = BarIdentityActions.Classes.Contains("speech");
-        if (isSpeech && _fullActionsWidth == 0)
-            BarFullActions.Measure(Size.Infinity);
-        if (BarFullActions.IsVisible)
+        if (BarFullActions.IsVisible && !isSpeech)
             _fullActionsWidth = BarFullActions.DesiredSize.Width;
         if (BarMoreButton.IsVisible)
             _moreWidth = BarMoreButton.DesiredSize.Width;
@@ -303,7 +306,8 @@ public partial class MainWindow : Window
         var modesWidth = modes.Sum(c => c.DesiredSize.Width) + BarModes.Spacing * Math.Max(0, modes.Count - 1);
         var compactModes = modesWidth - (VolumeSlider.IsVisible ? _volumeSliderWidth : 0);
         var identityRest = artwork.DesiredSize.Width + 2 * BarIdentity.ColumnSpacing + BarIdentity.Margin.Right;
-        var fullSide = Math.Max(identityRest + PlayerBarLayout.MinTitleWidth + _fullActionsWidth,
+        var besideTitle = isSpeech ? PlayerBarLayout.SpeechTitleExtra : _fullActionsWidth;
+        var fullSide = Math.Max(identityRest + PlayerBarLayout.MinTitleWidth + besideTitle,
                                 compactModes + _volumeSliderWidth);
         var compactSide = Math.Max(identityRest + PlayerBarLayout.CompactTitleWidth + _moreWidth, compactModes);
 
@@ -313,7 +317,7 @@ public partial class MainWindow : Window
         // buttons beside it stay where they are from track to track.
         var textWidth = PlayerBarLayout.IdentityTextWidth(barWidth, fullSide, _timeLabelsWidth, _barFit);
         BarIdentityText.Width = textWidth ?? double.NaN;
-        var titledSide = Math.Max(fullSide, identityRest + (textWidth ?? PlayerBarLayout.MinTitleWidth) + _fullActionsWidth);
+        var titledSide = Math.Max(fullSide, identityRest + (textWidth ?? PlayerBarLayout.MinTitleWidth) + besideTitle);
         var width = _barFit switch
         {
             PlayerBarFit.Full => PlayerBarLayout.SeekWidth(barWidth, titledSide, _timeLabelsWidth),
@@ -358,6 +362,14 @@ public partial class MainWindow : Window
     /// rest of the frame around the sidebar, plus the sidebar's whole nav list and
     /// account chip. Below it the list scrolls instead of running under the chip.</summary>
     internal double SidebarMinHeight { get; private set; }
+
+    private void FitQueue()
+    {
+        if (_isMini || _isStageFullscreen || Sidebar.Bounds.Width <= 0 || DataContext is not MainViewModel vm)
+            return;
+        QueuePane.Width = QueuePaneFit.Width(ClientSize.Width);
+        vm.FitQueue(QueuePaneFit.HasRoom(ClientSize.Width, Sidebar.Bounds.Width));
+    }
 
     private void FitSidebar()
     {

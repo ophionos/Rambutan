@@ -98,6 +98,25 @@ public class CollapsingHeroTests
         transitions.Any(t => t is DoubleTransition { Property: var p } && p == Visual.OpacityProperty);
 
     [Fact]
+    public void ANarrowPane_GetsASmallCoverAndTitle_AndAWideOneTheFullOnes() => Headless.Run(() =>
+    {
+        var rig = Show();
+        Border Cover() => rig.Hero.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("heroart"));
+        Assert.Equal(176, Cover().Bounds.Width);
+
+        rig.Window.Width = 360;
+        Settle(rig.Window);
+        Assert.Equal(88, Cover().Bounds.Width);
+        var title = rig.Hero.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains("herotitle"));
+        Assert.True(title.Bounds.Width > 100, $"the title has {title.Bounds.Width}");
+
+        rig.Window.Width = 1000;
+        Settle(rig.Window);
+        Assert.Equal(176, Cover().Bounds.Width);
+        rig.Window.Close();
+    });
+
+    [Fact]
     public void AtTheTop_TheHeroShowsAndTheBarDoesNot() => Headless.Run(() =>
     {
         var rig = Show();

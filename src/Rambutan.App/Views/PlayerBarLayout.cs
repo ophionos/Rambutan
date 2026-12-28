@@ -33,7 +33,11 @@ internal static class PlayerBarLayout
     /// <summary>The narrowest the title may get before the seek line stops giving way.</summary>
     public const double MinTitleWidth = 120;
 
-    /// <summary>The same, in a compact bar.</summary>
+    /// <summary>What speech's title gets beyond that in a full bar: about what the rating
+    /// buttons take from a song's, which speech doesn't show.</summary>
+    public const double SpeechTitleExtra = 100;
+
+    /// <summary><see cref="MinTitleWidth"/> in a compact bar.</summary>
     public const double CompactTitleWidth = 80;
 
     /// <summary>The most a long title takes from the seek line in a full bar.</summary>

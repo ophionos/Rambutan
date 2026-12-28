@@ -476,6 +476,11 @@ file sink), never to files directly.
   the offset drops by as much so the rows stay put; a list too short for
   that never collapses, so it can't flip back and forth. A state shown only
   in the hero (a failed page's Try again) holds it up (`HoldExpanded`).
+- Small windows: the queue pane closes when the page beside it would be under
+  `Core/Layout/QueuePaneFit.MinPage`, and comes back with the room; it still opens
+  when asked for, and neither changes the saved choice (`MainViewModel.FitQueue`).
+  A hero in a narrow pane gets a small cover and title (`CollapsingHero`'s
+  `narrow` class, `Browse.axaml`), so a cover's size stays in the style.
 - Finding in a list: the playlist, local playlist and Library lists (On this
   computer's files too, not its Playlists) have a filter field and a sort
   button above the rows (`Views/FindBar`, empty states in

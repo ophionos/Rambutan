@@ -20,7 +20,7 @@
 
     <!-- They wrap under each other in a narrow pane. -->
     <WrapPanel Grid.Row="1" Margin="4,0,8,12" ItemSpacing="8" LineSpacing="8" IsVisible="{Binding ShowsBooks}">
-      <TextBox x:Name="SearchBox" Classes="searchfield" Width="280" Text="{Binding Query}" KeyDown="OnSearchKeyDown"
+      <TextBox x:Name="SearchBox" Classes="searchfield" Width="280" MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}" Text="{Binding Query}" KeyDown="OnSearchKeyDown"
                PlaceholderText="{l:T audiobooks.search}" AutomationProperties.Name="{l:T audiobooks.search}">
         <TextBox.InnerLeftContent>
           <PathIcon Data="{StaticResource Icon.Search}" Width="16" Height="16" Margin="14,0,0,0"
