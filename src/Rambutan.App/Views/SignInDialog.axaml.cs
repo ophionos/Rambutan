@@ -23,6 +23,7 @@ public partial class SignInDialog : Window
         // Opening counts: the request may already be on the clipboard. Activated
         // covers coming back from the browser after copying it (step 4).
         Activated += async (_, _) => vm.OfferClipboard(await ReadClipboardAsync());
+        Opened += (_, _) => CookieBox.Focus();
         Closed += (_, _) =>
         {
             vm.Succeeded -= OnSucceeded;

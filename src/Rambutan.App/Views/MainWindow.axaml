@@ -1064,7 +1064,7 @@
       <!-- Hidden (not detached, so scroll and selection survive) while Now
            Playing is open: that overlay is translucent, and a page showing
            through it would fight the art. -->
-      <TransitioningContentControl Classes="pagehost" Margin="24,20,12,0" Content="{Binding Navigation.Current}"
+      <TransitioningContentControl x:Name="PageHost" Classes="pagehost" Margin="24,20,12,0" Content="{Binding Navigation.Current}"
                                    IsVisible="{Binding !NowPlaying.IsOpen}" />
       <views:NowPlayingView DataContext="{Binding NowPlaying}"
                             IsVisible="{Binding IsOpen}" />

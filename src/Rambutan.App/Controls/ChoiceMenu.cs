@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Threading;
 
 namespace Rambutan.App.Controls;
@@ -14,6 +16,9 @@ public sealed record Choice(string Label, bool IsChosen, Action Choose, string? 
 /// opens. It opens on the one that holds, which a long list scrolls to.</summary>
 public static class ChoiceMenu
 {
+    /// <summary>The menu's own widest is 456, with its mark and padding.</summary>
+    private const double MaxLabel = 380;
+
     public static void Attach(Button button, Func<IReadOnlyList<Choice>> choices) =>
         button.Click += (_, _) =>
         {
@@ -33,12 +38,14 @@ public static class ChoiceMenu
 
     private static MenuItem ItemFor(Choice choice)
     {
+        var text = choice.Detail is { } detail ? $"{detail}   {choice.Label}" : choice.Label;
         var item = new MenuItem
         {
-            Header = choice.Detail is { } detail ? $"{detail}   {choice.Label}" : choice.Label,
+            Header = new TextBlock { Text = text, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = MaxLabel },
             ToggleType = MenuItemToggleType.Radio,
             IsChecked = choice.IsChosen,
         };
+        AutomationProperties.SetName(item, text);
         item.Click += (_, _) => choice.Choose();
         return item;
     }

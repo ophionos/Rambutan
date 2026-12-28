@@ -84,4 +84,55 @@ public class ChipListTests
         Assert.Equal("albums", chips.SelectedItem);
         Assert.Equal(["albums"], selected);
     });
+
+    private sealed class Page
+    {
+        private object? _chosen = "songs";
+        public string[] Items { get; } = ["all", "songs", "albums"];
+        public List<object?> Writes { get; } = [];
+        public object? Chosen
+        {
+            get => _chosen;
+            set
+            {
+                if (Equals(_chosen, value))
+                    return;
+                Writes.Add(value);
+                _chosen = value;
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ComingBackToAPage_WritesNothingToIt_AndAPickDoes(bool itemsFirst) => Headless.Run(() =>
+    {
+        var chips = new ChipList();
+        void BindItems() => chips.Bind(ItemsControl.ItemsSourceProperty, new Avalonia.Data.Binding(nameof(Page.Items)));
+        if (itemsFirst)
+            BindItems();
+        chips.Bind(ChipList.ChosenProperty, new Avalonia.Data.Binding(nameof(Page.Chosen)));
+        if (!itemsFirst)
+            BindItems();
+        var window = new Window { Width = 400, Height = 100, Content = chips };
+        window.Show();
+        var page = new Page();
+
+        for (var visit = 0; visit < 2; visit++)
+        {
+            chips.DataContext = page;
+            window.UpdateLayout();
+            Assert.Equal("songs", chips.SelectedItem);
+            chips.DataContext = null;
+            window.UpdateLayout();
+        }
+        Assert.Empty(page.Writes);
+
+        chips.DataContext = page;
+        window.UpdateLayout();
+        Click(window, Centre(window, chips, 2), RawInputModifiers.None);
+        Assert.Equal(["albums"], page.Writes);
+        window.Close();
+    });
 }

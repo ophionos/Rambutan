@@ -287,6 +287,13 @@ file sink), never to files directly.
   `Services/WeakListener`, or the service keeps its page. The history is cleared when requests
   go out as someone else (`OnSignInChanged`), and a `rambutan://search`
   link starts without one.
+- Keyboard: a page remembers which of its controls had the focus
+  (`Controls/FocusMemory`, by what the control shows, since views are built anew),
+  and Back gives it back when the focus was in the page being left, or nowhere. Alt+Left and
+  Alt+Right reach the window before a text field or a list takes them.
+- Chips and segments are a `Controls/ChipList` bound with `Chosen`, never a ListBox
+  with `SelectedItem`: a ListBox selects its first item while a page is rebuilt and
+  writes that to the view model.
 - Sidebar pins: albums, YouTube Music playlists and local playlists the user
   pinned (never artists or songs), under the destinations in the expanded
   sidebar; the rail shows destinations only. The rules are
@@ -471,7 +478,8 @@ file sink), never to files directly.
   (the arithmetic is `Core/Layout/CardGrid`): `VirtualizingCardPanel` for
   Library's card tabs, `VirtualizingShelfPanel` for the shelves (`ShelfView`)
   and `VirtualizingRowPanel` for the track lists of the playlist and local
-  playlist pages and of Library. An item scrolled out is hidden,
+  playlist pages and of Library, and for Search's filtered tabs
+  (`SearchPage.ApplyPanel`). An item scrolled out is hidden,
   not detached, and the next one in takes over its controls, so what a row or
   card shows must follow its DataContext; Avalonia's own panels build and
   style each row again. The item that last had the focus stays built, and

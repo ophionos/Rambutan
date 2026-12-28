@@ -94,9 +94,8 @@
 
     <controls:ChipList Grid.Row="1" Classes="chips" Margin="0,12,12,0"
                        AutomationProperties.Name="{l:T search.filterName}"
+                       Chosen="{Binding SelectedTab}"
                        ItemsSource="{Binding Tabs}"
-                       SelectedItem="{Binding SelectedTab}"
-                       SelectionMode="AlwaysSelected"
                        Background="Transparent">
       <controls:ChipList.ItemTemplate>
         <DataTemplate x:DataType="vm:SearchTab">
@@ -610,14 +609,10 @@
                controls:TrackColumns.HasLiked="True"
                controls:TrackColumns.ItemInset="16"
                controls:TrackColumns.FixedWidth="234">
+        <!-- Its panel is set in code-behind (ApplyPanel). -->
         <!-- Columns at fixed positions (Controls/TrackColumns). FixedWidth: cover
              52, playing marker 14, actions 112, duration 56; ItemInset the
              item's padding. -->
-        <ListBox.ItemsPanel>
-          <ItemsPanelTemplate>
-            <StackPanel />
-          </ItemsPanelTemplate>
-        </ListBox.ItemsPanel>
       </ListBox>
 
       <!-- A filtered search's next page arrives as the list nears its end

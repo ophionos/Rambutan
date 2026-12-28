@@ -197,6 +197,11 @@ public static class FeedParser
                     item.TakeAudio(reader.GetAttribute("href"), reader.GetAttribute("type"), reader.GetAttribute("length"));
                     Skip(reader);
                     break;
+                case "link" when reader.GetAttribute("rel") is null or "alternate":
+                    var href = reader.GetAttribute("href");
+                    var address = Text(reader);
+                    item.Link ??= href ?? address;
+                    break;
                 default:
                     Skip(reader);
                     break;
@@ -316,7 +321,8 @@ public static class FeedParser
                 WebAddress.Clean(item.Chapters, feedUrl),
                 Number(item.Season), Number(item.Number),
                 long.TryParse(item.AudioLength, NumberStyles.None, CultureInfo.InvariantCulture, out var size) && size > 0 ? size : null,
-                item.AudioType?.Split(';')[0].Trim().ToLowerInvariant() is { Length: > 0 and < 100 } type ? type : null));
+                item.AudioType?.Split(';')[0].Trim().ToLowerInvariant() is { Length: > 0 and < 100 } type ? type : null,
+                WebAddress.Clean(item.Link, feedUrl)));
         }
         return episodes;
     }
@@ -345,7 +351,7 @@ public static class FeedParser
     private sealed class RawItem
     {
         public string? Title, ItunesTitle, Guid, Date, OtherDate, Content, Description, Summary, Duration;
-        public string? Season, Number, Image, Chapters, AudioUrl, AudioType, AudioLength;
+        public string? Season, Number, Image, Chapters, Link, AudioUrl, AudioType, AudioLength;
 
         public void TakeAudio(string? url, string? type, string? length)
         {

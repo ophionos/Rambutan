@@ -15,22 +15,21 @@
     <controls:ActionRow Grid.Row="0" Spacing="10" Margin="4,0,16,8" MoreClasses="icon subtle">
       <TextBlock controls:ActionRow.Keep="True" Text="{l:T library.title}" FontSize="{StaticResource Token.Font.Page}" FontWeight="ExtraBold" VerticalAlignment="Center" />
       <!-- The two sources, in view; shown signed out too, so the files stay reachable. -->
-      <ListBox Classes="segmented" controls:ActionRow.Keep="True" VerticalAlignment="Center" HorizontalAlignment="Left"
-               ItemsSource="{Binding Sources}" SelectedItem="{Binding Source}"
-               SelectionMode="AlwaysSelected"
+      <controls:ChipList Classes="segmented" controls:ActionRow.Keep="True" VerticalAlignment="Center" HorizontalAlignment="Left"
+               ItemsSource="{Binding Sources}" Chosen="{Binding Source}"
                IsVisible="{Binding HasSources}"
                AutomationProperties.Name="{l:T library.source.name}">
-        <ListBox.ItemsPanel>
+        <controls:ChipList.ItemsPanel>
           <ItemsPanelTemplate>
             <StackPanel Orientation="Horizontal" />
           </ItemsPanelTemplate>
-        </ListBox.ItemsPanel>
-        <ListBox.ItemTemplate>
+        </controls:ChipList.ItemsPanel>
+        <controls:ChipList.ItemTemplate>
           <DataTemplate x:DataType="vm:LibrarySource">
             <TextBlock Text="{Binding Converter={x:Static vm:Converters.LibrarySourceName}}" />
           </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
+        </controls:ChipList.ItemTemplate>
+      </controls:ChipList>
       <Button Classes="icon subtle" ToolTip.Tip="{l:T common.refresh}"
               AutomationProperties.Name="{l:T common.refresh}" Command="{Binding SelectedSection.RefreshCommand}">
         <Button.IsVisible>
@@ -112,8 +111,7 @@
     <controls:ChipList Grid.Row="1" Classes="chips" Margin="4,0,16,12"
                        AutomationProperties.Name="{l:T library.sectionsName}"
                        ItemsSource="{Binding Sections}"
-                       SelectedItem="{Binding SelectedSection}"
-                       SelectionMode="AlwaysSelected"
+                       Chosen="{Binding SelectedSection}"
                        Background="Transparent">
       <controls:ChipList.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -492,8 +490,7 @@
       <controls:ChipList DockPanel.Dock="Top" Classes="chips" Margin="4,0,16,12"
                          AutomationProperties.Name="{l:T library.local.filterName}"
                          ItemsSource="{Binding Filters}"
-                         SelectedItem="{Binding Filter}"
-                         SelectionMode="AlwaysSelected"
+                         Chosen="{Binding Filter}"
                          Background="Transparent"
                          IsVisible="{Binding ShowsFilters}">
         <controls:ChipList.ItemTemplate>

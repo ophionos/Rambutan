@@ -124,21 +124,20 @@
 
   <DockPanel>
     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="4,0,16,12">
-      <ListBox Classes="segmented small" VerticalAlignment="Center"
-               ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}"
-               SelectionMode="AlwaysSelected"
+      <controls:ChipList Classes="segmented small" VerticalAlignment="Center"
+               ItemsSource="{Binding Periods}" Chosen="{Binding SelectedPeriod}"
                AutomationProperties.Name="{l:T stats.period.name}">
-        <ListBox.ItemsPanel>
+        <controls:ChipList.ItemsPanel>
           <ItemsPanelTemplate>
             <StackPanel Orientation="Horizontal" />
           </ItemsPanelTemplate>
-        </ListBox.ItemsPanel>
-        <ListBox.ItemTemplate>
+        </controls:ChipList.ItemsPanel>
+        <controls:ChipList.ItemTemplate>
           <DataTemplate x:DataType="vm:StatsPeriodChoice">
             <TextBlock Text="{Binding Label}" />
           </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
+        </controls:ChipList.ItemTemplate>
+      </controls:ChipList>
       <TextBlock Classes="headermeta" Text="{Binding RangeText}" VerticalAlignment="Center" IsVisible="{Binding IsReady}" />
       <ProgressBar IsIndeterminate="True" Width="80" VerticalAlignment="Center"
                    AutomationProperties.Name="{l:T common.loading}" IsVisible="{Binding IsLoading}" />

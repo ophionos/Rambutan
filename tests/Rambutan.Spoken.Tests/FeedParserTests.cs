@@ -36,6 +36,7 @@ public class FeedParserTests
               <itunes:image href="https://trains.example/big.jpg"/>
               <item>
                 <title>The sleeper</title>
+                <link>/episodes/1</link>
                 <itunes:title>Sleeper</itunes:title>
                 <guid isPermaLink="false">ep-1</guid>
                 <pubDate>Tue, 03 Nov 2026 06:00:00 GMT</pubDate>
@@ -55,7 +56,7 @@ public class FeedParserTests
             "https://trains.example/big.jpg", "https://trains.example/", "Slow trains.\n\nEvery week."), feed.Show);
         Assert.Equal(new Episode(PodcastKeys.ForEpisode("ep-1", ""), "The sleeper", "https://cdn.example/1.mp3?x=1&y=2",
             new DateTimeOffset(2026, 11, 3, 6, 0, 0, TimeSpan.Zero), new TimeSpan(1, 2, 3), "Long & full.",
-            "https://shows.example/ep1.jpg", "https://cdn.example/1.json", 2, 7, 1234, "audio/mpeg"), Assert.Single(feed.Episodes));
+            "https://shows.example/ep1.jpg", "https://cdn.example/1.json", 2, 7, 1234, "audio/mpeg", "https://shows.example/episodes/1"), Assert.Single(feed.Episodes));
     }
 
     /// <summary>Feeds repeat tags and use two names for one thing; each is read past once.</summary>

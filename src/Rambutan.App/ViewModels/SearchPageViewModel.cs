@@ -203,14 +203,15 @@ public partial class SearchPageViewModel : ViewModelBase
     public bool ShowsSideColumn => HasSideRoom && (SideShelves.Count > 0 || ShowsColumnSkeletons);
 
     /// <summary>Whether <see cref="Rows"/> are the All tab's, under headings.</summary>
-    private bool _grouped;
+    [ObservableProperty]
+    private bool _isGrouped;
 
     partial void OnHasSideRoomChanged(bool value)
     {
         if (!value)
             ShowsColumnSkeletons = false;
         // A type's tab has no groups to move, and its rows keep their place.
-        if (_grouped)
+        if (IsGrouped)
             ShowRows(grouped: true);
     }
 
@@ -769,9 +770,10 @@ public partial class SearchPageViewModel : ViewModelBase
     /// when <paramref name="grouped"/> (the All tab's answer).</summary>
     private void ShowRows(bool grouped)
     {
-        _grouped = grouped;
         Rows.Clear();
         SideShelves.Clear();
+        // Between the two lists' rows: the view changes the panel they lie on.
+        IsGrouped = grouped;
         if (!grouped)
         {
             foreach (var row in Results)

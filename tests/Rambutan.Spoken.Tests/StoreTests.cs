@@ -51,7 +51,7 @@ public sealed class StoreTests : IDisposable
     {
         var show = new Podcast("0a1b", "https://example.com/feed", "Show", "Host", "https://example.com/a.jpg");
         var subscription = new Subscription(show, At, At, "\"tag\"");
-        var episode = new Episode("ff00", "One", "https://example.com/1.mp3", At, TimeSpan.FromMinutes(30), "About", Number: 4);
+        var episode = new Episode("ff00", "One", "https://example.com/1.mp3", At, TimeSpan.FromMinutes(30), "About", Number: 4, Homepage: "https://example.com/one");
         var store = new PodcastStore(_folder);
         store.Save([subscription]);
         store.SaveEpisodes(show.Key, [episode]);

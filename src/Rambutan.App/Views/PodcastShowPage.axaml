@@ -82,19 +82,18 @@
         <Button Content="{l:T common.tryAgain}" FontSize="12" Padding="8,2" MinHeight="0" Command="{Binding RefreshCommand}" VerticalAlignment="Center" />
       </StackPanel>
       <WrapPanel>
-        <ListBox Classes="segmented" Margin="0,0,12,4" HorizontalAlignment="Left" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}"
-                 SelectionMode="AlwaysSelected" AutomationProperties.Name="{l:T podcasts.show.filter}">
-          <ListBox.ItemsPanel>
+        <controls:ChipList Classes="segmented" Margin="0,0,12,4" HorizontalAlignment="Left" ItemsSource="{Binding Filters}" Chosen="{Binding Filter}" AutomationProperties.Name="{l:T podcasts.show.filter}">
+          <controls:ChipList.ItemsPanel>
             <ItemsPanelTemplate>
               <StackPanel Orientation="Horizontal" />
             </ItemsPanelTemplate>
-          </ListBox.ItemsPanel>
-          <ListBox.ItemTemplate>
+          </controls:ChipList.ItemsPanel>
+          <controls:ChipList.ItemTemplate>
             <DataTemplate x:DataType="vm:EpisodeFilter">
               <TextBlock Text="{Binding Converter={x:Static vm:PodcastConverters.FilterName}}" />
             </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+          </controls:ChipList.ItemTemplate>
+        </controls:ChipList>
         <Button Command="{Binding ToggleSortCommand}" ToolTip.Tip="{l:T podcasts.show.sortTip}" AutomationProperties.Name="{Binding SortText}"
                 AutomationProperties.HelpText="{l:T podcasts.show.sortTip}" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="6">

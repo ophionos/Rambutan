@@ -306,6 +306,8 @@ public sealed partial class PodcastActionsViewModel : ViewModelBase
         if (_navigation.Current is not PodcastShowPageViewModel shown || !shown.Lists(id))
             navigate.Add(new(Strings.Get("podcasts.menu.goToShow"), "Icon.Library",
                 new RelayCommand(() => OpenShow(found!.Show)), null, on && found is not null));
+        if (found?.Episode.Homepage is { } itsPage)
+            navigate.Add(new(Strings.Get("podcasts.menu.copyEpisodeLink"), "Icon.Share", new AsyncRelayCommand(() => CopyAsync(itsPage)), null));
         if (found?.Show.Podcast.Homepage is { } page)
             navigate.Add(new(Strings.Get("podcasts.menu.copyShowLink"), "Icon.Share", new AsyncRelayCommand(() => CopyAsync(page)), null));
 

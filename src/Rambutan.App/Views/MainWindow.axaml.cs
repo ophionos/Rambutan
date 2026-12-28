@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
@@ -50,6 +51,7 @@ public partial class MainWindow : Window
                 QueueFollow.Attach(QueueList, QueuePane, vm.QueuePanel);
                 FollowQueueOver(vm);
                 HistoryButtons.Attach(this, vm.Navigation);
+                FocusMemory.Attach(this, PageHost, vm.Navigation);
                 // The Search page has its own field: the title bar's hides there.
                 vm.Navigation.PropertyChanged += (_, e) =>
                 {
@@ -122,6 +124,13 @@ public partial class MainWindow : Window
                 BeginMoveDrag(e);
         };
         FollowTitleSearch();
+        // Tunnel: a text field takes Left and Right for its caret, and a list for its
+        // selection, Alt or not.
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e is { KeyModifiers: KeyModifiers.Alt, Key: Key.Left or Key.Right })
+                OnKeyDown(e);
+        }, RoutingStrategies.Tunnel);
         // The mini player has no title bar: the bar itself moves the window.
         // Its buttons, links and sliders take their own presses first.
         PlayerBar.PointerPressed += (_, e) =>

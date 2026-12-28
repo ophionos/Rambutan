@@ -106,22 +106,21 @@
   <!-- The online source: both in view, chosen here and remembered. Hidden
        while the lyrics are the user's own or the track's, which win whatever
        the source. -->
-  <ListBox x:Name="SourceSwitch" DockPanel.Dock="Top" Classes="segmented small" HorizontalAlignment="Center" Margin="0,0,0,10"
-           ItemsSource="{Binding SourceChoices}" SelectedItem="{Binding SelectedSource}"
-           SelectionMode="AlwaysSelected"
+  <controls:ChipList x:Name="SourceSwitch" DockPanel.Dock="Top" Classes="segmented small" HorizontalAlignment="Center" Margin="0,0,0,10"
+           ItemsSource="{Binding SourceChoices}" Chosen="{Binding SelectedSource}"
            IsVisible="{Binding ShowsSourceSwitch}"
            AutomationProperties.Name="{l:T lyrics.sourceSwitch.name}">
-    <ListBox.ItemsPanel>
+    <controls:ChipList.ItemsPanel>
       <ItemsPanelTemplate>
         <StackPanel Orientation="Horizontal" />
       </ItemsPanelTemplate>
-    </ListBox.ItemsPanel>
-    <ListBox.ItemTemplate>
+    </controls:ChipList.ItemsPanel>
+    <controls:ChipList.ItemTemplate>
       <DataTemplate x:DataType="vm:LyricsSourceChoice">
         <TextBlock Text="{Binding Label}" />
       </DataTemplate>
-    </ListBox.ItemTemplate>
-  </ListBox>
+    </controls:ChipList.ItemTemplate>
+  </controls:ChipList>
 
   <Panel>
     <StackPanel Spacing="18" VerticalAlignment="Center" Margin="12,0"

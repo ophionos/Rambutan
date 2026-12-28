@@ -62,6 +62,7 @@ public sealed class PodcastStore(string dataDirectory)
             Number = e.Number,
             SizeBytes = e.SizeBytes,
             MediaType = e.MediaType,
+            Homepage = e.Homepage,
         })],
     });
 
@@ -122,7 +123,7 @@ public sealed class PodcastStore(string dataDirectory)
             : new Episode(
                 e.Key, e.Title ?? "", audio, e.PublishedAt,
                 e.DurationMs is > 0 and < 1L << 40 ? TimeSpan.FromMilliseconds(e.DurationMs.Value) : null,
-                e.Description, Web(e.ArtworkUrl), Web(e.ChaptersUrl), e.Season, e.Number, e.SizeBytes, e.MediaType);
+                e.Description, Web(e.ArtworkUrl), Web(e.ChaptersUrl), e.Season, e.Number, e.SizeBytes, e.MediaType, Web(e.Homepage));
 
     private static string? Web(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
@@ -175,6 +176,7 @@ internal sealed class SavedEpisode
     public int? Number { get; set; }
     public long? SizeBytes { get; set; }
     public string? MediaType { get; set; }
+    public string? Homepage { get; set; }
 }
 
 [JsonSourceGenerationOptions(

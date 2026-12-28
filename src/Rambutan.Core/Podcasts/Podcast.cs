@@ -16,11 +16,13 @@ public sealed record Podcast(
 /// <param name="Key">Made from the feed's guid for it, else its audio's address.</param>
 /// <param name="AudioUrl">http or https; may hold a private feed's secret, as the feed's may.</param>
 /// <param name="ChaptersUrl">The Podcasting 2.0 chapters file, when the feed names one.</param>
+/// <param name="Homepage">The episode's own web page, when the feed names one.</param>
 /// <param name="Number">Its number in the feed, when it says one.</param>
 public sealed record Episode(
     string Key, string Title, string AudioUrl, DateTimeOffset? PublishedAt = null, TimeSpan? Duration = null,
     string? Description = null, string? ArtworkUrl = null, string? ChaptersUrl = null, int? Season = null,
-    int? Number = null, long? SizeBytes = null, string? MediaType = null)
+    int? Number = null, long? SizeBytes = null, string? MediaType = null,
+    string? Homepage = null)
 {
     public string IdIn(Podcast show) => SpokenIds.Podcast(show.Key, Key);
 
