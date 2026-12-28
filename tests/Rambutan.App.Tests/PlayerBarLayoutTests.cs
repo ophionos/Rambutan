@@ -180,6 +180,34 @@ public class PlayerBarLayoutTests
     });
 
     [Fact]
+    public void AnEpisodesTitle_TakesTheRatingButtonsRoom() => Headless.Run(() =>
+    {
+        ShellResources.Ensure();
+        var vm = new MainViewModel();
+        vm.Player.ShownTrack = new TrackInfo { VideoId = "a", Title = "Hi", Artists = [] };
+        var window = new MainWindow { DataContext = vm, Width = 1280 };
+        window.Show();
+        Settle(window);
+        var text = Named<StackPanel>(window, "BarIdentityText");
+        var actions = Named<StackPanel>(window, "BarIdentityActions");
+        var song = text.Width;
+        var ratings = actions.Bounds.Width;
+        Assert.Equal(PlayerBarFit.Full, window.BarFit);
+
+        actions.Classes.Add("speech");
+        Settle(window);
+        Assert.True(text.Width >= song + ratings - 1, $"{song} and {ratings} of buttons became {text.Width}");
+        var grid = Named<Grid>(window, "PlayerBarGrid");
+        var end = text.TranslatePoint(new Avalonia.Point(text.Width, 0), grid)!.Value.X;
+        Assert.True(end < Named<Grid>(window, "SeekRow").TranslatePoint(default, grid)!.Value.X);
+
+        actions.Classes.Remove("speech");
+        Settle(window);
+        Assert.Equal(song, text.Width, 0.5);
+        window.Close();
+    });
+
+    [Fact]
     public void TheMinimum_IsTheCompactBar_AndHoldsOnlyWhileTheWindowIsThatWide() => Headless.Run(() =>
     {
         ShellResources.Ensure();

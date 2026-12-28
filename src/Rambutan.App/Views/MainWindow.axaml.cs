@@ -200,6 +200,9 @@ public partial class MainWindow : Window
             if (e.Property == BoundsProperty)
                 FitSeekArea();
         };
+        // Speech hides them, and a hidden part keeps its bounds.
+        BarIdentityActions.Classes.CollectionChanged += (_, _) =>
+            Avalonia.Threading.Dispatcher.UIThread.Post(FitSeekArea, Avalonia.Threading.DispatcherPriority.Loaded);
         // Speech has a chapters button once its chapters are known. The fit needs its
         // new size, which the next layout measures.
         ChaptersButton.PropertyChanged += (_, e) =>
@@ -268,6 +271,9 @@ public partial class MainWindow : Window
             artwork.Measure(Size.Infinity);
             BarIdentityActions.Measure(Size.Infinity);
         }
+        var isSpeech = BarIdentityActions.Classes.Contains("speech");
+        if (isSpeech && _fullActionsWidth == 0)
+            BarFullActions.Measure(Size.Infinity);
         if (BarFullActions.IsVisible)
             _fullActionsWidth = BarFullActions.DesiredSize.Width;
         if (BarMoreButton.IsVisible)
@@ -309,6 +315,9 @@ public partial class MainWindow : Window
         };
         if (Math.Abs(width - SeekArea.Width) > 0.5)
             SeekArea.Width = width;
+        // Speech has no rating buttons for the title to leave room for.
+        if (_barFit == PlayerBarFit.Full && isSpeech)
+            BarIdentityText.Width = Math.Max(PlayerBarLayout.MinTitleWidth, (barWidth - width - _timeLabelsWidth) / 2 - identityRest);
 
         var minWidth = Math.Ceiling(PlayerBarLayout.MinBarWidth(compactSide, _timeLabelsWidth) +
                                     PlayerBarGrid.Margin.Left + PlayerBarGrid.Margin.Right);

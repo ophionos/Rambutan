@@ -130,9 +130,8 @@ public sealed partial class PodcastShowPageViewModel : ViewModelBase, IShownPage
             var show = await _actions.Library.OpenAsync(FeedUrl, loading.Token);
             if (_loading != loading)
                 return;
-            _show = show;
-            IsLoading = false;
             Take(show);
+            IsLoading = false;
             OnPropertyChanged(nameof(IsLoaded));
             OnPropertyChanged(nameof(HasHomepage));
             OnPropertyChanged(nameof(ShowsNoEpisodes));
