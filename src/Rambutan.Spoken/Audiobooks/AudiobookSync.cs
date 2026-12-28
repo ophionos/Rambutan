@@ -246,6 +246,17 @@ public sealed class AudiobookSync : IAsyncDisposable
 
         try
         {
+            if (server.UnconfirmedSince(bookId) is { } from)
+            {
+                var there = await server.Client.PlaceAsync(bookId, _stop.Token).ConfigureAwait(false);
+                server.Started(bookId, from, isConfirmed: true);
+                if (there is not null && there.ChangedAt > from && listened < LongPause &&
+                    (there.Position - place.Position).Duration() >= SamePlace)
+                {
+                    await TakeAsync(there, place, closes).ConfigureAwait(false);
+                    return;
+                }
+            }
             var later = await server.Client.SendAsync(new PlaceReport(bookId, place, listened, isLive, closes), _stop.Token).ConfigureAwait(false);
             if (later is null)
                 _places.MarkSynced(id, place.ChangedAt);
@@ -272,6 +283,19 @@ public sealed class AudiobookSync : IAsyncDisposable
         _refused.Remove(id);
         if (_failing.Remove(server.Key))
             await WaitingAsync(server).ConfigureAwait(false);
+    }
+
+    /// <summary>The book started here from an old place, since the server's didn't come in
+    /// time: a moment of listening doesn't undo what was heard on another device.</summary>
+    private async Task TakeAsync(ServerPlace there, SpokenPlace here, bool closes)
+    {
+        bool isPlaying;
+        lock (_gate)
+            isPlaying = _playing == here.Id && !closes;
+        if (isPlaying && !there.IsFinished && _movedElsewhere is not null)
+            await _movedElsewhere(here.Id, there.Position).ConfigureAwait(false);
+        else
+            _places.Replace(here, there.ToPlace(here.Id));
     }
 
     /// <summary>On the worker.</summary>

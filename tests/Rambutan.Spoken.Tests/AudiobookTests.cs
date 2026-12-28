@@ -658,6 +658,58 @@ public sealed class AudiobookTests : IDisposable
         Assert.Equal((id, TimeSpan.FromSeconds(2000)), Assert.Single(app.Moved));
     }
 
+    [Theory]
+    [InlineData(15, false)]
+    [InlineData(15, true)]
+    [InlineData(90, false)]
+    public async Task A_place_that_came_too_late_isnt_undone_by_a_moment_of_listening(int seconds, bool isClosed)
+    {
+        var server = new FakeAudiobookshelf();
+        var app = With(server);
+        var id = (await app.LoadedAsync()).IdOf("b1");
+        app.Places.Report(id, TimeSpan.FromSeconds(100), null);
+        app.Clock.Advance(3600);
+        server.SetProgress("b1", 2000, app.Clock.GetUtcNow());
+        app.Clock.Advance(60);
+
+        var answer = server.Http.Answer;
+        server.Http.Answer = a => a.Path.Contains("me/progress") ? FakeHandler.Status(HttpStatusCode.ServiceUnavailable) : answer(a);
+        await app.Source.ResolveAsync(id, false, default);
+        Assert.Equal(100, app.Places.Find(id)!.Position.TotalSeconds);
+
+        app.Sync.OnTrack(id);
+        app.Sync.OnPlaying(true);
+        if (seconds > 15)
+            await app.ListenAsync(id, 100, seconds - 15);
+        server.Http.Answer = answer;
+        if (isClosed)
+        {
+            await app.ListenAsync(id, 100, 10);
+            app.Sync.OnTrack(null);
+        }
+        else
+        {
+            await app.ListenAsync(id, 100 + seconds - 15, 15);
+        }
+        await app.Settled();
+
+        if (seconds > 60)
+        {
+            Assert.Empty(app.Moved); // Heard for long enough: the later place wins, as ever.
+            Assert.False(app.Places.Find(id)!.NeedsSync);
+        }
+        else if (isClosed)
+        {
+            Assert.Equal(2000, app.Places.Find(id)!.Position.TotalSeconds);
+        }
+        else
+        {
+            Assert.Equal((id, TimeSpan.FromSeconds(2000)), Assert.Single(app.Moved));
+        }
+        if (seconds <= 60)
+            Assert.Equal(2000, server.Progress["b1"]["currentTime"]!.GetValue<double>());
+    }
+
     [Fact]
     public async Task The_last_place_waits_for_no_slow_server()
     {

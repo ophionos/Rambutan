@@ -30,10 +30,14 @@ public sealed class AudiobookSource(
                 throw new AudiobookException(AudiobookProblem.NotConnected);
             server = found;
 
+            var from = places.Find(id)?.ChangedAt;
             var place = server.PlaceAsync(bookId, ct);
             var opened = await server.Client.OpenAsync(bookId, fresh ? token : null, ct).ConfigureAwait(false);
             server.Remember(bookId, opened.Chapters, opened.Files);
-            await place.ConfigureAwait(false);
+            var isConfirmed = await place.ConfigureAwait(false);
+            // Mid-book the place kept here is what was just heard, and nothing to start from.
+            if (!fresh)
+                server.Started(bookId, from, isConfirmed);
             // The server's place without its time: good only where nothing else is known.
             if (opened.Place is { } start && start > TimeSpan.Zero && places.Find(id) is null)
                 places.Merge(new SpokenPlace(id, start, opened.Duration, false, DateTimeOffset.UnixEpoch));

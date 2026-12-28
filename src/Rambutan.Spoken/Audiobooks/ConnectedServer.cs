@@ -175,6 +175,24 @@ public sealed class ConnectedServer
         }
     }
 
+    /// <summary>Books that started without the server's place, by the time of the place
+    /// they started from.</summary>
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _unconfirmed = new();
+
+    /// <param name="from">When the place it started from was made; null without one.</param>
+    /// <param name="isConfirmed">Whether the server said where it has the book.</param>
+    internal void Started(string bookId, DateTimeOffset? from, bool isConfirmed)
+    {
+        if (isConfirmed)
+            _unconfirmed.TryRemove(bookId, out _);
+        else
+            _unconfirmed[bookId] = from ?? DateTimeOffset.MinValue;
+    }
+
+    /// <summary>Null when the book started with the server's place known.</summary>
+    internal DateTimeOffset? UnconfirmedSince(string bookId) =>
+        _unconfirmed.TryGetValue(bookId, out var from) ? from : null;
+
     internal static readonly TimeSpan PlaceLimit = TimeSpan.FromSeconds(3);
 
     internal void Remember(string bookId, IReadOnlyList<Chapter> chapters, IReadOnlyList<BookFile> files) =>

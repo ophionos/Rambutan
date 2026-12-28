@@ -372,7 +372,9 @@ file sink), never to files directly.
   list is kept in `audiobooks/<server key>.json` (versioned, derived data).
   `AudiobookSync` sends the place every 15 s, on a pause and at the end, with the
   time really listened; what couldn't be sent goes later, unless the server's
-  place is the newer one.
+  place is the newer one. A book that started before the server's place came
+  asks for it again before its first report, and under a minute of listening
+  gives way to it.
 - Sleep timer: `Core/Playback/SleepTimer`, for music and speech: a time (the
   sound fades out over 8 s), or the end of the track or chapter. It isn't kept
   between runs.

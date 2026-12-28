@@ -92,6 +92,20 @@ public sealed class SpokenPlaces : IDisposable
         Changed?.Invoke(fromServer.Id);
     }
 
+    /// <summary>Takes a server's place over <paramref name="here"/>, though that one is the
+    /// later, unless it moved since.</summary>
+    public void Replace(SpokenPlace here, SpokenPlace fromServer)
+    {
+        lock (_gate)
+        {
+            if (_places.GetValueOrDefault(here.Id)?.ChangedAt != here.ChangedAt)
+                return;
+            _places[here.Id] = fromServer with { SyncedAt = fromServer.ChangedAt, Duration = fromServer.Duration ?? here.Duration };
+            ScheduleSave();
+        }
+        Changed?.Invoke(here.Id);
+    }
+
     /// <summary>Its server has the place as it was at <paramref name="changedAt"/>; a
     /// move since then still waits.</summary>
     public void MarkSynced(string id, DateTimeOffset changedAt)
