@@ -1,0 +1,8 @@
+2026-12-28 04:50:17.270Z [i18n] Language: en (asked for system, OS en-US)
+2026-12-28 04:50:17.273Z [profiles] Opened profile default in process 4856.
+2026-12-28 04:50:18.004Z [demo] browse → home
+2026-12-28 04:50:18.004Z [demo] account/account_menu → account
+2026-12-28 04:50:18.311Z [session] check: valid
+2026-12-28 04:50:18.314Z [demo] RotateCookies → session
+2026-12-28 04:50:18.314Z [session] rotate: nothing changed
+2026-12-28 04:50:18.368Z [demo] browse → home-more
