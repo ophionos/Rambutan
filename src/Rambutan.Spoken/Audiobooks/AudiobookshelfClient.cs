@@ -17,6 +17,8 @@ internal sealed class AudiobookshelfClient(ServerSession session, string deviceI
     private const int PageSize = 200;
 
     /// <summary>The session the server opened for the book that plays. Its places go there.</summary>
+    private static readonly TimeSpan SessionPlaceAge = TimeSpan.FromSeconds(30);
+
     private volatile OpenSession? _open;
 
     private sealed record OpenSession(string Id, string BookId);
@@ -113,7 +115,22 @@ internal sealed class AudiobookshelfClient(ServerSession session, string deviceI
 
     public async Task<ServerPlace?> SendAsync(PlaceReport report, CancellationToken ct)
     {
-        if (_open is { } open && open.BookId == report.BookId)
+        var isOpen = _open is { } o && o.BookId == report.BookId;
+        // The server takes what a session says as heard now, over a later place too. So a
+        // place from a while ago, as after a long pause, goes with its own time.
+        if (!report.IsLive || clock.GetUtcNow() - report.Place.ChangedAt > SessionPlaceAge)
+        {
+            var later = report.Place.NeedsSync || report.Listened > TimeSpan.Zero
+                ? await SendLateAsync(report, ct).ConfigureAwait(false)
+                : null;
+            if (isOpen && report.Closes)
+            {
+                await session.SendAsync(HttpMethod.Post, $"api/session/{_open!.Id}/close", ct: ct).ConfigureAwait(false);
+                _open = null;
+            }
+            return later;
+        }
+        if (_open is { } open && isOpen)
         {
             var body = new JsonObject
             {

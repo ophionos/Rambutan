@@ -190,8 +190,12 @@ internal sealed class FakeAudiobookshelf
             var parts = path.Split('/');
             if (parts[2] != Session)
                 return FakeHandler.Status(HttpStatusCode.NotFound);
-            Listened += asked.Body!["timeListened"]!.GetValue<double>();
-            SetProgress("b1", asked.Body["currentTime"]!.GetValue<double>(), Clock.GetUtcNow());
+            // A session can close without a place.
+            if (asked.Body is { } body)
+            {
+                Listened += body["timeListened"]!.GetValue<double>();
+                SetProgress("b1", body["currentTime"]!.GetValue<double>(), Clock.GetUtcNow());
+            }
             if (parts[3] == "close")
                 Session = null;
             return FakeHandler.Status(HttpStatusCode.OK, "OK");

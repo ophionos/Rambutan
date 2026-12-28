@@ -374,7 +374,8 @@ file sink), never to files directly.
   time really listened; what couldn't be sent goes later, unless the server's
   place is the newer one. A book that started before the server's place came
   asks for it again before its first report, and under a minute of listening
-  gives way to it.
+  gives way to it. Audiobookshelf dates what an open session says as now, so only
+  a place made now goes through one; an older one goes with its own time.
 - Sleep timer: `Core/Playback/SleepTimer`, for music and speech: a time (the
   sound fades out over 8 s), or the end of the track or chapter. It isn't kept
   between runs.
@@ -810,6 +811,9 @@ no test finish for 5 minutes writes a dump and a log naming the running tests,
 which CI uploads when the step fails (add the same options locally to catch a
 hang). The HangDump package (`tests/Directory.Build.props`) keeps the version
 of the Microsoft.Testing.Platform that xunit.v3 brings.
+`LiveAudiobookServerTests` runs the audiobook clients against a real test server
+(its summary names the variables) and skips without one, as on CI; run it on both
+kinds after a change to a client or the sync.
 InnerTube fixtures are real recorded responses under `tests/Rambutan.InnerTube.Tests/Fixtures`
 (`*.synthetic.json` are hand-authored where the surface needs auth; replace them with recorded, scrubbed captures when possible). Scrub
 personal data before committing any fixture.
