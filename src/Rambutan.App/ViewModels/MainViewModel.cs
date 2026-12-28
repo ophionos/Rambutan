@@ -44,10 +44,14 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Sidecar preparation failed. Browsing is unaffected; only playback
     /// waits on the sidecars, so the strip carries a Retry.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    [NotifyPropertyChangedFor(nameof(HasStatus), nameof(SidecarFailure))]
     private bool _sidecarsFailed;
 
     [ObservableProperty] private string _sidecarError = "";
+
+    /// <summary>What can't play: everything, or, with ffmpeg there and yt-dlp not, only
+    /// what is streamed from YouTube Music.</summary>
+    public string SidecarFailure => Strings.Get(_bootstrapper is { IsAudioReady: true } ? "sidecar.streamsFailed" : "sidecar.failed");
 
     /// <summary>The track that lost the network mid-play and waits for it
     /// (<see cref="PlaybackCoordinator.TrackWaitingForNetwork"/>). The wait can last
@@ -333,6 +337,7 @@ public partial class MainViewModel : ViewModelBase
                 Dispatcher.UIThread.Post(() => ReadingFiles = opener.Reading);
         Strings.WhenChanged(this, static vm =>
         {
+            vm.OnPropertyChanged(nameof(SidecarFailure));
             vm.OnPropertyChanged(nameof(NetworkWaitText));
             vm.OnPropertyChanged(nameof(ReadingFilesText));
             vm.OnPropertyChanged(nameof(MiniPlayerTip));

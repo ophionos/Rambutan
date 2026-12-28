@@ -674,7 +674,7 @@
                     IsVisible="{Binding SidecarsFailed}">
           <!-- Tip on the TextBlock, not the panel: a Panel with no Background
                doesn't hit-test, so a tip there would never appear. -->
-          <TextBlock Text="{l:T sidecar.failed}" FontSize="{StaticResource Token.Font.Caption}"
+          <TextBlock Text="{Binding SidecarFailure}" FontSize="{StaticResource Token.Font.Caption}"
                      Foreground="{StaticResource Token.Brush.Error}" VerticalAlignment="Center"
                      ToolTip.Tip="{Binding SidecarError}" />
           <Button Content="{l:T common.retry}" FontSize="{StaticResource Token.Font.Caption}" Padding="12,2" MinHeight="0"

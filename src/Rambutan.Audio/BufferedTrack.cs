@@ -198,7 +198,8 @@ public sealed class BufferedTrack : IDisposable
     {
         const int perSecond = FfmpegDecoder.SampleRate * FfmpegDecoder.Channels;
         var missing = (long)(boundary.TotalSeconds * FfmpegDecoder.SampleRate) * FfmpegDecoder.Channels - written;
-        if (missing <= 0)
+        // A seek or another track closes the ring mid-file; that file didn't end early.
+        if (missing <= 0 || _ring.IsClosed)
             return 0;
         if (missing > 2 * perSecond)
             AppLog.Write("audio", $"a file of '{DisplayName}' ended {missing / perSecond} s before its listed {segment.Duration}");

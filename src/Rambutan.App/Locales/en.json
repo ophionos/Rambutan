@@ -1250,6 +1250,7 @@
     "sidecar.preparingAudio": "Preparing audio libraries…",
     "sidecar.preparingYtDlp": "Preparing yt-dlp…",
     "sidecar.ready": "Ready",
+    "sidecar.streamsFailed": "Setting up yt-dlp failed, so songs from YouTube Music can't be streamed.",
     "signIn.storage.encrypted": "Cookies are stored encrypted on this device (Windows data protection) and only sent to YouTube and Google.",
     "signIn.storage.keyring": "Cookies are stored in your system keyring and only sent to YouTube and Google.",
     "signIn.storage.looking": "Checking whether a system keyring is running, to know where to keep your cookies…",
