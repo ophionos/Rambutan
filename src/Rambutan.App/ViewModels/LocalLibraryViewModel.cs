@@ -317,7 +317,7 @@ public partial class LocalLibraryViewModel : ViewModelBase
             : 0;
         Problems = string.Join(" ", new[]
         {
-            unreadable > 0 ? Strings.Format("settings.local.statusUnreadable", ("count", unreadable)) : "",
+            LocalFilesSettingsViewModel.Unreadable(_scans.Index, unreadable),
             missing > 0 ? Strings.Format("settings.local.statusMissing", ("count", missing)) : "",
             missingDownloads > 0 ? Strings.Format("library.local.statusMissingDownloads", ("count", missingDownloads)) : "",
             _scans.LastError is { } reason ? Strings.Format("settings.local.scanFailed", ("reason", reason)) : "",

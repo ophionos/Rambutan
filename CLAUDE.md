@@ -376,6 +376,14 @@ file sink), never to files directly.
   asks for it again before its first report, and under a minute of listening
   gives way to it. Audiobookshelf dates what an open session says as now, so only
   a place made now goes through one; an older one goes with its own time.
+- Clearing the queue: Clear in the queue's header removes what is up next and
+  keeps the playing track and those played. Autoplay, when it is on, fills the
+  queue again only once that track ends or is skipped
+  (`PlaybackCoordinator.ClearUpcoming`), never ahead of time as it otherwise
+  does. Clear and removing one track offer Undo, which puts the tracks back in
+  their place, shuffle's original order included (`QueueModel.PutBack`), and
+  says so when another queue has taken that one's place. A change that makes
+  another track next also drops the one already prepared to follow.
 - Sleep timer: `Core/Playback/SleepTimer`, for music and speech: a time (the
   sound fades out over 8 s), or the end of the track or chapter. It isn't kept
   between runs.
@@ -480,8 +488,11 @@ file sink), never to files directly.
   that never collapses, so it can't flip back and forth. A state shown only
   in the hero (a failed page's Try again) holds it up (`HoldExpanded`).
 - Small windows: the queue pane closes when the page beside it would be under
-  `Core/Layout/QueuePaneFit.MinPage`, and comes back with the room; it still opens
-  when asked for, and neither changes the saved choice (`MainViewModel.FitQueue`).
+  `Core/Layout/QueuePaneFit.MinPage`, and comes back with the room. Asked for
+  there, it lies over the page, which keeps its width (`MainWindow.FitQueue`,
+  `MainViewModel.IsQueueOver`): it takes the focus, and Esc, a press on the page
+  or going to another page closes it; the player bar stays usable, and toasts
+  show in the pane. Neither changes the saved choice (`MainViewModel.FitQueue`).
   A hero in a narrow pane gets a small cover and title (`CollapsingHero`'s
   `narrow` class, `Browse.axaml`), so a cover's size stays in the style.
 - Finding in a list: the playlist, local playlist and Library lists (On this
@@ -875,6 +886,7 @@ When two of these conflict, the one higher in the list wins.
   GitHub issue. The file is `crash.json` in the profile's folder
   (`App/Services/CrashFile`, scrubbed by `Core/Diagnostics/CrashReport`); the
   status strip offers it on the next start.
-- **Accessibility:** everything must be keyboard-navigable, every control must
+- **Accessibility:** Enter confirms a dialog, one that can't be undone included,
+  and Esc cancels it. Everything must be keyboard-navigable, every control must
   have a screen-reader name, and reduced motion is honoured (no karaoke sweep,
   visualizer or decorative animation; line sync stays).

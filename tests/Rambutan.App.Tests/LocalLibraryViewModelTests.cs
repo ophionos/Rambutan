@@ -72,7 +72,7 @@ public sealed class LocalLibraryViewModelTests : IDisposable
         Assert.False(_vm.IsEmpty);
         Assert.False(_vm.IsScanning);
         Assert.Equal("3 songs", _vm.Status);
-        Assert.Equal("1 file couldn't be read as music.", _vm.Problems);
+        Assert.Equal("1 file couldn't be read as music: 4.mp3.", _vm.Problems);
     }
 
     [Fact]

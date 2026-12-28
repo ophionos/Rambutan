@@ -28,6 +28,10 @@ public partial class FindBar : UserControl
     private const double FieldWidth = 260;
     private const double FieldMinWidth = 140;
 
+    /// <summary>Held for the "12 of 140 shown" even while it is empty, or the field
+    /// would shrink under what is typed.</summary>
+    private const double StatusWidth = 124;
+
     private readonly MenuFlyout _sorts = new() { Placement = PlacementMode.BottomEdgeAlignedLeft };
     private ListFinder? _finder;
 
@@ -97,14 +101,20 @@ public partial class FindBar : UserControl
             ? null
             : Strings.Format("find.sort.name", ("order", _finder.SortName)));
 
-    /// <summary>The field gives way on a narrow pane; the sort button keeps its size.</summary>
+    /// <summary>The field gives way on a narrow pane, then the count goes under it; the sort
+    /// button keeps its size.</summary>
     protected override Size MeasureOverride(Size availableSize)
     {
         if (!double.IsInfinity(availableSize.Width))
         {
             SortButton.Measure(availableSize);
             var room = availableSize.Width - (SortButton.IsVisible ? SortButton.DesiredSize.Width : 0);
-            Field.Width = Math.Clamp(room, FieldMinWidth, FieldWidth);
+            var below = room < FieldMinWidth + StatusWidth;
+            Field.Width = Math.Clamp(below ? room : room - StatusWidth, FieldMinWidth, FieldWidth);
+            Grid.SetRow(StatusLine, below ? 1 : 0);
+            Grid.SetColumn(StatusLine, below ? 0 : 2);
+            Grid.SetColumnSpan(StatusLine, below ? 3 : 1);
+            StatusLine.Margin = below ? new Thickness(12, 6, 0, 0) : new Thickness(12, 0, 0, 0);
         }
         return base.MeasureOverride(availableSize);
     }

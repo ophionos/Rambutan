@@ -265,6 +265,7 @@ public partial class MainViewModel : ViewModelBase
                 return;
             SidebarPins?.SetCurrent(Navigation.Current);
             NowPlaying.IsOpen = false;
+            CloseQueueOver();
             if (hadPage)
                 IsMiniPlayer = false;
         };
@@ -414,10 +415,22 @@ public partial class MainViewModel : ViewModelBase
     }
 
     private bool _queueHasRoom = true;
+
+    /// <summary>The queue lies over the page: it is open in a window without room for
+    /// both. There it closes as a menu does.</summary>
+    public bool IsQueueOver => IsQueueOpen && !_queueHasRoom;
+
+    public void CloseQueueOver()
+    {
+        if (IsQueueOver)
+            IsQueueOpen = false;
+    }
+
     private bool _wantsQueue;
 
     partial void OnIsQueueOpenChanged(bool value)
     {
+        OnPropertyChanged(nameof(IsQueueOver));
         // Closed for lack of room, or opened in spite of it, isn't the user's choice
         // for every window.
         if (!_queueHasRoom)
@@ -428,13 +441,15 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>Closes the queue when the window has no more room for it beside the page,
-    /// and brings it back when it does. Asked for in a small window, it still opens.</summary>
+    /// and brings it back when it does. Asked for in a small window, it opens over the
+    /// page.</summary>
     public void FitQueue(bool hasRoom)
     {
         if (hasRoom == _queueHasRoom)
             return;
         _queueHasRoom = hasRoom;
         IsQueueOpen = hasRoom && (IsQueueOpen || _wantsQueue);
+        OnPropertyChanged(nameof(IsQueueOver));
     }
 
     partial void OnIsMiniPlayerChanged(bool value)

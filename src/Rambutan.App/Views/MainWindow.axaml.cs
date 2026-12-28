@@ -48,6 +48,7 @@ public partial class MainWindow : Window
                 vm.OpenFilesRequested += () => _ = PickFilesToOpenAsync(vm);
 
                 QueueFollow.Attach(QueueList, QueuePane, vm.QueuePanel);
+                FollowQueueOver(vm);
                 HistoryButtons.Attach(this, vm.Navigation);
                 // The Search page has its own field: the title bar's hides there.
                 vm.Navigation.PropertyChanged += (_, e) =>
@@ -367,8 +368,71 @@ public partial class MainWindow : Window
     {
         if (_isMini || _isStageFullscreen || Sidebar.Bounds.Width <= 0 || DataContext is not MainViewModel vm)
             return;
-        QueuePane.Width = QueuePaneFit.Width(ClientSize.Width);
-        vm.FitQueue(QueuePaneFit.HasRoom(ClientSize.Width, Sidebar.Bounds.Width));
+        var hasRoom = QueuePaneFit.HasRoom(ClientSize.Width, Sidebar.Bounds.Width);
+        vm.FitQueue(hasRoom);
+        QueuePane.Width = QueuePaneFit.Width(ClientSize.Width, over: !hasRoom);
+        // Over the page: the margin takes back all the width the pane asks of the
+        // dock, so the page keeps its own.
+        QueuePane.Margin = new Thickness(hasRoom ? 0 : -(QueuePane.Width + 8), 0, 8, 0);
+        QueuePane.Background = (IBrush?)this.FindResource(hasRoom ? "Token.Brush.Surface.Panel" : "Token.Brush.Surface.Popup");
+    }
+
+    private InputElement? _focusBeforeQueue;
+
+    /// <summary>The queue over the page is used like a menu: it takes the focus when it
+    /// opens, and closes on Esc, on a press beside it and when the focus moves on to
+    /// the page. The player bar stays usable beside it.</summary>
+    private void FollowQueueOver(MainViewModel vm)
+    {
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(MainViewModel.IsQueueOver))
+                return;
+            if (vm.IsQueueOver)
+            {
+                _focusBeforeQueue = FocusManager?.GetFocusedElement() as InputElement;
+                var how = HowFocused(_focusBeforeQueue);
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    if (vm.IsQueueOver)
+                        FocusQueue(how);
+                }, Avalonia.Threading.DispatcherPriority.Loaded);
+            }
+            else
+            {
+                _focusBeforeQueue = null;
+            }
+        };
+        QueueScrim.PointerPressed += (_, e) =>
+        {
+            e.Handled = true;
+            CloseQueueOver(vm, NavigationMethod.Unspecified);
+        };
+        ContentPanel.GotFocus += (_, _) => vm.CloseQueueOver();
+        // The button goes with the last track up next, and the focus with it.
+        QueueClear.Click += (_, _) => FocusQueue(HowFocused(QueueClear));
+
+        // The ring shows for someone on the keyboard only.
+        static NavigationMethod HowFocused(InputElement? control) =>
+            control?.Classes.Contains(":focus-visible") == true ? NavigationMethod.Tab : NavigationMethod.Unspecified;
+    }
+
+    private void CloseQueueOver(MainViewModel vm, NavigationMethod how)
+    {
+        var back = _focusBeforeQueue;
+        vm.CloseQueueOver();
+        if (back is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true })
+            back.Focus(how);
+        else
+            FocusPage();
+    }
+
+    private void FocusQueue(NavigationMethod how)
+    {
+        var index = (DataContext as MainViewModel)?.QueuePanel.Items.FirstOrDefault(i => i.IsCurrent)?.Index ?? -1;
+        QueueList.SelectedIndex = index;
+        if (index < 0 || QueueList.ContainerFromIndex(index)?.Focus(how) != true)
+            QueueList.Focus(how);
     }
 
     private void FitSidebar()
@@ -892,6 +956,9 @@ public partial class MainWindow : Window
             case (Key.F11, KeyModifiers.None):
                 if (!LeaveFullScreen(vm) && !vm.IsMiniPlayer)
                     WindowState = WindowState.FullScreen;
+                break;
+            case (Key.Escape, KeyModifiers.None) when vm.IsQueueOver && !vm.IsMiniPlayer:
+                CloseQueueOver(vm, NavigationMethod.Tab);
                 break;
             case (Key.Escape, KeyModifiers.None) when vm.NowPlaying.IsOpen && !vm.IsMiniPlayer:
                 vm.NowPlaying.CloseCommand.Execute(null);

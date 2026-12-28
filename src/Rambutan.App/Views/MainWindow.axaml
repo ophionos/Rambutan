@@ -483,7 +483,7 @@
                     ToolTip.Tip="{Binding Player.Listening.SleepTip}">
               <PathIcon Data="{StaticResource Icon.SleepTimer}" Width="18" Height="18" />
             </Button>
-            <Button Classes="icon subtle fullOnly" Classes.active="{Binding IsQueueOpen}"
+            <Button x:Name="QueueButton" Classes="icon subtle fullOnly" Classes.active="{Binding IsQueueOpen}"
                     Command="{Binding ToggleQueueCommand}"
                     ToolTip.Tip="{Binding IsQueueOpen, Converter={x:Static vm:Converters.QueuePillTip}}">
               <PathIcon Data="{StaticResource Icon.Queue}" Width="20" Height="20" />
@@ -903,11 +903,19 @@
     </Border>
 
     <!-- Queue panel (collapsible from its own close button or the player bar).
+         In a window without room for it beside the page it lies over the page
+         (MainWindow.FitQueue): it takes no width then, and hides the page behind it.
          Files dropped on it go to the end of the queue. -->
     <Border x:Name="QueuePane" DockPanel.Dock="Right" Width="300" Margin="0,0,8,0"
             Background="{StaticResource Token.Brush.Surface.Panel}"
             CornerRadius="{StaticResource Token.Radius.Panel}" Padding="12,12,12,4"
+            Classes.over="{Binding IsQueueOver}"
             KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2">
+      <Border.Styles>
+        <Style Selector="Border.over#QueuePane">
+          <Setter Property="ZIndex" Value="1" />
+        </Style>
+      </Border.Styles>
       <Border.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
           <Binding Path="IsQueueOpen" />
@@ -916,9 +924,12 @@
         </MultiBinding>
       </Border.IsVisible>
       <DockPanel>
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="8,0,0,4">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="8,0,0,4">
           <TextBlock Text="{l:T queue.title}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
-          <Button Grid.Column="1" Classes="icon subtle small" Command="{Binding ToggleQueueCommand}"
+          <Button x:Name="QueueClear" Grid.Column="1" Classes="textlink" Margin="0,0,8,0" VerticalAlignment="Center"
+                  Command="{Binding QueuePanel.ClearCommand}" IsVisible="{Binding QueuePanel.HasUpcoming}"
+                  Content="{l:T queue.clear}" ToolTip.Tip="{l:T queue.clearTip}" />
+          <Button Grid.Column="2" Classes="icon subtle small" Command="{Binding ToggleQueueCommand}"
                   ToolTip.Tip="{Binding IsQueueOpen, Converter={x:Static vm:Converters.QueuePillTip}}">
             <PathIcon Data="{StaticResource Icon.Close}" Width="16" Height="16" />
           </Button>
@@ -1035,6 +1046,10 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+        <!-- Over the page, the pane would hide part of the page's own toasts. -->
+        <views:ToastHost DataContext="{Binding Toasts}" Margin="0,0,0,12"
+                         IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsQueueOver}"
+                         ReduceMotion="{Binding $parent[Window].((vm:MainViewModel)DataContext).Appearance.ReduceMotion}" />
         </Panel>
       </DockPanel>
     </Border>
@@ -1054,8 +1069,14 @@
       <views:NowPlayingView DataContext="{Binding NowPlaying}"
                             IsVisible="{Binding IsOpen}" />
 
+      <!-- A press beside the queue that lies over the page closes it, and does
+           nothing else. -->
+      <Border x:Name="QueueScrim" Background="#66000000" IsVisible="{Binding IsQueueOver}"
+              AutomationProperties.AccessibilityView="Raw" />
+
       <!-- Last of all: outcomes show over pages and the Now Playing overlay alike. -->
       <views:ToastHost DataContext="{Binding Toasts}"
+                       IsVisible="{Binding !$parent[Window].((vm:MainViewModel)DataContext).IsQueueOver}"
                        ReduceMotion="{Binding $parent[Window].((vm:MainViewModel)DataContext).Appearance.ReduceMotion}" />
     </Panel>
     </Border>

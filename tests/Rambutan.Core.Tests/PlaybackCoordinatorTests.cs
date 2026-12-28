@@ -170,6 +170,63 @@ public class PlaybackCoordinatorTests
         Assert.Equal(1, _queue.CurrentIndex);
     }
 
+    [Theory]
+    [InlineData("remove", "t3")]
+    [InlineData("move", "t3")]
+    [InlineData("next", "x")]
+    [InlineData("clear", null)]
+    [InlineData("repeat", "t1")]
+    public async Task ATrackThatIsNoLongerNext_IsNoLongerReady(string change, string? next)
+    {
+        using var coordinator = CreateCoordinator();
+        await coordinator.PlayQueueAsync(Tracks("t1", "t2", "t3"));
+        await WaitForPreloadAsync();
+
+        switch (change)
+        {
+            case "remove": _queue.Remove(1); break;
+            case "move": _queue.Move(2, 1); break;
+            case "next": _queue.EnqueueNext(TestTracks.Track("x")); break;
+            case "clear": coordinator.ClearUpcoming(); break;
+            case "repeat": _queue.Repeat = RepeatMode.One; break;
+        }
+
+        if (next is null)
+            Assert.Null(_player.Next);
+        else
+            await TestTracks.WaitUntilAsync(() => _player.Next?.Key.StartsWith(next + "#") == true);
+    }
+
+    [Fact]
+    public async Task ATrackRemovedAsItBegins_ShowsInTheQueue_AndNothingIsPassedOver()
+    {
+        using var coordinator = CreateCoordinator();
+        await coordinator.PlayQueueAsync(Tracks("t1", "t2", "t3"));
+        await WaitForPreloadAsync();
+
+        var promotedKey = _player.Next!.Key;
+        _player.Current = _player.Next; // the engine moved on; its event is on the way
+        _queue.Remove(1);
+        _player.Raise(new TrackPromotedEvent(promotedKey));
+
+        Assert.Equal("t2", coordinator.NowPlaying!.VideoId);
+        Assert.Equal(["t1", "t2", "t3"], _queue.Items.Select(t => t.VideoId));
+        Assert.Equal(1, _queue.CurrentIndex);
+    }
+
+    [Fact]
+    public async Task ClearedTracksPutBack_AreReadyAgain()
+    {
+        using var coordinator = CreateCoordinator();
+        await coordinator.PlayQueueAsync(Tracks("t1", "t2"));
+        await WaitForPreloadAsync();
+
+        var cleared = coordinator.ClearUpcoming()!;
+        Assert.True(coordinator.PutBack(cleared));
+
+        await TestTracks.WaitUntilAsync(() => _player.Next?.Key.StartsWith("t2#") == true);
+    }
+
     [Fact]
     public async Task Ended_WithoutPreload_PlaysNextFromScratch()
     {

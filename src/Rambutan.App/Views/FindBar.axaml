@@ -7,7 +7,7 @@
              x:DataType="vm:ListFinder">
 
   <!-- Shows once the list has rows; a list the filter empties keeps it. -->
-  <Grid x:Name="Row" ColumnDefinitions="Auto,Auto,*" IsVisible="{Binding HasRows}">
+  <Grid x:Name="Row" ColumnDefinitions="Auto,Auto,*" RowDefinitions="Auto,Auto" IsVisible="{Binding HasRows}">
       <TextBox x:Name="Field" Classes="searchfield compact" Width="260"
                VerticalAlignment="Center"
                controls:PageFilter.IsField="True"
@@ -37,7 +37,7 @@
           <PathIcon Data="{StaticResource Icon.ChevronDown}" Width="14" Height="14" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
-      <TextBlock Grid.Column="2" Classes="headermeta" Text="{Binding Status}" Margin="12,0,0,0"
+      <TextBlock x:Name="StatusLine" Grid.Column="2" Classes="headermeta" Text="{Binding Status}" Margin="12,0,0,0"
                  VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxLines="1"
                  AutomationProperties.LiveSetting="Polite" />
   </Grid>

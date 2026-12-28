@@ -153,6 +153,16 @@ public sealed class LocalFileIndex : IDisposable
         return (readable, unreadable, missing);
     }
 
+    /// <summary>The names, without their folders, of the first <paramref name="most"/>
+    /// files <see cref="Counts"/> says are unreadable.</summary>
+    public IReadOnlyList<string> UnreadableNames(int most)
+    {
+        var roots = Roots(_folders());
+        lock (_lock)
+            return _files.Values.Where(f => f is { IsUnreadable: true, IsMissing: false } && IsListed(f, roots))
+                .Select(f => Path.GetFileName(f.Path)).Order(StringComparer.OrdinalIgnoreCase).Take(most).ToList();
+    }
+
     private bool IsListed(LocalFile file, IReadOnlyList<string> roots) =>
         file.Download is null && !file.IsNeverSeen && roots.Any(r => _paths.IsUnder(file.Path, r));
 

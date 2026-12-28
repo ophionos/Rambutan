@@ -286,7 +286,8 @@ public partial class PlayerBarViewModel : ViewModelBase
             : 0;
 
         ElapsedDisplay = FormatTime(progress.Position);
-        DurationDisplay = FormatTime(duration);
+        // A length nobody gave is left out, as in the track lists; 0:00 would be wrong.
+        DurationDisplay = duration > TimeSpan.Zero ? FormatTime(duration) : "";
     }
 
     /// <summary>
@@ -305,7 +306,7 @@ public partial class PlayerBarViewModel : ViewModelBase
             PositionSeconds = start.TotalSeconds;
         BufferedFraction = 0;
         ElapsedDisplay = FormatTime(start);
-        DurationDisplay = FormatTime(duration);
+        DurationDisplay = track is null || duration > TimeSpan.Zero ? FormatTime(duration) : "";
     }
 
     private TimeSpan StartOf(Rambutan.Core.Models.TrackInfo? track) =>

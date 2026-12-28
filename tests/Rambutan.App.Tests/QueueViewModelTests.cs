@@ -34,6 +34,33 @@ public class QueueViewModelTests
     }
 
     [Fact]
+    public void ClearAndRemove_OfferUndo() => Headless.Run(() =>
+    {
+        var queue = new QueueModel();
+        queue.SetQueue(new[] { "a", "b", "c" }.Select(Track));
+        var toasts = new ToastHostViewModel(new ManualClock().Schedule);
+        var vm = new QueueViewModel(queue, null, toasts: toasts);
+
+        vm.RemoveCommand.Execute(vm.Items[1]);
+        Assert.Equal("Removed “B” from the queue", toasts.Toasts[^1].Message);
+        toasts.Toasts[^1].ActCommand.Execute(null);
+        vm.Refresh();
+        Assert.Equal(["a", "b", "c"], Ids(vm));
+
+        vm.ClearCommand.Execute(null);
+        vm.Refresh();
+        Assert.Equal(["a"], Ids(vm));
+        Assert.False(vm.ClearCommand.CanExecute(null));
+        Assert.Equal("Removed 2 tracks from the queue", toasts.Toasts[^1].Message);
+        var undo = toasts.Toasts[^1];
+        queue.SetQueue([Track("z")]);
+        undo.ActCommand.Execute(null);
+        vm.Refresh();
+        Assert.Equal(["z"], Ids(vm));
+        Assert.StartsWith("That queue has been replaced", toasts.Toasts[^1].Message);
+    });
+
+    [Fact]
     public void AdvancingTheSong_KeepsEveryRowInstance() => Headless.Run(() =>
     {
         var (queue, vm) = Create("a", "b", "c");

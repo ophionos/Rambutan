@@ -128,6 +128,7 @@ public partial class QueueViewModel : ViewModelBase, ITrackMenuHost
     private readonly PlaybackCoordinator? _coordinator;
     private readonly NetworkStatus? _network;
     private readonly IOfflineAvailability? _playsOffline;
+    private readonly ToastHostViewModel? _toasts;
     private QueueItemViewModel? _lastCurrent;
     // Offline: the queued ids that won't play without the network. Worked out off
     // the UI thread, since the cache answers from the disk.
@@ -163,12 +164,13 @@ public partial class QueueViewModel : ViewModelBase, ITrackMenuHost
     public QueueViewModel(
         QueueModel queue, PlaybackCoordinator? coordinator,
         NetworkStatus? network = null, IOfflineAvailability? playsOffline = null,
-        Action<Action>? localFilesChanged = null)
+        Action<Action>? localFilesChanged = null, ToastHostViewModel? toasts = null)
     {
         _queue = queue;
         _coordinator = coordinator;
         _network = network;
         _playsOffline = playsOffline;
+        _toasts = toasts;
 
         queue.Changed += () => Dispatcher.UIThread.Post(() =>
         {
@@ -212,6 +214,7 @@ public partial class QueueViewModel : ViewModelBase, ITrackMenuHost
     public void Refresh()
     {
         var snapshot = _queue.Snapshot();
+        HasUpcoming = snapshot.CurrentIndex + 1 < snapshot.Tracks.Count;
         Sync(Items, snapshot.Tracks);
 
         var tracks = snapshot.Tracks;
@@ -366,7 +369,32 @@ public partial class QueueViewModel : ViewModelBase, ITrackMenuHost
         _coordinator?.JumpToAsync(item.Index) ?? Task.CompletedTask;
 
     [RelayCommand]
-    private void Remove(QueueItemViewModel item) => _queue.Remove(item.Index);
+    private void Remove(QueueItemViewModel item)
+    {
+        if (_queue.Take(item.Index) is { } removal)
+            OfferUndo(removal, Strings.Format("toast.queue.removed", ("title", item.Title)));
+    }
+
+    /// <summary>Something comes after the current track, so there is something to clear.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ClearCommand))]
+    private bool _hasUpcoming;
+
+    /// <summary>Empties what is up next; what plays and what played stay.</summary>
+    [RelayCommand(CanExecute = nameof(HasUpcoming))]
+    private void Clear()
+    {
+        if ((_coordinator is null ? _queue.ClearUpcoming() : _coordinator.ClearUpcoming()) is { } removal)
+            OfferUndo(removal, Strings.Format("toast.queue.cleared", ("count", removal.Count)));
+    }
+
+    private void OfferUndo(QueueRemoval removal, string message) =>
+        _toasts?.Offer(message, Strings.Get("common.undo"), () =>
+        {
+            if (!(_coordinator?.PutBack(removal) ?? _queue.PutBack(removal)))
+                _toasts.Show(Strings.Get("toast.queue.replaced"));
+            return Task.CompletedTask;
+        });
 
     // QueueModel.Move ignores out-of-range targets, so the edges need no guards.
     [RelayCommand]

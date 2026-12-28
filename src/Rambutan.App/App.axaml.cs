@@ -822,7 +822,7 @@ public partial class App : Application
         services.AddSingleton(sp => new QueueViewModel(
             sp.GetRequiredService<QueueModel>(), sp.GetRequiredService<PlaybackCoordinator>(),
             sp.GetRequiredService<NetworkStatus>(), sp.GetRequiredService<IStreamSource>() as IOfflineAvailability,
-            changed => LocalTracksChanged(sp, changed)));
+            changed => LocalTracksChanged(sp, changed), sp.GetRequiredService<ToastHostViewModel>()));
         services.AddSingleton(sp => new NowPlayingViewModel(
             sp.GetRequiredService<PlayerBarViewModel>(),
             sp.GetRequiredService<LyricsViewModel>(),

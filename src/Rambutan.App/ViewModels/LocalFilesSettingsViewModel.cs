@@ -1,3 +1,4 @@
+using Rambutan.LocalLibrary;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -145,8 +146,19 @@ public partial class LocalFilesSettingsViewModel : ViewModelBase
         };
         Problems = string.Join(" ", new List<string>
         {
-            unreadable > 0 ? Strings.Format("settings.local.statusUnreadable", ("count", unreadable)) : "",
+            LocalFilesSettingsViewModel.Unreadable(_scans.Index, unreadable),
             missing > 0 ? Strings.Format("settings.local.statusMissing", ("count", missing)) : "",
         }.Where(s => s.Length > 0));
+    }
+
+    /// <summary>The line that says how many files couldn't be read and names the first
+    /// few; empty for none.</summary>
+    internal static string Unreadable(LocalFileIndex index, int count)
+    {
+        const int named = 3;
+        if (count == 0)
+            return "";
+        var names = string.Join(", ", index.UnreadableNames(named));
+        return Strings.Format("settings.local.statusUnreadable", ("count", count), ("names", count > named ? names + ", …" : names));
     }
 }

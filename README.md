@@ -117,7 +117,8 @@ Stats page shows a sample play log.</sub>
 - Your YouTube Music history, under Library, grouped as YouTube Music groups
   it. You can remove a song from it.
 - Gapless playback, crossfade, volume normalization and a 10-band equalizer.
-- A queue you can reorder, restored when you start the app again.
+- A queue you can reorder and clear, with undo, restored when you start the app
+  again.
 - A choice of output device.
 - Pin albums and playlists to the sidebar.
 - **Podcasts**, if you turn them on: follow shows by search, feed address or an

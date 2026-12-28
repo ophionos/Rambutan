@@ -82,6 +82,24 @@ public class FindBarTests
     }
 
     [Fact]
+    public Task InANarrowWindow_TheCountHasRoom() => Headless.RunAsync(async () =>
+    {
+        var rig = await ShowAsync(140);
+        rig.Window.Width = 640;
+        Settle(rig.Window);
+        rig.Field.Focus();
+        var width = rig.Field.Bounds.Width;
+        await rig.TypeAsync("Song 1");
+
+        var status = rig.Bar.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("headermeta"));
+        Assert.Equal(width, rig.Field.Bounds.Width);
+        Assert.Equal("60 of 140 shown", status.Text);
+        Assert.True(status.Bounds.Width >= status.DesiredSize.Width - status.Margin.Left - 1);
+        Assert.False(status.TextLayout.TextLines[0].HasCollapsed);
+        rig.Window.Close();
+    });
+
+    [Fact]
     public Task CtrlF_FiltersThePage_AndTheKeysLeadToTheListAndBack() => Headless.RunAsync(async () =>
     {
         var rig = await ShowAsync();

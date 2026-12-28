@@ -150,6 +150,7 @@ public sealed class LocalFileIndexTests : IDisposable
         await library.ScanAsync();
 
         Assert.Equal((1, 1, 1), library.Counts());
+        Assert.Equal(["bad.mp3"], library.UnreadableNames(3));
     }
 
     [Fact]

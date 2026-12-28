@@ -38,6 +38,30 @@ public sealed record QueueSnapshot(
     }
 }
 
+/// <summary>Tracks taken out of the queue, with what <see cref="QueueModel.PutBack"/>
+/// needs to undo it.</summary>
+public sealed class QueueRemoval
+{
+    internal QueueRemoval(
+        IReadOnlyList<(TrackInfo Track, int Rank, bool IsAutoplay)> removed, TrackInfo? after, int index,
+        bool wasUpcoming, int generation)
+    {
+        Removed = removed;
+        After = after;
+        Index = index;
+        WasUpcoming = wasUpcoming;
+        Generation = generation;
+    }
+
+    internal IReadOnlyList<(TrackInfo Track, int Rank, bool IsAutoplay)> Removed { get; }
+    internal TrackInfo? After { get; }
+    internal int Index { get; }
+    internal bool WasUpcoming { get; }
+    internal int Generation { get; }
+
+    public int Count => Removed.Count;
+}
+
 public enum TrackEndReason
 {
     /// <summary>The current track played to its end (RepeatMode.One repeats it).</summary>
@@ -85,6 +109,9 @@ public sealed class QueueModel(Random random)
     private readonly object _sync = new();
     private readonly List<TrackInfo> _items = [];
     private int _currentIndex = -1;
+
+    // Another queue since: what was removed from the last one has no place in it.
+    private int _generation;
 
     // Non-null exactly while shuffle is on: for each entry of _items, its position
     // in the original (unshuffled) order. Always a permutation of 0..Count-1.
@@ -143,6 +170,7 @@ public sealed class QueueModel(Random random)
     {
         lock (_sync)
         {
+            _generation++;
             _items.Clear();
             _items.AddRange(tracks);
             _autoplay.Clear();
@@ -240,6 +268,7 @@ public sealed class QueueModel(Random random)
     {
         lock (_sync)
         {
+            _generation++;
             _repeat = snapshot.Repeat;
             _items.Clear();
             _items.AddRange(snapshot.Tracks);
@@ -549,32 +578,145 @@ public sealed class QueueModel(Random random)
         return true;
     }
 
-    /// <summary>Removes the track at <paramref name="index"/>. The current track cannot be removed.</summary>
-    public bool Remove(int index)
+    /// <summary>
+    /// Moves on to <paramref name="track"/>, which the player already plays: the next
+    /// one, unless the queue changed as it began. Then it takes the place after the
+    /// current track, so the queue shows what plays and nothing waiting is passed over.
+    /// </summary>
+    public void AdvanceTo(TrackInfo track)
     {
         lock (_sync)
         {
+            if (NextIndexUnsafe(TrackEndReason.Natural) is { } next && ReferenceEquals(_items[next], track))
+            {
+                _currentIndex = next;
+            }
+            else if (!ReferenceEquals(CurrentUnsafe, track))
+            {
+                var at = _items.FindIndex(Math.Max(_currentIndex, 0), t => ReferenceEquals(t, track));
+                if (at > _currentIndex)
+                {
+                    _items.RemoveAt(at);
+                    _items.Insert(_currentIndex + 1, track);
+                    if (_ranks is not null)
+                    {
+                        var rank = _ranks[at];
+                        _ranks.RemoveAt(at);
+                        _ranks.Insert(_currentIndex + 1, rank);
+                    }
+                }
+                else
+                {
+                    EnqueueNextUnsafe(track, 0);
+                }
+                _currentIndex = Math.Min(_currentIndex + 1, _items.Count - 1);
+            }
+        }
+        Changed?.Invoke();
+    }
+
+    /// <summary>Removes the track at <paramref name="index"/>. The current track cannot be removed.</summary>
+    public bool Remove(int index) => Take(index) is not null;
+
+    /// <summary><see cref="Remove"/>, to be undone with <see cref="PutBack"/>; null when
+    /// there was nothing to remove.</summary>
+    public QueueRemoval? Take(int index)
+    {
+        QueueRemoval removal;
+        lock (_sync)
+        {
             if (index < 0 || index >= _items.Count || index == _currentIndex)
+                return null;
+            removal = RemovalUnsafe(index, 1);
+            RemoveAtUnsafe(index);
+        }
+        Changed?.Invoke();
+        return removal;
+    }
+
+    /// <summary>Removes what comes after the current track, autoplay's too. The current
+    /// track and those already played stay. Null when nothing came after it.</summary>
+    public QueueRemoval? ClearUpcoming()
+    {
+        QueueRemoval removal;
+        lock (_sync)
+        {
+            var first = _currentIndex + 1;
+            if (first >= _items.Count)
+                return null;
+            removal = RemovalUnsafe(first, _items.Count - first);
+            for (var i = _items.Count - 1; i >= first; i--)
+                RemoveAtUnsafe(i);
+        }
+        Changed?.Invoke();
+        return removal;
+    }
+
+    private QueueRemoval RemovalUnsafe(int index, int count) => new(
+        [.. Enumerable.Range(index, count).Select(i => (_items[i], _ranks?[i] ?? i, _autoplay.Contains(_items[i])))],
+        after: index > 0 ? _items[index - 1] : null, index, wasUpcoming: index > _currentIndex, _generation);
+
+    /// <summary>
+    /// Undoes a removal: the tracks go back after the one they followed, in the original
+    /// order too, and those that hadn't played yet never before the current track.
+    /// </summary>
+    /// <returns>False when another queue has taken this one's place since.</returns>
+    public bool PutBack(QueueRemoval removal)
+    {
+        lock (_sync)
+        {
+            if (removal.Generation != _generation)
                 return false;
-            var removed = _items[index];
-            _items.RemoveAt(index);
-            if (!_items.Contains(removed, ReferenceEqualityComparer.Instance))
-                _autoplay.Remove(removed);
+
+            var at = removal.After is { } after ? _items.FindIndex(t => ReferenceEquals(t, after)) + 1 : 0;
+            if (at == 0 && removal.After is not null)
+                at = Math.Min(removal.Index, _items.Count);
+            if (removal.WasUpcoming)
+                at = Math.Max(at, _currentIndex + 1);
+
             if (_ranks is not null)
             {
-                var rank = _ranks[index];
-                _ranks.RemoveAt(index);
-                for (var i = 0; i < _ranks.Count; i++)
+                // Lowest first: each then opens the very gap its removal closed.
+                var ranks = new int[removal.Count];
+                var opened = 0;
+                foreach (var i in Enumerable.Range(0, removal.Count).OrderBy(i => removal.Removed[i].Rank))
                 {
-                    if (_ranks[i] > rank)
-                        _ranks[i]--;
+                    ranks[i] = Math.Min(removal.Removed[i].Rank, _ranks.Count + opened++);
+                    OpenRankUnsafe(ranks[i]);
                 }
+                _ranks.InsertRange(at, ranks);
             }
-            if (index < _currentIndex)
-                _currentIndex--;
+            _items.InsertRange(at, removal.Removed.Select(r => r.Track));
+            foreach (var (track, _, isAutoplay) in removal.Removed)
+            {
+                if (isAutoplay)
+                    _autoplay.Add(track);
+            }
+            if (at <= _currentIndex)
+                _currentIndex += removal.Count;
         }
         Changed?.Invoke();
         return true;
+    }
+
+    private void RemoveAtUnsafe(int index)
+    {
+        var removed = _items[index];
+        _items.RemoveAt(index);
+        if (!_items.Contains(removed, ReferenceEqualityComparer.Instance))
+            _autoplay.Remove(removed);
+        if (_ranks is not null)
+        {
+            var rank = _ranks[index];
+            _ranks.RemoveAt(index);
+            for (var i = 0; i < _ranks.Count; i++)
+            {
+                if (_ranks[i] > rank)
+                    _ranks[i]--;
+            }
+        }
+        if (index < _currentIndex)
+            _currentIndex--;
     }
 
     public void Move(int from, int to)

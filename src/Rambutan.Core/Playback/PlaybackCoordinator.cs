@@ -68,6 +68,9 @@ public sealed class PlaybackCoordinator : IDisposable
     private readonly HashSet<string> _playedThisSession = [];
     private (TrackInfo Seed, Task<IReadOnlyList<TrackInfo>> Fetch)? _autoplayFetch;
     private string? _autoplayAheadKey;
+
+    // Clearing the queue ends a fetch-ahead still waiting for its answer.
+    private int _autoplayAheadVersion;
     private readonly PlayerStateMachine _machine = new();
     private readonly object _sync = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -142,6 +145,7 @@ public sealed class PlaybackCoordinator : IDisposable
         _volume = Math.Clamp(settings.Volume, 0.0, 1.0);
         _player.Volume = _volume;
         _player.EventRaised += OnPlayerEvent;
+        _queue.Changed += OnQueueChanged;
         _machine.StateChanged += s => StateChanged?.Invoke(s);
     }
 
@@ -560,6 +564,47 @@ public sealed class PlaybackCoordinator : IDisposable
         return added;
     }
 
+    /// <summary>Empties what is up next (<see cref="QueueModel.ClearUpcoming"/>). Autoplay
+    /// then waits for the current track's end, so the queue doesn't fill again at once.</summary>
+    public QueueRemoval? ClearUpcoming()
+    {
+        lock (_sync)
+        {
+            _autoplayAheadKey = _currentKey;
+            _autoplayAheadVersion++;
+        }
+        return _queue.ClearUpcoming();
+    }
+
+    /// <inheritdoc cref="QueueModel.PutBack"/>
+    public bool PutBack(QueueRemoval removal)
+    {
+        if (!_queue.PutBack(removal))
+            return false;
+        RearmPreloadIfIdle();
+        return true;
+    }
+
+    /// <summary>The track made ready to follow may not be the next one any more (removed,
+    /// moved, a repeat mode): another takes its place. A fade already heard goes on.</summary>
+    private void OnQueueChanged()
+    {
+        lock (_sync)
+        {
+            // With the queue on another track, a command is about to play that one.
+            if (_nextKey is null || _nextTrack is null || _crossfadeStarted || _skipAdvancedQueue ||
+                !ReferenceEquals(_queue.Current, _currentTrack) ||
+                ReferenceEquals(_queue.PeekNext(TrackEndReason.Natural), _nextTrack))
+                return;
+            _disarmedKey = _nextKey;
+            _disarmedTrack = _nextTrack;
+            _nextKey = null;
+            _nextTrack = null;
+            _player.ClearNext();
+        }
+        RearmPreloadIfIdle();
+    }
+
     private void RearmPreloadIfIdle()
     {
         string? currentKey;
@@ -937,9 +982,16 @@ public sealed class PlaybackCoordinator : IDisposable
                     _player.ClearNext();
                     return;
                 }
-                _nextKey = key;
-                _nextTrack = next;
+                if (ReferenceEquals(_queue.PeekNext(TrackEndReason.Natural), next))
+                {
+                    _nextKey = key;
+                    _nextTrack = next;
+                    return;
+                }
+                _player.ClearNext();
             }
+            // The queue changed meanwhile, and this one isn't next any more.
+            RearmPreloadIfIdle();
         }
         catch (OperationCanceledException)
         {
@@ -1274,7 +1326,7 @@ public sealed class PlaybackCoordinator : IDisposable
             if (skipped)
                 _skipAdvancedQueue = false;
             else
-                _queue.NextTrack(TrackEndReason.Natural);
+                _queue.AdvanceTo(promoted);
             NowPlayingChanged?.Invoke(promoted);
             TrackStarted?.Invoke(new(promoted, OnItsOwn: !skipped));
         }
@@ -1393,7 +1445,8 @@ public sealed class PlaybackCoordinator : IDisposable
     /// fetch-ahead and the queue's end ask for the same seed at most once, unless
     /// the first attempt failed.
     /// </summary>
-    private async Task<int> ExtendWithAutoplayAsync(TrackInfo seed, string radioId, CancellationToken ct)
+    /// <param name="aheadVersion">The fetch-ahead's: it adds nothing once the queue was cleared.</param>
+    private async Task<int> ExtendWithAutoplayAsync(TrackInfo seed, string radioId, CancellationToken ct, int? aheadVersion = null)
     {
         Task<IReadOnlyList<TrackInfo>> fetch;
         lock (_sync)
@@ -1414,7 +1467,12 @@ public sealed class PlaybackCoordinator : IDisposable
 
         var radio = await fetch.WaitAsync(ct);
         HashSet<string> played;
-        lock (_sync) played = [.. _playedThisSession];
+        lock (_sync)
+        {
+            if (aheadVersion is { } version && version != _autoplayAheadVersion)
+                return 0;
+            played = [.. _playedThisSession];
+        }
         var queued = _queue.Items.Select(t => t.VideoId).ToHashSet();
         // A matched local file's song would follow it as the same song again.
         queued.Add(radioId);
@@ -1431,12 +1489,14 @@ public sealed class PlaybackCoordinator : IDisposable
     {
         if (AutoplayApplies() is not { } seed)
             return;
+        int version;
+        lock (_sync) version = _autoplayAheadVersion;
         try
         {
             // A seed without radio is said once, at the queue's end.
             if (await RadioIdOfAsync(seed, _lifetime.Token) is not { } radioId)
                 return;
-            if (await ExtendWithAutoplayAsync(seed, radioId, _lifetime.Token) > 0)
+            if (await ExtendWithAutoplayAsync(seed, radioId, _lifetime.Token, version) > 0)
                 RearmPreloadIfIdle();
         }
         catch (OperationCanceledException)
@@ -1652,6 +1712,7 @@ public sealed class PlaybackCoordinator : IDisposable
     public void Dispose()
     {
         _player.EventRaised -= OnPlayerEvent;
+        _queue.Changed -= OnQueueChanged;
         _lifetime.Cancel();
         lock (_sync)
         {
