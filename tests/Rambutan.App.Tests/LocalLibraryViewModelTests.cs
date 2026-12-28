@@ -230,6 +230,23 @@ public sealed class LocalLibraryViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Apply_FromOrToAnEmptyList_IsOneChange()
+    {
+        var rows = new LocalLibraryViewModel.RowList();
+        var changes = 0;
+        rows.CollectionChanged += (_, _) => changes++;
+
+        LocalLibraryViewModel.Apply(rows, []);
+        Assert.Equal(0, changes);
+        LocalLibraryViewModel.Apply(rows, [Row("local:1", "a"), Row("local:2", "b")]);
+        Assert.Equal(["local:1", "local:2"], rows.Select(r => r.Id));
+        Assert.Equal(1, changes);
+        LocalLibraryViewModel.Apply(rows, []);
+        Assert.Empty(rows);
+        Assert.Equal(2, changes);
+    }
+
+    [Fact]
     public void Apply_WithNothingChanged_ChangesNothing()
     {
         var rows = new ObservableCollection<LocalTrackRow> { Row("local:1", "a"), Row("local:2", "b") };

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading;
@@ -98,7 +99,7 @@ public partial class LocalLibraryViewModel : ViewModelBase
 
     /// <summary>Every row the source filter lists. The list shows, and plays,
     /// <see cref="Find"/>'s <c>Shown</c>.</summary>
-    public ObservableCollection<LocalTrackRow> Tracks { get; } = [];
+    public ObservableCollection<LocalTrackRow> Tracks { get; } = new RowList();
 
     /// <summary>The list's filter and sort; both stay when the source filter
     /// changes. The Playlists filter has no use for them.</summary>
@@ -330,6 +331,14 @@ public partial class LocalLibraryViewModel : ViewModelBase
     /// </summary>
     internal static void Apply(ObservableCollection<LocalTrackRow> rows, IReadOnlyList<LocalTrackRow> wanted)
     {
+        // No row stays, so no focus or place to keep: 20,000 rows, one change each,
+        // would hold the UI for a third of a second.
+        if (rows is RowList list && (rows.Count == 0 || wanted.Count == 0))
+        {
+            list.ReplaceAll(wanted);
+            return;
+        }
+
         var wantedIds = wanted.Select(r => r.Id).ToHashSet();
         for (var i = rows.Count - 1; i >= 0; i--)
         {
@@ -359,6 +368,22 @@ public partial class LocalLibraryViewModel : ViewModelBase
                 rows.Insert(i, row);
                 present.Add(row.Id);
             }
+        }
+    }
+
+    internal sealed class RowList : ObservableCollection<LocalTrackRow>
+    {
+        /// <summary>Takes these rows in place of its own, told as one change.</summary>
+        public void ReplaceAll(IReadOnlyList<LocalTrackRow> rows)
+        {
+            if (Count == 0 && rows.Count == 0)
+                return;
+            Items.Clear();
+            foreach (var row in rows)
+                Items.Add(row);
+            OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
+            OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
         }
     }
 

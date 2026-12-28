@@ -75,11 +75,6 @@
           <Setter Property="Opacity" Value="0.6" />
         </Style>
       </ListBox.Styles>
-      <ListBox.ItemsPanel>
-        <ItemsPanelTemplate>
-          <controls:VirtualizingRowPanel />
-        </ItemsPanelTemplate>
-      </ListBox.ItemsPanel>
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:StationRowItem">
           <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" Margin="0,2"
@@ -124,10 +119,11 @@
             <TextBlock Grid.Column="4" Classes="rowmeta"
                        Text="{Binding Duration, Converter={x:Static conv:DurationFormat.Converter}}"
                        MinWidth="40" TextAlignment="Right" VerticalAlignment="Center" Margin="8,0" />
+            <!-- Hidden by the panel: set on the actions, it would show them on every row. -->
             <Panel Grid.Column="3" Width="112">
+             <Panel IsVisible="{Binding IsPlayable}">
               <StackPanel Classes="rowactions" Orientation="Horizontal"
-                          HorizontalAlignment="Right" VerticalAlignment="Center"
-                          IsVisible="{Binding IsPlayable}">
+                          HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button Classes="icon subtle small" ToolTip.Tip="{l:T common.playFromHere}"
                         Command="{Binding #Root.((vm:StationPageViewModel)DataContext).Station.PlayRowCommand}"
                         CommandParameter="{Binding}">
@@ -148,6 +144,7 @@
                   <PathIcon Data="{StaticResource Icon.AddToPlaylist}" Width="16" Height="16" />
                 </Button>
               </StackPanel>
+             </Panel>
             </Panel>
           </Grid>
         </DataTemplate>

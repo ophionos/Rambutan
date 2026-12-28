@@ -427,15 +427,15 @@ file sink), never to files directly.
 - Lists of equal items build only those in view, on `Controls/RecyclingPanel`
   (the arithmetic is `Core/Layout/CardGrid`): `VirtualizingCardPanel` for
   Library's card tabs, `VirtualizingShelfPanel` for the shelves (`ShelfView`)
-  and `VirtualizingRowPanel` for the track lists of the playlist, local
-  playlist and station pages and of Library. An item scrolled out is hidden,
+  and `VirtualizingRowPanel` for the track lists of the playlist and local
+  playlist pages and of Library. An item scrolled out is hidden,
   not detached, and the next one in takes over its controls, so what a row or
   card shows must follow its DataContext; Avalonia's own panels build and
   style each row again. The item that last had the focus stays built, and
   `Controls/RovingFocus` asks the panel for the cards a key can reach, so the
   arrow keys, Home, End and Tab act as on the whole list. A list with headings
-  or rows of different heights (the album page, the queue, History, Search's
-  All) keeps Avalonia's panels: here every item takes the tallest one's height.
+  or rows of different heights (the album and station pages, the queue, History,
+  Search's All) keeps Avalonia's panels: here every item takes the tallest one's height.
 - Page heroes: the playlist, album, local playlist and station pages put
   their hero in `Controls/CollapsingHero`, which gives way to a thin bar
   (cover, title, Play, and More with the hero row's other actions) once the
