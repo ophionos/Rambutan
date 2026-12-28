@@ -23,8 +23,19 @@ public enum NavSection
     Home,
     Search,
     Library,
+    Podcasts,
+    Audiobooks,
     Stats,
     Settings,
+}
+
+/// <summary>A page that asks for things only while it is on screen.</summary>
+public interface IShownPage
+{
+    /// <summary>It came on screen, for the first time or by Back or Forward.</summary>
+    void Shown();
+
+    void Hidden();
 }
 
 /// <summary>
@@ -165,6 +176,40 @@ public partial class NavigationService : ViewModelBase
         _ = _library.EnsureLoadedAsync();
     }
 
+    /// <summary>Opens a page made by App for a feature that can be turned off; null
+    /// where it isn't composed, and then nothing opens.</summary>
+    public Func<PodcastsPageViewModel>? PodcastsPage { get; set; }
+
+    /// <inheritdoc cref="PodcastsPage"/>
+    public Func<AudiobooksPageViewModel>? AudiobooksPage { get; set; }
+
+    public void GoPodcasts()
+    {
+        if (PodcastsPage?.Invoke() is not { } page)
+            return;
+        NavigateRoot(page, NavSection.Podcasts);
+    }
+
+    public void GoAudiobooks()
+    {
+        if (AudiobooksPage?.Invoke() is not { } page)
+            return;
+        NavigateRoot(page, NavSection.Audiobooks);
+        page.Shown();
+    }
+
+    /// <summary>Makes the page of a book, by its server's key and its id there.</summary>
+    public Func<string, string, AudiobookPageViewModel>? AudiobookPage { get; set; }
+
+    public void OpenAudiobook(string serverKey, string bookId)
+    {
+        if (AudiobookPage?.Invoke(serverKey, bookId) is not { } page || (Current as AudiobookPageViewModel)?.Id == page.Id)
+            return;
+        Push(page);
+        // The player bar opens it from anywhere.
+        Section = NavSection.Audiobooks;
+    }
+
     /// <summary>Opens the listening stats, which read the play log each time they
     /// open. Does nothing where the play log isn't composed.</summary>
     public void GoStats()
@@ -201,6 +246,44 @@ public partial class NavigationService : ViewModelBase
             left.Hide();
         if (newValue is LocalPlaylistPageViewModel shown && !ReferenceEquals(oldValue, shown))
             _ = shown.ShowAsync();
+        if (oldValue is PlaylistPageViewModel hidden && !ReferenceEquals(newValue, hidden))
+            hidden.OnHidden();
+        if (newValue is PlaylistPageViewModel playlist && !ReferenceEquals(oldValue, playlist))
+            playlist.OnShown();
+        (oldValue as IShownPage)?.Hidden();
+        (newValue as IShownPage)?.Shown();
+    }
+
+    /// <summary>Opens a page made by a feature that can be turned off.</summary>
+    public void OpenPage(ViewModelBase page) => Push(page);
+
+    /// <summary>Takes a turned-off feature's pages away: out of the history, and Home
+    /// in place of one on screen.</summary>
+    public void RemovePages(Predicate<ViewModelBase> which)
+    {
+        if (Current is { } current && which(current))
+            GoHome();
+        // Two entries of one page can come to lie next to each other, or one next to
+        // the page on screen, and Back would seem to do nothing.
+        Keep(_backStack);
+        Keep(_forwardStack);
+        UpdateHistoryState();
+
+        void Keep(Stack<Entry> stack)
+        {
+            var after = Current;
+            var kept = new List<Entry>();
+            foreach (var entry in stack)
+            {
+                if (which(entry.Page) || ReferenceEquals(entry.Page, after))
+                    continue;
+                kept.Add(entry);
+                after = entry.Page;
+            }
+            stack.Clear();
+            for (var i = kept.Count - 1; i >= 0; i--)
+                stack.Push(kept[i]);
+        }
     }
 
     /// <summary>Opens a root page, such as Settings (made anew each visit).</summary>

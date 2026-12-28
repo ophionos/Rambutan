@@ -126,7 +126,7 @@
                      TextTrimming="CharacterEllipsis" />
         </Button>
         <!-- Wraps rather than overflowing a narrow stage: the album drops to its own line. -->
-        <WrapPanel x:Name="Credits" Orientation="Horizontal" HorizontalAlignment="Center" MaxWidth="560"
+        <WrapPanel x:Name="Credits" Orientation="Horizontal" HorizontalAlignment="Center" ItemsAlignment="Center" MaxWidth="560"
                     Margin="0,6,0,0" Opacity="0.65">
           <Button Classes="link" FontSize="15" MaxWidth="300"
                   Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).Actions.GoToArtistCommand}"
@@ -197,8 +197,13 @@
         <Button x:Name="LyricsToggle" Classes="icon subtle" Classes.active="{Binding ShowLyrics}"
                 Command="{Binding ToggleLyricsCommand}"
                 ToolTip.Tip="{Binding LyricsToggleTip}"
-                AutomationProperties.Name="{Binding LyricsToggleTip}"
-                IsVisible="{Binding Player.NowPlaying, Converter={x:Static ObjectConverters.IsNotNull}}">
+                AutomationProperties.Name="{Binding LyricsToggleTip}">
+          <Button.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="Player.NowPlaying" Converter="{x:Static ObjectConverters.IsNotNull}" />
+              <Binding Path="!Player.Listening.IsSpeech" />
+            </MultiBinding>
+          </Button.IsVisible>
           <PathIcon Data="{StaticResource Icon.Lyrics}" Width="20" Height="20" />
         </Button>
         <Button x:Name="FullscreenToggle" Classes="icon subtle"
@@ -247,6 +252,11 @@
                 IsEnabled="{Binding Player.HasQueue}">
           <PathIcon Data="{StaticResource Icon.Previous}" Width="24" Height="24" />
         </Button>
+        <Button Classes="icon" Command="{Binding Player.Listening.SkipBackCommand}"
+                ToolTip.Tip="{l:T player.skipBack}" AutomationProperties.Name="{l:T player.skipBack}"
+                IsVisible="{Binding Player.Listening.IsSpeech}">
+          <PathIcon Data="{StaticResource Icon.SkipBack}" Width="24" Height="24" />
+        </Button>
         <Button Classes="playcircle" Command="{Binding Player.TogglePlayPauseCommand}"
                 ToolTip.Tip="{Binding Player.PlayPauseTip}" AutomationProperties.Name="{Binding Player.PlayPauseTip}"
                 IsEnabled="{Binding Player.HasQueue}">
@@ -259,6 +269,11 @@
             </Panel>
             <Arc Classes="spinner" IsVisible="{Binding Player.IsBuffering}" />
           </Panel>
+        </Button>
+        <Button Classes="icon" Command="{Binding Player.Listening.SkipForwardCommand}"
+                ToolTip.Tip="{l:T player.skipForward}" AutomationProperties.Name="{l:T player.skipForward}"
+                IsVisible="{Binding Player.Listening.IsSpeech}">
+          <PathIcon Data="{StaticResource Icon.SkipForward}" Width="24" Height="24" />
         </Button>
         <Button Classes="icon" Command="{Binding Player.NextCommand}"
                 ToolTip.Tip="{l:T player.next}" AutomationProperties.Name="{l:T player.next}"

@@ -44,10 +44,14 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>Sidecar preparation failed. Browsing is unaffected; only playback
     /// waits on the sidecars, so the strip carries a Retry.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasStatus))]
+    [NotifyPropertyChangedFor(nameof(HasStatus), nameof(SidecarFailure))]
     private bool _sidecarsFailed;
 
     [ObservableProperty] private string _sidecarError = "";
+
+    /// <summary>What can't play: everything, or, with ffmpeg there and yt-dlp not, only
+    /// what is streamed from YouTube Music.</summary>
+    public string SidecarFailure => Strings.Get(_bootstrapper is { IsAudioReady: true } ? "sidecar.streamsFailed" : "sidecar.failed");
 
     /// <summary>The track that lost the network mid-play and waits for it
     /// (<see cref="PlaybackCoordinator.TrackWaitingForNetwork"/>). The wait can last
@@ -261,6 +265,7 @@ public partial class MainViewModel : ViewModelBase
                 return;
             SidebarPins?.SetCurrent(Navigation.Current);
             NowPlaying.IsOpen = false;
+            CloseQueueOver();
             if (hadPage)
                 IsMiniPlayer = false;
         };
@@ -333,6 +338,7 @@ public partial class MainViewModel : ViewModelBase
                 Dispatcher.UIThread.Post(() => ReadingFiles = opener.Reading);
         Strings.WhenChanged(this, static vm =>
         {
+            vm.OnPropertyChanged(nameof(SidecarFailure));
             vm.OnPropertyChanged(nameof(NetworkWaitText));
             vm.OnPropertyChanged(nameof(ReadingFilesText));
             vm.OnPropertyChanged(nameof(MiniPlayerTip));
@@ -408,10 +414,42 @@ public partial class MainViewModel : ViewModelBase
             _settings.SidebarCollapsed = !value;
     }
 
+    private bool _queueHasRoom = true;
+
+    /// <summary>The queue lies over the page: it is open in a window without room for
+    /// both. There it closes as a menu does.</summary>
+    public bool IsQueueOver => IsQueueOpen && !_queueHasRoom;
+
+    public void CloseQueueOver()
+    {
+        if (IsQueueOver)
+            IsQueueOpen = false;
+    }
+
+    private bool _wantsQueue;
+
     partial void OnIsQueueOpenChanged(bool value)
     {
+        OnPropertyChanged(nameof(IsQueueOver));
+        // Closed for lack of room, or opened in spite of it, isn't the user's choice
+        // for every window.
+        if (!_queueHasRoom)
+            return;
+        _wantsQueue = value;
         if (_settings is not null)
             _settings.QueueCollapsed = !value;
+    }
+
+    /// <summary>Closes the queue when the window has no more room for it beside the page,
+    /// and brings it back when it does. Asked for in a small window, it opens over the
+    /// page.</summary>
+    public void FitQueue(bool hasRoom)
+    {
+        if (hasRoom == _queueHasRoom)
+            return;
+        _queueHasRoom = hasRoom;
+        IsQueueOpen = hasRoom && (IsQueueOpen || _wantsQueue);
+        OnPropertyChanged(nameof(IsQueueOver));
     }
 
     partial void OnIsMiniPlayerChanged(bool value)
@@ -471,6 +509,16 @@ public partial class MainViewModel : ViewModelBase
 
     [RelayCommand]
     private void GoStats() => Navigation.GoStats();
+
+    /// <summary>The sidebar entries of the features a setting turns on.</summary>
+    [ObservableProperty] private bool _showsPodcasts;
+    [ObservableProperty] private bool _showsAudiobooks;
+
+    [RelayCommand]
+    private void GoPodcasts() => Navigation.GoPodcasts();
+
+    [RelayCommand]
+    private void GoAudiobooks() => Navigation.GoAudiobooks();
 
     // A fresh VM each visit re-seeds from the live settings objects.
     [RelayCommand]

@@ -1,5 +1,7 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using Rambutan.App.Controls;
 using Rambutan.App.ViewModels;
@@ -326,10 +328,47 @@ public class TrackMenuTests
 
         Assert.True(flyout.IsOpen);
         var items = flyout.Items.ToArray();
-        Assert.Equal(10, items.Length); // 8 entries + 2 separators
-        Assert.IsType<Separator>(items[3]);
-        Assert.Equal("Play next", ((MenuItem)items[0]!).Header);
-        Assert.Equal("b", ((MenuItem)items[0]!).CommandParameter is TrackInfo t ? t.VideoId : null);
+        Assert.Equal(12, items.Length); // the heading, 8 entries and 3 separators
+        Assert.IsType<MenuHeading>(items[0]);
+        Assert.IsType<Separator>(items[1]);
+        Assert.IsType<Separator>(items[5]);
+        Assert.Equal("Play next", ((MenuItem)items[2]!).Header);
+        Assert.Equal("b", ((MenuItem)items[2]!).CommandParameter is TrackInfo t ? t.VideoId : null);
         flyout.Hide();
+    });
+
+    [Fact]
+    public void ARightClickOnTheRowsPadding_OpensItsMenuToo() => Headless.Run(() =>
+    {
+        TrackMenu.Actions = Actions;
+        var list = new ListBox
+        {
+            ItemsSource = new[] { Track("a"), Track("b") },
+            ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<TrackInfo>((_, _) =>
+            {
+                var row = new Border { Height = 40, Background = Avalonia.Media.Brushes.Transparent };
+                row.Bind(TrackMenu.TrackProperty, new Avalonia.Data.Binding());
+                return row;
+            }),
+        };
+        var window = new Window { Width = 400, Height = 300, Content = list };
+        window.Show();
+        window.UpdateLayout();
+        var container = (ListBoxItem)list.ContainerFromIndex(1)!;
+        container.Padding = new Thickness(12, 8);
+        window.UpdateLayout();
+        var row = container.GetVisualDescendants().OfType<Border>().First(b => TrackMenu.GetTrack(b) is not null);
+        var flyout = Assert.IsType<MenuFlyout>(row.ContextFlyout);
+
+        foreach (var spot in new[] { new Point(40, 2), new Point(40, container.Bounds.Height / 2) })
+        {
+            var at = container.TranslatePoint(spot, window)!.Value;
+            window.MouseDown(at, MouseButton.Right);
+            window.MouseUp(at, MouseButton.Right);
+            Assert.True(flyout.IsOpen, $"no menu at {spot}");
+            Assert.Equal("b", flyout.Items.OfType<MenuItem>().First().CommandParameter is TrackInfo t ? t.VideoId : null);
+            flyout.Hide();
+        }
+        window.Close();
     });
 }

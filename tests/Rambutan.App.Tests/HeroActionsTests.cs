@@ -151,7 +151,7 @@ public class HeroActionsTests
         var primary = row.Items.OfType<Button>().Single(ActionRow.GetKeep);
         Assert.False(row.ShowsMore);
 
-        window.Width = 330;
+        window.Width = 270;
         window.UpdateLayout();
         window.UpdateLayout();
 

@@ -24,6 +24,16 @@ public sealed class PlaybackSettings
     /// from its last track, unless repeat is on. Default on, as in YouTube Music.</summary>
     public bool Autoplay { get; set; } = true;
 
+    /// <summary>How fast podcasts and audiobooks play; music isn't affected.</summary>
+    public double SpokenSpeed { get; set; } = 1.0;
+
+    public const double MinSpeed = 0.5;
+    public const double MaxSpeed = 3.0;
+
+    /// <summary>In range and to the nearest twentieth; anything that isn't a number is 1.</summary>
+    public static double ClampSpeed(double speed) =>
+        double.IsFinite(speed) ? Math.Round(Math.Clamp(speed, MinSpeed, MaxSpeed) * 20) / 20 : 1.0;
+
     /// <summary>Stream format preference, read by the resolver on each
     /// resolution, so a change applies from the next track resolved.</summary>
     public AudioQuality AudioQuality { get; set; } = AudioQuality.High;

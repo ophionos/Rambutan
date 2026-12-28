@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -23,7 +24,10 @@ internal static class ContextMenuHost
     /// <summary>What a control's menu holds now, in groups; empty for none.</summary>
     public delegate IReadOnlyList<IReadOnlyList<MenuEntry>> Source(Control owner);
 
-    private static readonly List<Source> Sources = [];
+    /// <summary>What a control's menu acts on; null when another source has it.</summary>
+    public delegate MenuHeading? HeadingSource(Control owner);
+
+    private static readonly List<(Source Entries, HeadingSource Heading)> Sources = [];
 
     // The menu open now, filled again when what it shows changes underneath.
     private static (MenuFlyout Flyout, Control Owner)? _open;
@@ -36,7 +40,7 @@ internal static class ContextMenuHost
 
     /// <summary>Called once per menu kind, from its static constructor; earlier
     /// sources win.</summary>
-    public static void AddSource(Source source) => Sources.Add(source);
+    public static void AddSource(Source source, HeadingSource heading) => Sources.Add((source, heading));
 
     /// <summary>Fills the open menu again, if one is open: an answer it was
     /// waiting for arrived (a local file's match). UI thread only.</summary>
@@ -86,9 +90,9 @@ internal static class ContextMenuHost
 
     private static IReadOnlyList<IReadOnlyList<MenuEntry>> Build(Control owner)
     {
-        foreach (var source in Sources)
+        foreach (var (entries, _) in Sources)
         {
-            if (source(owner) is { Count: > 0 } groups)
+            if (entries(owner) is { Count: > 0 } groups)
                 return groups;
         }
         return [];
@@ -100,21 +104,25 @@ internal static class ContextMenuHost
         var row = control.FindAncestorOfType<ListBoxItem>();
         var container = (Control?)row ?? control;
 
-        bool Open()
+        bool Open(bool atPointer = false)
         {
             Populate(flyout, control);
             if (flyout.Items.Count == 0)
                 return false;
-            flyout.ShowAt(control);
+            flyout.ShowAt(control, atPointer);
             return true;
         }
 
         void OnRequested(object? sender, ContextRequestedEventArgs e)
         {
-            // Only requests aimed at the row itself: one from inside the row (a
-            // right-click on the row content) has already opened this menu.
-            if (!e.Handled && ReferenceEquals(e.Source, container))
-                e.Handled = Open();
+            // Only requests that didn't pass through this control, which has
+            // answered its own: the menu key on the row, and a right-click on the
+            // row's padding around it (its source is a part of the row's template).
+            if (!e.Handled && e.Source is Visual source && !ReferenceEquals(source, control) &&
+                !control.IsVisualAncestorOf(source))
+            {
+                e.Handled = Open(atPointer: e.TryGetPosition(null, out _));
+            }
         }
 
         // Shift+F10, the other keyboard route, which X11 doesn't turn into a
@@ -169,7 +177,12 @@ internal static class ContextMenuHost
     private static void Populate(MenuFlyout flyout, Control owner)
     {
         flyout.Items.Clear();
-        foreach (var group in Build(owner))
+        var groups = Build(owner);
+        if (groups.Count == 0)
+            return;
+        if (Sources.Select(s => s.Heading(owner)).FirstOrDefault(h => h is not null) is { } heading)
+            flyout.Items.Add(heading);
+        foreach (var group in groups)
         {
             if (flyout.Items.Count > 0)
                 flyout.Items.Add(new Separator());
@@ -184,7 +197,7 @@ internal static class ContextMenuHost
                     IsEnabled = entry.IsEnabled,
                 };
                 if (owner.TryFindResource(entry.IconKey, out var icon) && icon is Geometry geometry)
-                    item.Icon = new PathIcon { Data = geometry, Width = 14, Height = 14 };
+                    item.Icon = new PathIcon { Data = geometry, Width = 18, Height = 18 };
                 flyout.Items.Add(item);
             }
         }

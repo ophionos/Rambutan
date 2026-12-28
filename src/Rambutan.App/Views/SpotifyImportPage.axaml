@@ -10,8 +10,11 @@
 
   <!-- Choose a file, then its lists on the left and the chosen list's songs
        on the right. Nothing is created until the Import button. -->
-  <Grid RowDefinitions="Auto,*">
-    <StackPanel Grid.Row="0" Spacing="6" Margin="4,0,16,16">
+  <ScrollViewer x:Name="PageScroll" Classes="pagescroll">
+  <!-- Its height is set in code-behind: the pane's, or more when the review
+       below the header needs it. The lists in it scroll by themselves. -->
+  <Grid x:Name="Body" RowDefinitions="Auto,*" VerticalAlignment="Top">
+    <StackPanel x:Name="Header" Grid.Row="0" Spacing="6" Margin="4,0,16,16">
       <!-- Experimental: Spotify can change its export or its pages at any time. -->
       <StackPanel Orientation="Horizontal" Spacing="14">
         <TextBlock Text="{l:T import.title}" FontSize="{StaticResource Token.Font.Page}" FontWeight="ExtraBold"
@@ -38,14 +41,18 @@
       <!-- Share links: a request to Spotify, sent only on Read links. -->
       <StackPanel Spacing="6" Margin="0,8,0,0" IsVisible="{Binding CanReadLinks}">
         <TextBlock Classes="rowtitle" Text="{l:T import.link.label}" />
-        <DockPanel MaxWidth="760" HorizontalAlignment="Left">
-          <Button DockPanel.Dock="Right" Margin="12,0,0,0" FontWeight="SemiBold" Content="{l:T import.link.read}"
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" MaxWidth="560" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Button Grid.Column="1" Margin="12,0,0,0" FontWeight="SemiBold" Content="{l:T import.link.read}"
                   Command="{Binding ReadLinksCommand}" IsEnabled="{Binding !IsBusy}" VerticalAlignment="Top" />
-          <TextBox Text="{Binding LinkText}" PlaceholderText="{l:T import.link.placeholder}" MinWidth="420"
+          <TextBox Text="{Binding LinkText}" PlaceholderText="{l:T import.link.placeholder}"
                    AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120"
                    AutomationProperties.Name="{l:T import.link.label}"
                    AutomationProperties.HelpText="{l:T import.link.sent}" />
-        </DockPanel>
+        </Grid>
         <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsReadingLinks}">
           <ProgressBar IsIndeterminate="True" Width="80" VerticalAlignment="Center"
                        AutomationProperties.Name="{l:T common.loading}" />
@@ -79,7 +86,9 @@
                  IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     </StackPanel>
 
-    <Grid Grid.Row="1" ColumnDefinitions="340,*" IsVisible="{Binding IsReady}" Margin="4,0,16,0">
+    <!-- Side by side, or one above the other in a narrow pane (code-behind). -->
+    <Grid x:Name="Review" Grid.Row="1" ColumnDefinitions="340,*" RowDefinitions="*" IsVisible="{Binding IsReady}"
+          Margin="4,0,16,12">
       <!-- The lists, where they go, and the two steps. -->
       <DockPanel Grid.Column="0" Margin="0,0,20,0">
         <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,12">
@@ -155,7 +164,7 @@
       </DockPanel>
 
       <!-- The selected list's songs: what each adds, and the changes. -->
-      <DockPanel Grid.Column="1" IsVisible="{Binding HasSelectedList}">
+      <DockPanel x:Name="Songs" Grid.Column="1" IsVisible="{Binding HasSelectedList}">
         <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,8">
           <TextBlock Classes="herotitle" FontSize="{StaticResource Token.Font.Section}"
                      Text="{Binding SelectedList.DisplayName, FallbackValue={x:Null}}" />
@@ -215,7 +224,7 @@
                       <DataTemplate x:DataType="core:TrackInfo">
                         <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,2">
                           <Border Grid.Column="0" Classes="rowart">
-                            <controls:RemoteImage Url="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
+                            <controls:RemoteImage Url="{Binding ThumbnailUrl}" DecodeWidth="96" Stretch="UniformToFill" />
                           </Border>
                           <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
                             <TextBlock Classes="rowtitle" Text="{Binding Title}" />
@@ -237,4 +246,5 @@
       </DockPanel>
     </Grid>
   </Grid>
+  </ScrollViewer>
 </UserControl>

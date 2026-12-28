@@ -47,12 +47,24 @@ public sealed class RemoteImage : Image
     private async void Load(string? url)
     {
         var generation = Interlocked.Increment(ref _generation);
-        Source = null;
 
         if (url is null || Cache is null)
+        {
+            Source = null;
             return;
+        }
 
-        var bitmap = await Cache.GetAsync(url, DecodeWidth);
+        var loading = Cache.GetAsync(url, DecodeWidth);
+        // Decoded already: a row or card taking this item over shows it at once,
+        // without a frame of its empty slot.
+        if (loading is { IsCompletedSuccessfully: true, Result: { } ready })
+        {
+            Source = ready;
+            return;
+        }
+
+        Source = null;
+        var bitmap = await loading;
         if (generation != _generation)
             return;
         if (bitmap is not null)

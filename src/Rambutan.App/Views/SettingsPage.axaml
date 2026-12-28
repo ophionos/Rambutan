@@ -47,7 +47,7 @@
       <TextBlock Text="{l:T settings.title}" FontSize="{StaticResource Token.Font.Page}" FontWeight="ExtraBold"
                  VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                  AutomationProperties.HeadingLevel="1" />
-      <TextBox x:Name="FilterBox" Grid.Column="1" Classes="searchfield" Width="280" Margin="16,0,0,0"
+      <TextBox x:Name="FilterBox" Grid.Column="1" controls:PageFilter.IsField="True" Classes="searchfield" Width="280" Margin="16,0,0,0"
                VerticalAlignment="Center"
                PlaceholderText="{l:T settings.filter.placeholder}"
                AutomationProperties.Name="{l:T settings.filter.placeholder}">
@@ -71,7 +71,10 @@
 
       <!-- The sign-in, what state it's in, and when it was last checked. -->
       <StackPanel Spacing="8">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.account.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Person}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.account.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -99,7 +102,10 @@
       </StackPanel>
 
       <StackPanel Spacing="8">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.playback.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Volume}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.playback.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -266,7 +272,10 @@
 
       <StackPanel Spacing="8" DataContext="{Binding Downloads}" x:DataType="vm:DownloadsSettingsViewModel"
                   IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.downloads.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Download}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.downloads.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -330,7 +339,10 @@
 
       <StackPanel Spacing="8" DataContext="{Binding Local}" x:DataType="vm:LocalFilesSettingsViewModel"
                   IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.local.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Computer}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.local.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -385,7 +397,8 @@
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel>
                   <TextBlock Classes="settinglabel" Text="{l:T settings.local.match}" />
-                  <TextBlock Classes="settinghelp" Text="{l:T settings.local.matchHelp}" />
+                  <controls:HelpDetails Summary="{l:T settings.local.matchHelp.short}" ButtonText="{l:T settings.details.sent}"
+                                        Subject="{l:T settings.local.match}" Details="{l:T settings.local.matchHelp}" />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding MatchOnYouTubeMusic}"
                               AutomationProperties.Name="{l:T settings.local.match}" />
@@ -396,7 +409,10 @@
       </StackPanel>
 
       <StackPanel Spacing="8">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.appearance.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Appearance}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.appearance.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -546,7 +562,10 @@
       </StackPanel>
 
       <StackPanel Spacing="8">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.language.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Language}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.language.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -573,7 +592,10 @@
       </StackPanel>
 
       <StackPanel Spacing="8">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.behavior.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Behavior}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.behavior.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -625,14 +647,18 @@
       <!-- Lyrics: showing lyrics is Now Playing's toggle; this is
            whether the pane may ask LRCLIB, which sends the track off the machine. -->
       <StackPanel Spacing="8">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.lyrics.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Lyrics}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.lyrics.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel>
                   <TextBlock Classes="settinglabel" Text="{l:T settings.lyrics.online}" />
-                  <TextBlock Classes="settinghelp" Text="{l:T settings.lyrics.onlineHelp}" />
+                  <controls:HelpDetails Summary="{l:T settings.lyrics.onlineHelp.short}" ButtonText="{l:T settings.details.sent}"
+                                        Subject="{l:T settings.lyrics.online}" Details="{l:T settings.lyrics.onlineHelp}" />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding LookUpLyricsOnline}"
                               AutomationProperties.Name="{l:T settings.lyrics.online}" />
@@ -646,7 +672,10 @@
            it stays on this computer, which the help says. -->
       <StackPanel Spacing="8" DataContext="{Binding History}" x:DataType="vm:ListeningHistorySettingsViewModel"
                   IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.history.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.History}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.history.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -663,7 +692,8 @@
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel>
                   <TextBlock Classes="settinglabel" Text="{l:T settings.history.youtube}" />
-                  <TextBlock Classes="settinghelp" Text="{l:T settings.history.youtubeHelp}" />
+                  <controls:HelpDetails Summary="{l:T settings.history.youtubeHelp.short}" ButtonText="{l:T settings.details.sent}"
+                                        Subject="{l:T settings.history.youtube}" Details="{l:T settings.history.youtubeHelp}" />
                   <TextBlock Classes="settinghelp" Text="{Binding YouTubeHistoryStatus}" Foreground="{StaticResource Token.Brush.Text}"
                              IsVisible="{Binding YouTubeHistoryStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
@@ -687,8 +717,100 @@
         </Border>
       </StackPanel>
 
+      <!-- Audiobooks: off by default; what goes to the user's own server is in the help. -->
+      <StackPanel x:Name="AudiobooksSection" Spacing="8" DataContext="{Binding Audiobooks}" x:DataType="vm:AudiobooksSettingsViewModel"
+                  IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Audiobooks}" />
+          <TextBlock Classes="settingsheader" Text="{l:T nav.audiobooks}" />
+        </StackPanel>
+        <Border Classes="settingsgroup">
+          <StackPanel>
+            <Border Classes="settingrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel>
+                  <TextBlock Classes="settinglabel" Text="{l:T settings.audiobooks.enable}" />
+                  <controls:HelpDetails Summary="{l:T settings.audiobooks.enableHelp.short}" ButtonText="{l:T settings.details.sent}"
+                                        Subject="{l:T settings.audiobooks.enable}" Details="{l:T settings.audiobooks.enableHelp}" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled}"
+                              AutomationProperties.Name="{l:T settings.audiobooks.enable}" />
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding Servers}" IsVisible="{Binding IsEnabled}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:AudiobookServerRow">
+                  <Border Classes="settingrow">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                      <StackPanel>
+                        <TextBlock Classes="settinglabel" Text="{Binding Title}" TextWrapping="Wrap" />
+                        <TextBlock Classes="settinghelp" Text="{Binding State}" />
+                      </StackPanel>
+                      <Button Grid.Column="1" VerticalAlignment="Center" Content="{l:T audiobooks.signInAgain}" IsVisible="{Binding NeedsSignIn}"
+                              AutomationProperties.Name="{Binding SignInName}"
+                              Command="{Binding #AudiobooksSection.((vm:AudiobooksSettingsViewModel)DataContext).SignInCommand}" CommandParameter="{Binding}" />
+                      <Button Grid.Column="2" VerticalAlignment="Center" Content="{l:T settings.audiobooks.disconnect}"
+                              AutomationProperties.Name="{Binding DisconnectName}"
+                              Command="{Binding #AudiobooksSection.((vm:AudiobooksSettingsViewModel)DataContext).DisconnectCommand}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Classes="settingrow" IsVisible="{Binding IsEnabled}">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel>
+                  <TextBlock Classes="settinglabel" Text="{l:T settings.audiobooks.connect}" />
+                  <TextBlock Classes="settinghelp" Text="{l:T settings.audiobooks.connectHelp}" />
+                </StackPanel>
+                <Button Grid.Column="1" VerticalAlignment="Center" Content="{l:T audiobooks.connect.button}" Command="{Binding ConnectCommand}" />
+              </Grid>
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Podcasts: off by default; the help says what is sent and to whom. -->
+      <StackPanel Spacing="8" DataContext="{Binding Podcasts}" x:DataType="vm:PodcastSettingsViewModel"
+                  IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Podcasts}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.podcasts.header}" />
+        </StackPanel>
+        <Border Classes="settingsgroup">
+          <StackPanel>
+            <Border Classes="settingrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel>
+                  <TextBlock Classes="settinglabel" Text="{l:T settings.podcasts.enable}" />
+                  <controls:HelpDetails Summary="{l:T settings.podcasts.enableHelp.short}" ButtonText="{l:T settings.details.sent}"
+                                        Subject="{l:T settings.podcasts.enable}" Details="{l:T settings.podcasts.enableHelp}" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled}"
+                              AutomationProperties.Name="{l:T settings.podcasts.enable}" />
+              </Grid>
+            </Border>
+            <Border Classes="settingrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel>
+                  <TextBlock Classes="settinglabel" Text="{l:T settings.podcasts.downloads}" />
+                  <TextBlock Classes="settinghelp" Text="{Binding Used}" />
+                  <TextBlock Classes="settinghelp" Text="{Binding RemoveResult}" Foreground="{StaticResource Token.Brush.Text}"
+                             IsVisible="{Binding RemoveResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <Button Grid.Column="1" VerticalAlignment="Center" Content="{l:T settings.podcasts.removeAll}"
+                        Command="{Binding RemoveAllCommand}" />
+              </Grid>
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
       <StackPanel Spacing="8">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.discord.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Chat}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.discord.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -731,7 +853,10 @@
       </StackPanel>
 
       <StackPanel Spacing="8">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.lastfm.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.MusicNote}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.lastfm.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -778,7 +903,8 @@
             <Border Classes="settingrow">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.ColumnSpan="2">
-                  <TextBlock Classes="settinghelp" Text="{l:T settings.lastfm.disclosure}" />
+                  <controls:HelpDetails Summary="{l:T settings.lastfm.disclosure.short}" ButtonText="{l:T settings.details.sent}"
+                                        Subject="{l:T settings.lastfm.header}" Details="{l:T settings.lastfm.disclosure}" />
                 </StackPanel>
               </Grid>
             </Border>
@@ -790,7 +916,8 @@
                   <TextBlock Classes="settinglabel" Text="{l:T settings.lastfm.key.header}" />
                   <TextBlock Classes="settinghelp" Text="{Binding LastFmKeyStatus}"
                              Foreground="{StaticResource Token.Brush.Text}" />
-                  <TextBlock Classes="settinghelp" Text="{l:T settings.lastfm.key.help}" />
+                  <controls:HelpDetails Summary="{l:T settings.lastfm.key.help.short}" ButtonText="{l:T settings.details.more}"
+                                        Subject="{l:T settings.lastfm.key.header}" Details="{l:T settings.lastfm.key.help}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                   <Button Content="{l:T settings.lastfm.key.use}"
@@ -823,7 +950,8 @@
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel>
                   <TextBlock Classes="settinglabel" Text="{l:T settings.lastfm.stations}" />
-                  <TextBlock Classes="settinghelp" Text="{Binding LastFmStationsNote}" />
+                  <controls:HelpDetails Summary="{Binding LastFmStationsNote}" ButtonText="{l:T settings.details.sent}"
+                                        Subject="{l:T settings.lastfm.stations}" Details="{l:T settings.lastfm.stations.disclosure}" />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding LastFmStationsOnHome}"
                               IsEnabled="{Binding LastFmConnected}"
@@ -836,7 +964,10 @@
 
       <StackPanel Spacing="8" DataContext="{Binding ListenBrainz}" x:DataType="vm:ListenBrainzSettingsViewModel"
                   IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.listenbrainz.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Radio}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.listenbrainz.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -897,7 +1028,8 @@
             <Border Classes="settingrow">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.ColumnSpan="2">
-                  <TextBlock Classes="settinghelp" Text="{l:T settings.listenbrainz.disclosure}" />
+                  <controls:HelpDetails Summary="{l:T settings.listenbrainz.disclosure.short}" ButtonText="{l:T settings.details.sent}"
+                                        Subject="{l:T settings.listenbrainz.header}" Details="{l:T settings.listenbrainz.disclosure}" />
                 </StackPanel>
               </Grid>
             </Border>
@@ -941,7 +1073,8 @@
             <Border Classes="settingrow" IsVisible="{Binding Stations, Converter={x:Static ObjectConverters.IsNotNull}}">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.ColumnSpan="2">
-                  <TextBlock Classes="settinghelp" Text="{l:T settings.listenbrainz.stations.disclosure}" />
+                  <controls:HelpDetails Summary="{l:T settings.listenbrainz.stations.disclosure.short}" ButtonText="{l:T settings.details.sent}"
+                                        Subject="{l:T settings.listenbrainz.stations}" Details="{l:T settings.listenbrainz.stations.disclosure}" />
                 </StackPanel>
               </Grid>
             </Border>
@@ -950,7 +1083,8 @@
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel>
                   <TextBlock Classes="settinglabel" Text="{l:T settings.listenbrainz.createdFor}" />
-                  <TextBlock Classes="settinghelp" Text="{l:T settings.listenbrainz.createdFor.disclosure}" />
+                  <controls:HelpDetails Summary="{l:T settings.listenbrainz.createdFor.disclosure.short}" ButtonText="{l:T settings.details.sent}"
+                                        Subject="{l:T settings.listenbrainz.createdFor}" Details="{l:T settings.listenbrainz.createdFor.disclosure}" />
                 </StackPanel>
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding Stations.CreatedForOnHome, FallbackValue=False}"
                               IsEnabled="{Binding Stations.Connected, FallbackValue=False}"
@@ -965,7 +1099,10 @@
            on exposes; the code and link show only while it listens. -->
       <StackPanel Spacing="8" DataContext="{Binding Remote}" x:DataType="vm:RemoteSettingsViewModel"
                   IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.remote.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Phone}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.remote.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -1008,7 +1145,8 @@
             <Border Classes="settingrow">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.ColumnSpan="2">
-                  <TextBlock Classes="settinghelp" Text="{l:T settings.remote.disclosure}" />
+                  <controls:HelpDetails Summary="{l:T settings.remote.disclosure.short}" ButtonText="{l:T settings.details.more}"
+                                        Subject="{l:T settings.remote.enabled}" Details="{l:T settings.remote.disclosure}" />
                 </StackPanel>
               </Grid>
             </Border>
@@ -1020,7 +1158,10 @@
            is shown without its key (the screen may be on stream); Copy carries it. -->
       <StackPanel Spacing="8" DataContext="{Binding Overlay}" x:DataType="vm:OverlaySettingsViewModel"
                   IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.overlay.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Overlay}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.overlay.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -1083,7 +1224,8 @@
             <Border Classes="settingrow">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.ColumnSpan="2">
-                  <TextBlock Classes="settinghelp" Text="{l:T settings.overlay.disclosure}" />
+                  <controls:HelpDetails Summary="{l:T settings.overlay.disclosure.short}" ButtonText="{l:T settings.details.more}"
+                                        Subject="{l:T settings.overlay.enabled}" Details="{l:T settings.overlay.disclosure}" />
                 </StackPanel>
               </Grid>
             </Border>
@@ -1092,7 +1234,10 @@
       </StackPanel>
 
       <StackPanel Spacing="8">
-        <TextBlock Classes="settingsheader" Text="{l:T settings.updates.header}" />
+        <StackPanel Classes="settingshead">
+          <PathIcon Data="{StaticResource Icon.Refresh}" />
+          <TextBlock Classes="settingsheader" Text="{l:T settings.updates.header}" />
+        </StackPanel>
         <Border Classes="settingsgroup">
           <StackPanel>
             <Border Classes="settingrow">
@@ -1130,6 +1275,15 @@
     <ListBox x:Name="SectionList" Grid.Row="1" Classes="sections" IsVisible="False"
              HorizontalAlignment="Right" VerticalAlignment="Top" Width="200" Margin="0,0,12,0"
              Background="Transparent" SelectionMode="Single" AutoScrollToSelectedItem="False"
-             AutomationProperties.Name="{l:T settings.sections}" />
+             AutomationProperties.Name="{l:T settings.sections}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="views:SettingsSectionEntry">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <PathIcon Data="{Binding Icon}" Width="16" Height="16" />
+            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
   </Grid>
 </UserControl>

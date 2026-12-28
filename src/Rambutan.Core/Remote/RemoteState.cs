@@ -7,7 +7,8 @@ namespace Rambutan.Core.Remote;
 /// <param name="Playback">"stopped", "loading", "playing", "paused", "buffering"
 /// or "faulted": <see cref="Playback.PlaybackState"/> in lower case.</param>
 /// <param name="PositionMs">Where the track was when this state was taken. A
-/// client advances it itself while <paramref name="Playback"/> is "playing";
+/// client advances it itself while <paramref name="Playback"/> is "playing", at
+/// <paramref name="Rate"/>;
 /// a new state arrives whenever the real position leaves that estimate.</param>
 /// <param name="WaitingForNetwork">The track lost the network and waits for it.</param>
 /// <param name="QueueVersion">Counts the queue's changes (its tracks, their order,
@@ -16,6 +17,8 @@ namespace Rambutan.Core.Remote;
 /// this changes.</param>
 /// <param name="Accent">The app's accent as #RRGGBB, already readable on a dark
 /// surface, so the remote matches the app.</param>
+/// <param name="Rate">How much of the track plays in a second: other than 1 only
+/// for an episode or a book.</param>
 public sealed record RemoteState(
     string Playback,
     RemoteTrack? Track,
@@ -24,7 +27,8 @@ public sealed record RemoteState(
     double Volume,
     bool WaitingForNetwork,
     long QueueVersion = 0,
-    string Accent = RemoteState.DefaultAccent)
+    string Accent = RemoteState.DefaultAccent,
+    double Rate = 1.0)
 {
     public const string DefaultAccent = "#FF4E45";
 

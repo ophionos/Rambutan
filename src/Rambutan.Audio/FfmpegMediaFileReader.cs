@@ -128,10 +128,24 @@ public sealed unsafe class FfmpegMediaFileReader : IMediaFileReader
     private static bool Open(string path, AVFormatContext** format)
     {
         var detected = Detect(path);
-        if (ffmpeg.avformat_open_input(format, path, detected, null) >= 0)
+        if (Open(path, detected, format))
             return true;
         // A sniff that guessed wrong: let libav look for itself.
-        return detected is not null && ffmpeg.avformat_open_input(format, path, null, null) >= 0;
+        return detected is not null && Open(path, null, format);
+    }
+
+    private static bool Open(string path, AVInputFormat* detected, AVFormatContext** format)
+    {
+        AVDictionary* options = null;
+        ffmpeg.av_dict_set(&options, "format_whitelist", FfmpegDecoder.FileFormats, 0);
+        try
+        {
+            return ffmpeg.avformat_open_input(format, path, detected, &options) >= 0;
+        }
+        finally
+        {
+            ffmpeg.av_dict_free(&options);
+        }
     }
 
     /// <summary>The format from the bytes after any ID3v2 tag; null when no format

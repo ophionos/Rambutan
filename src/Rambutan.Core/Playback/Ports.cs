@@ -32,7 +32,38 @@ public interface IRadioSource
 /// <param name="LoudnessDb">Track loudness relative to the platform reference in
 /// dB (positive = louder), when the source could recover it. Feeds volume
 /// normalization.</param>
-public sealed record ResolvedMedia(string Url, string AudioCodec, double? LoudnessDb = null);
+/// <param name="Segments">For one recording in several files (an audiobook), the files
+/// in order on its timeline; <paramref name="Url"/> is then the first one's.</param>
+/// <param name="Headers">HTTP request headers the media's server needs. They may hold
+/// credentials: never log them. With any but a User-Agent, redirects aren't followed.</param>
+public sealed record ResolvedMedia(
+    string Url, string AudioCodec, double? LoudnessDb = null,
+    IReadOnlyList<MediaSegment>? Segments = null,
+    IReadOnlyDictionary<string, string>? Headers = null);
+
+/// <summary>One file of a recording that comes in several.</summary>
+/// <param name="Start">Where it begins on the recording's timeline.</param>
+public sealed record MediaSegment(string Url, TimeSpan Start, TimeSpan Duration)
+{
+    /// <summary>The segment that plays at <paramref name="position"/>: the first for
+    /// a position before them all, the last for one past the end.</summary>
+    public static int IndexAt(IReadOnlyList<MediaSegment> segments, TimeSpan position)
+    {
+        for (var i = segments.Count - 1; i > 0; i--)
+        {
+            if (segments[i].Start <= position)
+                return i;
+        }
+        return 0;
+    }
+}
+
+/// <summary>
+/// No audio output could be opened. It says nothing about the track, and the next
+/// one would fail the same way, so the queue stays where it is.
+/// </summary>
+public sealed class OutputUnavailableException(string message, Exception? inner = null)
+    : Exception(message, inner);
 
 /// <summary>
 /// The player couldn't open the source at all (HTTP denial, dead URL, unreadable
@@ -89,6 +120,10 @@ public interface IAudioPlayer
     /// </summary>
     Task<SeekResult> SeekAsync(TimeSpan position, CancellationToken ct = default);
 
+    /// <summary>Changes how fast the current track plays, at once, when it is still
+    /// the one <paramref name="key"/> names.</summary>
+    void SetSpeed(string key, double speed);
+
     void Pause();
     void Resume();
     void Stop();
@@ -102,9 +137,14 @@ public interface IAudioPlayer
 /// <param name="Key">Opaque identity minted by the coordinator; echoed back in events.</param>
 /// <param name="LoudnessDb">Normalization input: the engine attenuates
 /// tracks louder than reference; null plays at unity gain.</param>
+/// <param name="Speed">How fast it plays, the pitch kept; 1 is as recorded.</param>
+/// <param name="Segments">As <see cref="ResolvedMedia.Segments"/>.</param>
+/// <param name="Headers">As <see cref="ResolvedMedia.Headers"/>.</param>
 public sealed record AudioTrackRequest(
     string Key, string Url, string DisplayName, TimeSpan? Duration, TimeSpan StartAt,
-    double? LoudnessDb = null);
+    double? LoudnessDb = null, double Speed = 1.0,
+    IReadOnlyList<MediaSegment>? Segments = null,
+    IReadOnlyDictionary<string, string>? Headers = null);
 
 public abstract record AudioPlayerEvent;
 

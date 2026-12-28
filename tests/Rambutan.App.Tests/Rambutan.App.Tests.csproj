@@ -28,6 +28,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Its fake feeds' server. -->
+    <Compile Include="..\Rambutan.Spoken.Tests\PodcastTestSupport.cs" Link="PodcastTestSupport.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Rambutan.App\Rambutan.App.csproj" />
   </ItemGroup>
 

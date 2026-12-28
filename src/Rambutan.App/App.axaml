@@ -17,6 +17,7 @@
         <!-- Stock FluentTheme; the accent it reads is pinned in Resources above. -->
         <FluentTheme />
         <StyleInclude Source="avares://Rambutan.App/Styles/Icons.axaml" />
+        <StyleInclude Source="avares://Rambutan.App/Styles/Stock.axaml" />
         <StyleInclude Source="avares://Rambutan.App/Styles/Controls.axaml" />
         <StyleInclude Source="avares://Rambutan.App/Styles/Browse.axaml" />
     </Application.Styles>

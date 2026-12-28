@@ -150,6 +150,7 @@ public sealed class LocalFileIndexTests : IDisposable
         await library.ScanAsync();
 
         Assert.Equal((1, 1, 1), library.Counts());
+        Assert.Equal(["bad.mp3"], library.UnreadableNames(3));
     }
 
     [Fact]
@@ -229,6 +230,22 @@ public sealed class LocalFileIndexTests : IDisposable
 
         Assert.Equal([download, copy], library.Files().Select(f => f.Path).Order());
         Assert.Equal(1, raised);
+    }
+
+    [Fact]
+    public async Task AnIndexSavedWithAByteOrderMark_AndNamesInAnyScript_StillLoads()
+    {
+        Write("ライト.mp3", "Été");
+        using (var library = Library())
+            await library.ScanAsync();
+        var path = Path.Combine(_data, "local-index.json");
+        File.WriteAllText(path, File.ReadAllText(path), new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+
+        using var again = Library();
+
+        var file = Assert.Single(again.Files());
+        Assert.EndsWith("ライト.mp3", file.Path);
+        Assert.False(File.Exists(path + ".unreadable"));
     }
 
     [Fact]

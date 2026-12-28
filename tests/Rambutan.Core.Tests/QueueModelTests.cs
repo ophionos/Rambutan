@@ -19,6 +19,69 @@ public class QueueModelTests
         Assert.Equal(1, queue.CurrentIndex);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ClearUpcoming_KeepsWhatPlaysAndPlayed_AndPutBackUndoesIt(bool shuffle)
+    {
+        var queue = new QueueModel(new Random(3));
+        queue.SetQueue("abcdef".Select(c => TestTracks.Track(c.ToString())));
+        queue.JumpTo(1);
+        queue.SetShuffle(shuffle);
+        queue.AppendAutoplay(queue.Items[^1], [TestTracks.Track("r1"), TestTracks.Track("r2")]);
+        var before = queue.Snapshot();
+
+        var cleared = queue.ClearUpcoming()!;
+        Assert.Equal(6, cleared.Count);
+        Assert.Equal(before.Tracks.Take(2), queue.Items);
+        Assert.Null(queue.ClearUpcoming());
+
+        Assert.True(queue.PutBack(cleared));
+        var after = queue.Snapshot();
+        Assert.Equal(before.Tracks, after.Tracks);
+        Assert.Equal(before.ShuffleRanks, after.ShuffleRanks);
+        Assert.Equal(before.AutoplayIndices, after.AutoplayIndices);
+        Assert.Equal(1, after.CurrentIndex);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Take_AndPutBack_LeaveTheQueueAsItWas(bool shuffle)
+    {
+        var queue = new QueueModel(new Random(5));
+        queue.SetShuffle(shuffle);
+        queue.SetQueue("abcde".Select(c => TestTracks.Track(c.ToString())));
+        queue.JumpTo(2);
+        var before = queue.Snapshot();
+        foreach (var i in (int[])[0, 1, 3, 4])
+        {
+            Assert.True(queue.PutBack(queue.Take(i)!));
+            Assert.Equal(before.Tracks, queue.Items);
+            Assert.Equal(before.ShuffleRanks, queue.Snapshot().ShuffleRanks);
+            Assert.Equal(2, queue.CurrentIndex);
+        }
+        Assert.Null(queue.Take(2));
+    }
+
+    [Fact]
+    public void PutBack_AfterTheMusicMovedOn_GoesAheadOfIt_AndNeverIntoAnotherQueue()
+    {
+        var queue = Queue("a", "b", "c");
+        var cleared = queue.ClearUpcoming()!;
+        queue.Enqueue(TestTracks.Track("x"));
+        queue.Enqueue(TestTracks.Track("y"));
+        queue.NextTrack(TrackEndReason.Natural);
+        Assert.True(queue.PutBack(cleared));
+        Assert.Equal(["a", "x", "b", "c", "y"], queue.Items.Select(t => t.VideoId));
+        Assert.Equal("x", queue.Current!.VideoId);
+
+        cleared = queue.ClearUpcoming()!;
+        queue.SetQueue([TestTracks.Track("z")]);
+        Assert.False(queue.PutBack(cleared));
+        Assert.Single(queue.Items);
+    }
+
     [Fact]
     public void NextTrack_Advances_AndStopsAtEnd()
     {

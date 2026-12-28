@@ -68,9 +68,9 @@ public static class RovingFocus
     /// </summary>
     public static InputElement? Target(Visual container, InputElement from, Key key)
     {
-        // A grid that builds only the cards in view has to build the ones this key
+        // A panel that builds only the cards in view has to build the ones this key
         // can reach, and its other stops are no neighbours of this one.
-        var stops = container is ItemsControl { ItemsPanelRoot: VirtualizingCardPanel panel } &&
+        var stops = container is ItemsControl { ItemsPanelRoot: RecyclingPanel panel } &&
                     panel.Reachable(from, key) is { } cards
             ? cards.SelectMany(Stops).ToList()
             : Stops(container);

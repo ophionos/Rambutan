@@ -79,7 +79,7 @@ public sealed class LocalFilesSettingsTests : IDisposable
         Assert.True(_vm.HasFolders);
         Assert.Equal(Music, Assert.Single(_vm.Folders).Path);
         Assert.Equal("1 music file", _vm.Status);
-        Assert.Equal("1 file couldn't be read as music.", _vm.Problems);
+        Assert.Equal("1 file couldn't be read as music: b.mp3.", _vm.Problems);
     }
 
     [Fact]

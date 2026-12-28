@@ -400,6 +400,6 @@ public class HomeStationsSettingTests
 
         Assert.False(page.LastFmConnected);
         Assert.StartsWith(Strings.Get("settings.lastfm.stations.needsAccount"), page.LastFmStationsNote);
-        Assert.Contains(Strings.Get("settings.lastfm.stations.disclosure"), page.LastFmStationsNote);
+        Assert.Contains(Strings.Get("settings.lastfm.stations.short"), page.LastFmStationsNote);
     }
 }

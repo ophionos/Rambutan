@@ -288,6 +288,32 @@ public class SearchGroupingTests
     });
 
     [Fact]
+    public void AnotherFiltersResults_StartAtTheTop() => Headless.Run(() =>
+    {
+        AccessibleNames.Install();
+        ShellResources.Ensure();
+        CatalogEntry[] songs = [.. Enumerable.Range(0, 60).Select(i => Song($"s{i}"))];
+        var vm = Searched(songs);
+        var view = new Rambutan.App.Views.SearchPage { DataContext = vm };
+        var window = Settled(new Window { Width = 1000, Height = 500, DataContext = new MainViewModel(), Content = view });
+        var scroller = view.GetVisualDescendants().OfType<ScrollViewer>().Single(v => v.Name == "ResultsScroller");
+        scroller.ScrollToEnd();
+        window.UpdateLayout();
+        Assert.True(scroller.Offset.Y > 500);
+
+        Inline(() =>
+        {
+            vm.SelectedTab = vm.Tabs.Single(t => t.Filter == SearchFilter.Songs);
+            _catalog.Searches[^1].Result.TrySetResult(songs);
+        });
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(0, scroller.Offset.Y);
+        window.Close();
+    });
+
+    [Fact]
     public void ArrowDown_FromAGroupsLastRow_ReachesTheNextGroupsFirstRow() => Headless.Run(() =>
     {
         AccessibleNames.Install();

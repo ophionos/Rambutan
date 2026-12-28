@@ -30,10 +30,11 @@ public partial class PlaylistPage : UserControl
         // Continuation-driven infinite scroll: fetch when the list nears its end.
         // Extent changes raise this too, so a first page too short to scroll
         // keeps loading. A failed page waits for its Try again instead of
-        // re-firing on every scroll tick, as in the Library.
+        // re-firing on every scroll tick, as in the Library. A filter or a sort
+        // loads every page itself, however short its list is.
         TrackList.AddHandler(ScrollViewer.ScrollChangedEvent, (_, _) =>
         {
-            if (DataContext is not PlaylistPageViewModel { HasMore: true, LoadError: null } vm ||
+            if (DataContext is not PlaylistPageViewModel { HasMore: true, LoadError: null, Find.IsActive: false } vm ||
                 TrackList.Scroll is not ScrollViewer scroll)
             {
                 return;

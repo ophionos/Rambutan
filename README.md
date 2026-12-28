@@ -112,12 +112,18 @@ Stats page shows a sample play log.</sub>
 **Listen**
 - Search, Home, Moods & genres, albums, artists, playlists, radio and your
   library, with likes, saves and playlist editing.
+- Find a song in a long playlist or in your library as you type (Ctrl+F), and
+  sort the list. What plays is what you see, in that order.
 - Your YouTube Music history, under Library, grouped as YouTube Music groups
   it. You can remove a song from it.
 - Gapless playback, crossfade, volume normalization and a 10-band equalizer.
-- A queue you can reorder, restored when you start the app again.
+- A queue you can reorder and clear, with undo, restored when you start the app
+  again.
 - A choice of output device.
 - Pin albums and playlists to the sidebar.
+- **Podcasts**, if you turn them on: follow shows by search, feed address or an
+  OPML file, and pick up each episode where you left it, with chapters, a speed
+  of its own, a sleep timer and downloads. No account needed.
 
 **Now Playing**
 - The artwork and the lyrics side by side, or either one alone, over a
@@ -166,6 +172,9 @@ Stats page shows a sample play log.</sub>
 - **Discord:** show what you are listening to in your status.
 - **Spotify import (experimental):** bring your playlists over from Spotify's
   data export, a CSV of songs, or public share links.
+- **Audiobooks:** play the books on your own Audiobookshelf (2.26 or later) or
+  BookOrbit (3.0 or later) server, with chapters, a speed of their own, and your
+  place kept in step with the server.
 
 **Your desktop**
 - Media keys and the system's media controls (Windows media overlay, MPRIS on

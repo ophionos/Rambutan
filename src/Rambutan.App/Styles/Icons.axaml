@@ -45,9 +45,22 @@
     <StreamGeometry x:Key="Icon.ArrowUp">M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
     <StreamGeometry x:Key="Icon.ArrowDown">M20 12l-1.41-1.41L13 16.17V4h-2v12.17l-5.58-5.59L4 12l8 8 8-8zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
     <!-- Material "history": a clock with a turning arrow, for recent searches. -->
+    <StreamGeometry x:Key="Icon.Podcasts">M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM5 11h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.93V21h-2v-3.07A7 7 0 0 1 5 11zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Audiobooks">M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h3v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h3a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.SleepTimer">M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36A5.39 5.39 0 0 1 12 6.35 5.4 5.4 0 0 1 13.36 3.1 8.9 8.9 0 0 0 12 3zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Chapters">M4 5h2v2H4zM8 5h12v2H8zM4 11h2v2H4zM8 11h12v2H8zM4 17h2v2H4zM8 17h12v2H8zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.SkipBack">M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.SkipForward">M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
     <StreamGeometry x:Key="Icon.Stats">M4 10h4v10H4zM10 4h4v16h-4zM16 13h4v7h-4zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
     <StreamGeometry x:Key="Icon.History">M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
     <StreamGeometry x:Key="Icon.Close">M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Check">M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <!-- The window's own buttons, drawn to the weight of the icons at the title
+         bar's other end. -->
+    <StreamGeometry x:Key="Icon.WindowMinimize">M6 11.25h12a.75.75 0 0 1 0 1.5H6a.75.75 0 0 1 0-1.5zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.WindowMaximize">F0M8 5.5h8A2.5 2.5 0 0 1 18.500 8v8A2.5 2.5 0 0 1 16 18.500H8A2.5 2.5 0 0 1 5.500 16V8A2.5 2.5 0 0 1 8 5.500zM8 7A1 1 0 0 0 7 8v8A1 1 0 0 0 8 17h8A1 1 0 0 0 17 16V8A1 1 0 0 0 16 7zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.WindowRestore">F0M7.500 9h5A2.500 2.500 0 0 1 15 11.500v5A2.500 2.500 0 0 1 12.500 19h-5A2.500 2.500 0 0 1 5 16.500v-5A2.500 2.500 0 0 1 7.500 9zM7.500 10.500A1 1 0 0 0 6.500 11.500v5A1 1 0 0 0 7.500 17.500h5A1 1 0 0 0 13.500 16.500v-5A1 1 0 0 0 12.500 10.500zM9.500 7.500A2.500 2.500 0 0 1 12 5h4.500A2.500 2.500 0 0 1 19 7.500V12A2.500 2.500 0 0 1 16.500 14.500V13A1 1 0 0 0 17.500 12V7.500A1 1 0 0 0 16.500 6.500H12A1 1 0 0 0 11 7.500zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.WindowClose">M7.280 6.220a.75.75 0 0 0-1.060 1.060L10.940 12l-4.720 4.720a.75.75 0 1 0 1.060 1.060L12 13.060l4.720 4.720a.75.75 0 1 0 1.060-1.060L13.060 12l4.720-4.720a.75.75 0 0 0-1.060-1.060L12 10.940zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
     <StreamGeometry x:Key="Icon.ArrowBack">M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
     <StreamGeometry x:Key="Icon.ArrowForward">M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8-8-8zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
     <StreamGeometry x:Key="Icon.Add">M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
@@ -82,6 +95,14 @@
     <StreamGeometry x:Key="Icon.MusicNote">M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z M0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
     <StreamGeometry x:Key="Icon.Subscribe">M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z M0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
     <StreamGeometry x:Key="Icon.Subscribed">M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z M0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <!-- Settings' sections, beside those that share an icon with a page. -->
+    <StreamGeometry x:Key="Icon.Computer">M3 4h18v12H3zM5 6v8h14V6zM8 18h8v2H8zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Appearance">M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18zM12 5v14a7 7 0 0 0 0-14zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Language">F1 M12 3a9 9 0 0 1 0 18a9 9 0 0 1 0-18zM12 4.8a7.2 7.2 0 0 0 0 14.4a7.2 7.2 0 0 0 0-14.4zM12 3a4.4 9 0 0 1 0 18a4.4 9 0 0 1 0-18zM12 4.8a2.7 7.2 0 0 0 0 14.4a2.7 7.2 0 0 0 0-14.4zM4 11.1h16v1.8H4zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Behavior">M3 6h9v2H3zM16 6h5v2h-5zM13 4h2v6h-2zM3 16h5v2H3zM12 16h9v2h-9zM9 14h2v6H9zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Chat">M3 4h18v13H9l-6 4zM5 6v11.3L8.3 15H19V6zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Phone">M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM8 5v12h8V5zM11 18.5h2v2h-2zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
+    <StreamGeometry x:Key="Icon.Overlay">M3 5h18v14H3zM5 7v10h14V7zM6.5 12.5h7v3h-7zM0 0h.01v.01H0zM23.99 23.99h.01v.01h-.01z</StreamGeometry>
   </Styles.Resources>
 
   <Style Selector="Button.icon">

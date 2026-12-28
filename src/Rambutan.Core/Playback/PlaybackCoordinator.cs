@@ -2,6 +2,7 @@ using Rambutan.Core.Diagnostics;
 using Rambutan.Core.Models;
 using Rambutan.Core.Queue;
 using Rambutan.Core.Settings;
+using Rambutan.Core.Spoken;
 
 namespace Rambutan.Core.Playback;
 
@@ -67,6 +68,9 @@ public sealed class PlaybackCoordinator : IDisposable
     private readonly HashSet<string> _playedThisSession = [];
     private (TrackInfo Seed, Task<IReadOnlyList<TrackInfo>> Fetch)? _autoplayFetch;
     private string? _autoplayAheadKey;
+
+    // Clearing the queue ends a fetch-ahead still waiting for its answer.
+    private int _autoplayAheadVersion;
     private readonly PlayerStateMachine _machine = new();
     private readonly object _sync = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -86,6 +90,11 @@ public sealed class PlaybackCoordinator : IDisposable
 
     private bool _crossfadeStarted;
     private bool _recoveryAttempted;
+    private TimeSpan _recoveredAt;
+
+    /// <summary>A recovered track that has played on this long may be recovered again:
+    /// a book outlives its URL, or its sign-in, more than once.</summary>
+    private static readonly TimeSpan RecoveryHeld = TimeSpan.FromSeconds(30);
 
     /// <summary>The track a seek last landed on, and the decode chain it put that
     /// track on: progress from any other chain of the same key is stale.</summary>
@@ -115,6 +124,14 @@ public sealed class PlaybackCoordinator : IDisposable
     private string? _disarmedKey;
     private TrackInfo? _disarmedTrack;
 
+    private bool _stopAfterCurrent;
+    private double _volume;
+    private int _fade;
+
+    /// <summary>How far Previous goes back in an episode or a book without chapters:
+    /// starting hours of it over is never what a press means.</summary>
+    public static readonly TimeSpan SpokenSkipBack = TimeSpan.FromSeconds(15);
+
     public PlaybackCoordinator(
         IStreamSource streams, IAudioPlayer player, QueueModel queue, PlaybackSettings settings,
         IRadioSource? radio = null, Func<TimeSpan, CancellationToken, Task>? delay = null)
@@ -125,8 +142,10 @@ public sealed class PlaybackCoordinator : IDisposable
         _player = player;
         _queue = queue;
         _settings = settings;
-        _player.Volume = Math.Clamp(settings.Volume, 0.0, 1.0);
+        _volume = Math.Clamp(settings.Volume, 0.0, 1.0);
+        _player.Volume = _volume;
         _player.EventRaised += OnPlayerEvent;
+        _queue.Changed += OnQueueChanged;
         _machine.StateChanged += s => StateChanged?.Invoke(s);
     }
 
@@ -140,12 +159,13 @@ public sealed class PlaybackCoordinator : IDisposable
 
     public double Volume
     {
-        get => _player.Volume;
+        get => _volume;
         set
         {
             var clamped = Math.Clamp(value, 0.0, 1.0);
-            if (clamped == _player.Volume)
+            if (clamped == _volume)
                 return;
+            _volume = clamped;
             _player.Volume = clamped;
             _settings.Volume = clamped;
             VolumeChanged?.Invoke(clamped);
@@ -163,6 +183,65 @@ public sealed class PlaybackCoordinator : IDisposable
     /// failed autoplay. Unset, such a track always stops it.
     /// </summary>
     public Func<TrackInfo, CancellationToken, Task<string?>>? RadioSeedFor { get; set; }
+
+    /// <summary>Where episodes and books start and what chapters they have. Unset,
+    /// they start from the beginning, without chapters.</summary>
+    public ISpokenPlayback? Spoken { get; set; }
+
+    /// <summary>How fast episodes and books play, their pitch kept; music always plays
+    /// as recorded. Applies at once.</summary>
+    public double SpokenSpeed
+    {
+        get => _settings.SpokenSpeed;
+        set
+        {
+            var speed = PlaybackSettings.ClampSpeed(value);
+            lock (_sync)
+            {
+                if (speed == _settings.SpokenSpeed)
+                    return;
+                _settings.SpokenSpeed = speed;
+                if (_currentKey is { } key && SpokenIds.IsSpoken(_currentTrack?.VideoId))
+                    _player.SetSpeed(key, speed);
+            }
+            SpokenSpeedChanged?.Invoke(speed);
+        }
+    }
+
+    public event Action<double>? SpokenSpeedChanged;
+
+    /// <summary>
+    /// Playback stops when the current track ends, with the queue on the one after
+    /// it. Clears itself then (<see cref="StoppedAfterCurrent"/>).
+    /// </summary>
+    public bool StopAfterCurrent
+    {
+        get { lock (_sync) return _stopAfterCurrent; }
+        set
+        {
+            lock (_sync)
+            {
+                if (_stopAfterCurrent == value)
+                    return;
+                _stopAfterCurrent = value;
+                // During a skip fade the current track is already the next one: it
+                // is that one's end that counts, and nothing follows it yet.
+                if (value && !_skipAdvancedQueue && _nextKey is not null)
+                {
+                    _disarmedKey = _nextKey;
+                    _disarmedTrack = _nextTrack;
+                    _nextKey = null;
+                    _nextTrack = null;
+                    _crossfadeStarted = false;
+                    _player.ClearNext();
+                }
+            }
+            if (!value)
+                RearmPreloadIfIdle();
+        }
+    }
+
+    public event Action? StoppedAfterCurrent;
 
     public event Action<PlaybackState>? StateChanged;
     public event Action<TrackInfo?>? NowPlayingChanged;
@@ -188,11 +267,17 @@ public sealed class PlaybackCoordinator : IDisposable
 
     public Task PlayQueueAsync(
         IReadOnlyList<TrackInfo> tracks, int startIndex = 0, CancellationToken ct = default) =>
+        PlayQueueAsync(tracks, startIndex, startAt: null, ct);
+
+    /// <param name="startAt">Where the first one starts; null leaves it to the track:
+    /// an episode or a book goes on where it was left, anything else begins.</param>
+    public Task PlayQueueAsync(
+        IReadOnlyList<TrackInfo> tracks, int startIndex, TimeSpan? startAt, CancellationToken ct = default) =>
         RunCommandAsync(async (seq, token) =>
         {
             _queue.SetQueue(tracks, startIndex);
             if (!IsSuperseded(seq))
-                await PlayCurrentAsync(TimeSpan.Zero, seq, token);
+                await PlayCurrentAsync(startAt, seq, token);
         }, ct);
 
     /// <summary>
@@ -208,21 +293,34 @@ public sealed class PlaybackCoordinator : IDisposable
             var current = _queue.CurrentIndex;
             _queue.EnqueueNextRange(tracks);
             if (_queue.JumpTo(current < 0 ? 0 : current + 1) is not null && !IsSuperseded(seq))
-                await PlayCurrentAsync(TimeSpan.Zero, seq, token);
+                await PlayCurrentAsync(null, seq, token);
         }, ct);
 
     /// <summary>Plays the queue's track at <paramref name="queueIndex"/>, from
-    /// <paramref name="startAt"/> (a lyric line picked before anything was loaded).</summary>
-    public Task JumpToAsync(int queueIndex, TimeSpan startAt = default, CancellationToken ct = default) =>
+    /// <paramref name="startAt"/> (a lyric line picked before anything was loaded); null
+    /// as in <see cref="PlayQueueAsync(IReadOnlyList{TrackInfo}, int, TimeSpan?, CancellationToken)"/>.</summary>
+    public Task JumpToAsync(int queueIndex, TimeSpan? startAt = null, CancellationToken ct = default) =>
         RunCommandAsync(async (seq, token) =>
         {
             if (_queue.JumpTo(queueIndex) is not null && !IsSuperseded(seq))
                 await PlayCurrentAsync(startAt, seq, token);
         }, ct);
 
-    public Task NextAsync(CancellationToken ct = default) =>
-        RunCommandAsync(async (seq, token) =>
+    /// <summary>The next track, or in an episode or a book with a chapter after this
+    /// one, that chapter.</summary>
+    public Task NextAsync(CancellationToken ct = default)
+    {
+        if (SeekWhileWaitingTo(forward: true))
+            return Task.CompletedTask;
+
+        return RunCommandAsync(async (seq, token) =>
         {
+            if (SpokenTarget(forward: true) is { } chapter)
+            {
+                await SeekCoreAsync(chapter, token);
+                return;
+            }
+
             // Fade-into-next: reuses the armed successor and
             // the promotion path; only the newest command may start one.
             if (!IsSuperseded(seq) && TryBeginSkipFade())
@@ -231,7 +329,7 @@ public sealed class PlaybackCoordinator : IDisposable
             if (_queue.NextTrack(TrackEndReason.Manual) is not null)
             {
                 if (!IsSuperseded(seq))
-                    await PlayCurrentAsync(TimeSpan.Zero, seq, token);
+                    await PlayCurrentAsync(null, seq, token);
             }
             // Next on the last track: autoplay continues from it, as when it ends.
             // The track keeps playing while the radio is fetched, and keeps
@@ -240,12 +338,53 @@ public sealed class PlaybackCoordinator : IDisposable
                      await TryContinueWithAutoplayAsync(TrackEndReason.Manual, token) &&
                      !IsSuperseded(seq))
             {
-                await PlayCurrentAsync(TimeSpan.Zero, seq, token);
+                await PlayCurrentAsync(null, seq, token);
             }
         }, ct);
+    }
 
+    /// <summary>
+    /// Where Next or Previous goes within the episode or book that plays: a
+    /// chapter's start, or for Previous without chapters, a little back. Null when it
+    /// means another track.
+    /// </summary>
+    private TimeSpan? SpokenTarget(bool forward)
+    {
+        lock (_sync)
+        {
+            if (_currentTrack is not { } track || !SpokenIds.IsSpoken(track.VideoId)
+                || _machine.State is not (PlaybackState.Playing or PlaybackState.Paused or PlaybackState.Buffering))
+                return null;
+            var chapters = Spoken?.ChaptersOf(track) ?? [];
+            if (forward)
+                return Chapters.Next(chapters, _position);
+            if (chapters.Count > 0)
+                return Chapters.Previous(chapters, _position);
+            return _position <= PreviousRestartsThreshold ? null
+                : _position > SpokenSkipBack ? _position - SpokenSkipBack : TimeSpan.Zero;
+        }
+    }
+
+    /// <summary>A command would end the wait for the network, so a move within the
+    /// waiting track only changes where it resumes.</summary>
+    private bool SeekWhileWaitingTo(bool forward)
+    {
+        lock (_sync)
+        {
+            if (!_waitingForNetwork || SpokenTarget(forward) is not { } target)
+                return false;
+            SeekWhileWaiting(target);
+            return true;
+        }
+    }
+
+    /// <summary>The track before, or the start of this one from a few seconds in. In an
+    /// episode or a book, the chapter before, or a little back.</summary>
     public Task PreviousAsync(CancellationToken ct = default)
     {
+        if (SeekWhileWaitingTo(forward: false))
+            return Task.CompletedTask;
+
         // Restarting a track that waits for the network is a seek, not a command:
         // a command would end the wait and leave the track dead.
         lock (_sync)
@@ -259,6 +398,12 @@ public sealed class PlaybackCoordinator : IDisposable
 
         return RunCommandAsync(async (seq, token) =>
         {
+            if (SpokenTarget(forward: false) is { } chapter)
+            {
+                await SeekCoreAsync(chapter, token);
+                return;
+            }
+
             TimeSpan position;
             bool skipping;
             lock (_sync)
@@ -277,7 +422,7 @@ public sealed class PlaybackCoordinator : IDisposable
             }
 
             if (!IsSuperseded(seq))
-                await PlayCurrentAsync(TimeSpan.Zero, seq, token);
+                await PlayCurrentAsync(null, seq, token);
         }, ct);
     }
 
@@ -300,6 +445,51 @@ public sealed class PlaybackCoordinator : IDisposable
                 return;
             _machine.TransitionTo(PlaybackState.Playing);
             _player.Resume();
+        }
+    }
+
+    /// <summary>
+    /// Turns the sound down over <paramref name="duration"/>, pauses, and puts the
+    /// volume back. A command, a pause or the token meanwhile leaves playback as it is,
+    /// at its volume. <see cref="Volume"/> doesn't change.
+    /// </summary>
+    /// <returns>Whether it paused.</returns>
+    public async Task<bool> FadeOutAndPauseAsync(TimeSpan duration, CancellationToken ct = default)
+    {
+        var fade = Interlocked.Increment(ref _fade);
+        int version;
+        lock (_sync) version = _commandVersion;
+        var step = TimeSpan.FromMilliseconds(100);
+        var steps = Math.Max(1, (int)(duration / step));
+        try
+        {
+            for (var i = 1; i <= steps; i++)
+            {
+                await _delay(step, ct);
+                if (!GoesOn())
+                    return false;
+                // Squared: loudness is heard closer to even than a straight line down.
+                var left = 1.0 - i / (double)steps;
+                _player.Volume = _volume * left * left;
+            }
+            Pause();
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
+        finally
+        {
+            if (Volatile.Read(ref _fade) == fade)
+                _player.Volume = _volume;
+        }
+
+        bool GoesOn()
+        {
+            lock (_sync)
+                return version == _commandVersion && fade == _fade
+                    && _machine.State is PlaybackState.Playing or PlaybackState.Buffering;
         }
     }
 
@@ -374,6 +564,47 @@ public sealed class PlaybackCoordinator : IDisposable
         return added;
     }
 
+    /// <summary>Empties what is up next (<see cref="QueueModel.ClearUpcoming"/>). Autoplay
+    /// then waits for the current track's end, so the queue doesn't fill again at once.</summary>
+    public QueueRemoval? ClearUpcoming()
+    {
+        lock (_sync)
+        {
+            _autoplayAheadKey = _currentKey;
+            _autoplayAheadVersion++;
+        }
+        return _queue.ClearUpcoming();
+    }
+
+    /// <inheritdoc cref="QueueModel.PutBack"/>
+    public bool PutBack(QueueRemoval removal)
+    {
+        if (!_queue.PutBack(removal))
+            return false;
+        RearmPreloadIfIdle();
+        return true;
+    }
+
+    /// <summary>The track made ready to follow may not be the next one any more (removed,
+    /// moved, a repeat mode): another takes its place. A fade already heard goes on.</summary>
+    private void OnQueueChanged()
+    {
+        lock (_sync)
+        {
+            // With the queue on another track, a command is about to play that one.
+            if (_nextKey is null || _nextTrack is null || _crossfadeStarted || _skipAdvancedQueue ||
+                !ReferenceEquals(_queue.Current, _currentTrack) ||
+                ReferenceEquals(_queue.PeekNext(TrackEndReason.Natural), _nextTrack))
+                return;
+            _disarmedKey = _nextKey;
+            _disarmedTrack = _nextTrack;
+            _nextKey = null;
+            _nextTrack = null;
+            _player.ClearNext();
+        }
+        RearmPreloadIfIdle();
+    }
+
     private void RearmPreloadIfIdle()
     {
         string? currentKey;
@@ -410,7 +641,7 @@ public sealed class PlaybackCoordinator : IDisposable
         {
             if (!_settings.CrossfadeEnabled || !_settings.CrossfadeOnSkip)
                 return false;
-            if (_nextKey is null || _nextTrack is null || _crossfadeStarted)
+            if (_nextKey is null || _nextTrack is null || _crossfadeStarted || SpokenIds.IsSpoken(_currentTrack?.VideoId))
                 return false;
             if (_machine.State is not (PlaybackState.Playing or PlaybackState.Buffering))
                 return false;
@@ -516,7 +747,7 @@ public sealed class PlaybackCoordinator : IDisposable
         lock (_sync) return seq != _commandVersion;
     }
 
-    private async Task PlayCurrentAsync(TimeSpan startAt, int seq, CancellationToken ct)
+    private async Task PlayCurrentAsync(TimeSpan? startAt, int seq, CancellationToken ct)
     {
         for (var failures = 0; failures < MaxConsecutivePlayFailures; failures++)
         {
@@ -536,6 +767,13 @@ public sealed class PlaybackCoordinator : IDisposable
             {
                 throw;
             }
+            catch (OutputUnavailableException ex)
+            {
+                AppLog.Write("playback", $"no output for {track.VideoId}: {ex.Message}");
+                Notification?.Invoke(new(PlaybackNoticeKind.OutputUnavailable));
+                StopCore();
+                return;
+            }
             catch (OfflineException ex)
             {
                 // Trying the tracks in between would fail the same way, one
@@ -550,7 +788,7 @@ public sealed class PlaybackCoordinator : IDisposable
 
                 Notification?.Invoke(new(PlaybackNoticeKind.SkippedOffline, track.Title));
                 _queue.JumpTo(index);
-                startAt = TimeSpan.Zero;
+                startAt = null;
             }
             catch (Exception ex)
             {
@@ -560,7 +798,7 @@ public sealed class PlaybackCoordinator : IDisposable
                     StopCore();
                     return;
                 }
-                startAt = TimeSpan.Zero;
+                startAt = null;
             }
         }
 
@@ -594,7 +832,7 @@ public sealed class PlaybackCoordinator : IDisposable
         return null;
     }
 
-    private async Task PlayTrackAsync(TrackInfo track, TimeSpan startAt, int seq, CancellationToken ct)
+    private async Task PlayTrackAsync(TrackInfo track, TimeSpan? startAt, int seq, CancellationToken ct)
     {
         lock (_sync)
         {
@@ -608,11 +846,12 @@ public sealed class PlaybackCoordinator : IDisposable
         _player.ClearNext();
 
         string key;
+        TimeSpan startedAt;
         try
         {
-            key = await StartAsync(track, startAt, ct);
+            (key, startedAt) = await StartAsync(track, startAt, ct);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException && AlbumAudio.Fallback(track) is { } listed)
+        catch (Exception ex) when (ex is not (OperationCanceledException or OutputUnavailableException) && AlbumAudio.Fallback(track) is { } listed)
         {
             // An album row's audio track that won't play: the video the page
             // listed is the same song, as YouTube Music pairs them. It takes
@@ -620,7 +859,7 @@ public sealed class PlaybackCoordinator : IDisposable
             AppLog.Write("playback", $"album audio {track.VideoId} won't play ({ex.Message}); playing the listed video {listed.VideoId}");
             _queue.ReplaceCurrent(track, listed);
             track = listed;
-            key = await StartAsync(track, startAt, ct);
+            (key, startedAt) = await StartAsync(track, startAt, ct);
         }
 
         // Commit unconditionally, even if superseded mid-play: the engine really is
@@ -629,7 +868,7 @@ public sealed class PlaybackCoordinator : IDisposable
         {
             _currentKey = key;
             _currentTrack = track;
-            _position = startAt;
+            _position = startedAt;
             _duration = track.Duration;
             _playedThisSession.Add(track.VideoId);
             _machine.TransitionTo(PlaybackState.Playing);
@@ -643,16 +882,16 @@ public sealed class PlaybackCoordinator : IDisposable
         _ = PreloadDetachedAsync(key, seq);
     }
 
-    /// <summary>Resolves the track and starts it in the engine; returns its key.</summary>
-    private async Task<string> StartAsync(TrackInfo track, TimeSpan startAt, CancellationToken ct)
+    /// <summary>Resolves the track and starts it in the engine.</summary>
+    /// <returns>Its key, and where it started.</returns>
+    private async Task<(string Key, TimeSpan StartedAt)> StartAsync(TrackInfo track, TimeSpan? startAt, CancellationToken ct)
     {
         var media = await ResolveWithRetryAsync(track.VideoId, ct);
+        var start = startAt ?? (SpokenIds.IsSpoken(track.VideoId) ? Spoken?.ResumeAt(track) : null) ?? TimeSpan.Zero;
         var key = NewKey(track);
         try
         {
-            await _player.PlayAsync(
-                new AudioTrackRequest(
-                    key, media.Url, track.Title, track.Duration, startAt, Loudness(media)), ct);
+            await _player.PlayAsync(Request(key, track, media, start), ct);
         }
         catch (StreamOpenException ex)
         {
@@ -662,12 +901,14 @@ public sealed class PlaybackCoordinator : IDisposable
             AppLog.Write("playback", $"open of {track.VideoId} failed ({ex.Message}); retrying with fresh URL");
             media = await _streams.ResolveAsync(track.VideoId, bypassCache: true, ct);
             key = NewKey(track);
-            await _player.PlayAsync(
-                new AudioTrackRequest(
-                    key, media.Url, track.Title, track.Duration, startAt, Loudness(media)), ct);
+            await _player.PlayAsync(Request(key, track, media, start), ct);
         }
-        return key;
+        return (key, start);
     }
+
+    private AudioTrackRequest Request(string key, TrackInfo track, ResolvedMedia media, TimeSpan startAt) =>
+        new(key, media.Url, track.Title, track.Duration, startAt, Loudness(media),
+            SpokenIds.IsSpoken(track.VideoId) ? _settings.SpokenSpeed : 1.0, media.Segments, media.Headers);
 
     private async Task<ResolvedMedia> ResolveWithRetryAsync(string videoId, CancellationToken ct)
     {
@@ -700,12 +941,14 @@ public sealed class PlaybackCoordinator : IDisposable
             {
                 // _nextKey set means an earlier arm already committed — a re-arm
                 // (e.g. post-seek) would redundantly resolve and prebuffer again.
-                if (_currentKey != parentKey || _commandVersion != parentSeq || _nextKey is not null)
+                if (_currentKey != parentKey || _commandVersion != parentSeq || _nextKey is not null || _stopAfterCurrent)
                     return;
             }
 
+            // An episode or a book starts where it was left, which is only known
+            // once it is about to play.
             var next = _queue.PeekNext(TrackEndReason.Natural);
-            if (next is null)
+            if (next is null || SpokenIds.IsSpoken(next.VideoId))
                 return;
 
             var media = await _streams.ResolveNextAsync(next.VideoId, ct);
@@ -714,9 +957,7 @@ public sealed class PlaybackCoordinator : IDisposable
 
             var key = NewKey(next);
             Task Arm(ResolvedMedia resolved) =>
-                _player.PreloadNextAsync(
-                    new AudioTrackRequest(
-                        key, resolved.Url, next.Title, next.Duration, TimeSpan.Zero, Loudness(resolved)), ct);
+                _player.PreloadNextAsync(Request(key, next, resolved, TimeSpan.Zero), ct);
 
             try
             {
@@ -736,14 +977,21 @@ public sealed class PlaybackCoordinator : IDisposable
 
             lock (_sync)
             {
-                if (_currentKey != parentKey || _commandVersion != parentSeq)
+                if (_currentKey != parentKey || _commandVersion != parentSeq || _stopAfterCurrent)
                 {
                     _player.ClearNext();
                     return;
                 }
-                _nextKey = key;
-                _nextTrack = next;
+                if (ReferenceEquals(_queue.PeekNext(TrackEndReason.Natural), next))
+                {
+                    _nextKey = key;
+                    _nextTrack = next;
+                    return;
+                }
+                _player.ClearNext();
             }
+            // The queue changed meanwhile, and this one isn't next any more.
+            RearmPreloadIfIdle();
         }
         catch (OperationCanceledException)
         {
@@ -756,7 +1004,7 @@ public sealed class PlaybackCoordinator : IDisposable
         bool Superseded()
         {
             lock (_sync)
-                return _currentKey != parentKey || _commandVersion != parentSeq;
+                return _currentKey != parentKey || _commandVersion != parentSeq || _stopAfterCurrent;
         }
     }
 
@@ -839,6 +1087,18 @@ public sealed class PlaybackCoordinator : IDisposable
         {
             result = await _player.SeekAsync(position, ct);
         }
+        catch (StreamOpenException ex) when (seekedKey is not null && NowPlaying is { } track)
+        {
+            // The URL has expired since the track started (a long pause, a long
+            // book). The engine still plays the old chain, so a second failure
+            // leaves playback where it was.
+            AppLog.Write("playback", $"seek in {track.VideoId} couldn't open ({ex.Message}); resolving it again");
+            lock (_sync) _crossfadeStarted = false;
+            await SeekOnFreshUrlAsync(seekedKey, track, position, ct);
+            if (rearm)
+                RearmPreloadIfIdle();
+            return;
+        }
         catch
         {
             lock (_sync) _crossfadeStarted = false;
@@ -864,11 +1124,41 @@ public sealed class PlaybackCoordinator : IDisposable
                 rearm = true;
             }
             _position = position;
+            _recoveredAt = position;
             ProgressChanged?.Invoke(new PlaybackProgress(position, _duration, TimeSpan.Zero));
         }
 
         if (rearm)
             RearmPreloadIfIdle();
+    }
+
+    /// <summary>Gate held.</summary>
+    private async Task SeekOnFreshUrlAsync(string seekedKey, TrackInfo track, TimeSpan position, CancellationToken ct)
+    {
+        try
+        {
+            var media = await _streams.ResolveAsync(track.VideoId, bypassCache: true, ct);
+            lock (_sync)
+            {
+                if (_currentKey != seekedKey)
+                    return;
+            }
+            var key = NewKey(track);
+            await _player.PlayAsync(Request(key, track, media, position), ct);
+            lock (_sync)
+            {
+                _currentKey = key;
+                _position = position;
+                _recoveredAt = position;
+                if (_machine.State is PlaybackState.Paused)
+                    _player.Pause();
+                ProgressChanged?.Invoke(new PlaybackProgress(position, _duration, TimeSpan.Zero));
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Notification?.Invoke(new(PlaybackNoticeKind.CommandFailed, Detail: ex.Message));
+        }
     }
 
     private void StopCore()
@@ -935,7 +1225,17 @@ public sealed class PlaybackCoordinator : IDisposable
             if (e.Duration is not null)
                 _duration = e.Duration;
 
+            // Played on, not only played out what was buffered, and not moved by a seek.
+            if (_recoveryAttempted && !_waitingForNetwork && !e.IsStarved && e.Buffered > TimeSpan.Zero)
+            {
+                if (_position < _recoveredAt)
+                    _recoveredAt = _position;
+                else if (_position - _recoveredAt >= RecoveryHeld)
+                    _recoveryAttempted = false;
+            }
+
             if (!_crossfadeStarted && _settings.CrossfadeEnabled && _nextKey is not null &&
+                !SpokenIds.IsSpoken(_currentTrack?.VideoId) &&
                 _duration is { } total && total > TimeSpan.Zero)
             {
                 var remaining = total - e.Position;
@@ -982,6 +1282,7 @@ public sealed class PlaybackCoordinator : IDisposable
         TrackInfo promoted;
         int seq;
         var clearRearmed = false;
+        var stopped = false;
 
         lock (_sync)
         {
@@ -992,6 +1293,10 @@ public sealed class PlaybackCoordinator : IDisposable
                 clearRearmed = _nextKey is not null;
                 _nextKey = e.Key;
                 _nextTrack = disarmed;
+                // The handover won the race with StopAfterCurrent: this is the
+                // track it was to stop before.
+                stopped = _stopAfterCurrent;
+                _stopAfterCurrent = false;
             }
 
             if (e.Key != _nextKey || _nextTrack is null)
@@ -1021,13 +1326,18 @@ public sealed class PlaybackCoordinator : IDisposable
             if (skipped)
                 _skipAdvancedQueue = false;
             else
-                _queue.NextTrack(TrackEndReason.Natural);
+                _queue.AdvanceTo(promoted);
             NowPlayingChanged?.Invoke(promoted);
             TrackStarted?.Invoke(new(promoted, OnItsOwn: !skipped));
         }
 
         if (clearRearmed)
             _player.ClearNext();
+        if (stopped)
+        {
+            Pause();
+            StoppedAfterCurrent?.Invoke();
+        }
         _ = PreloadDetachedAsync(e.Key, seq);
     }
 
@@ -1035,9 +1345,23 @@ public sealed class PlaybackCoordinator : IDisposable
         // Nothing was armed (preload failed or queue was empty at preload time).
         _ = RunReactionAsync(e.Key, async (seq, ct) =>
         {
+            bool stop;
+            lock (_sync)
+            {
+                stop = _stopAfterCurrent;
+                _stopAfterCurrent = false;
+            }
+            if (stop)
+            {
+                _queue.NextTrack(TrackEndReason.Natural);
+                StopCore();
+                StoppedAfterCurrent?.Invoke();
+                return;
+            }
+
             if (_queue.NextTrack(TrackEndReason.Natural) is not null)
             {
-                await PlayCurrentAsync(TimeSpan.Zero, seq, ct);
+                await PlayCurrentAsync(null, seq, ct);
                 return;
             }
 
@@ -1048,7 +1372,7 @@ public sealed class PlaybackCoordinator : IDisposable
                 lock (_sync) _machine.TransitionTo(PlaybackState.Loading);
                 if (await TryContinueWithAutoplayAsync(TrackEndReason.Natural, ct))
                 {
-                    await PlayCurrentAsync(TimeSpan.Zero, seq, ct);
+                    await PlayCurrentAsync(null, seq, ct);
                     return;
                 }
             }
@@ -1064,7 +1388,9 @@ public sealed class PlaybackCoordinator : IDisposable
             return null;
         var snapshot = _queue.Snapshot();
         var last = snapshot.Tracks.Count - 1;
-        return last >= 0 && snapshot.CurrentIndex == last ? snapshot.Tracks[last] : null;
+        // An episode or a book has no radio, and nobody expects songs after one.
+        return last >= 0 && snapshot.CurrentIndex == last && !SpokenIds.IsSpoken(snapshot.Tracks[last].VideoId)
+            ? snapshot.Tracks[last] : null;
     }
 
     /// <summary>
@@ -1119,7 +1445,8 @@ public sealed class PlaybackCoordinator : IDisposable
     /// fetch-ahead and the queue's end ask for the same seed at most once, unless
     /// the first attempt failed.
     /// </summary>
-    private async Task<int> ExtendWithAutoplayAsync(TrackInfo seed, string radioId, CancellationToken ct)
+    /// <param name="aheadVersion">The fetch-ahead's: it adds nothing once the queue was cleared.</param>
+    private async Task<int> ExtendWithAutoplayAsync(TrackInfo seed, string radioId, CancellationToken ct, int? aheadVersion = null)
     {
         Task<IReadOnlyList<TrackInfo>> fetch;
         lock (_sync)
@@ -1140,7 +1467,12 @@ public sealed class PlaybackCoordinator : IDisposable
 
         var radio = await fetch.WaitAsync(ct);
         HashSet<string> played;
-        lock (_sync) played = [.. _playedThisSession];
+        lock (_sync)
+        {
+            if (aheadVersion is { } version && version != _autoplayAheadVersion)
+                return 0;
+            played = [.. _playedThisSession];
+        }
         var queued = _queue.Items.Select(t => t.VideoId).ToHashSet();
         // A matched local file's song would follow it as the same song again.
         queued.Add(radioId);
@@ -1157,12 +1489,14 @@ public sealed class PlaybackCoordinator : IDisposable
     {
         if (AutoplayApplies() is not { } seed)
             return;
+        int version;
+        lock (_sync) version = _autoplayAheadVersion;
         try
         {
             // A seed without radio is said once, at the queue's end.
             if (await RadioIdOfAsync(seed, _lifetime.Token) is not { } radioId)
                 return;
-            if (await ExtendWithAutoplayAsync(seed, radioId, _lifetime.Token) > 0)
+            if (await ExtendWithAutoplayAsync(seed, radioId, _lifetime.Token, version) > 0)
                 RearmPreloadIfIdle();
         }
         catch (OperationCanceledException)
@@ -1186,6 +1520,7 @@ public sealed class PlaybackCoordinator : IDisposable
                     return;
                 attemptRecovery = !_recoveryAttempted;
                 _recoveryAttempted = true;
+                _recoveredAt = _position;
                 track = _currentTrack;
             }
 
@@ -1216,6 +1551,13 @@ public sealed class PlaybackCoordinator : IDisposable
                 {
                     throw;
                 }
+                catch (OutputUnavailableException ex)
+                {
+                    AppLog.Write("playback", $"no output for {track.VideoId}: {ex.Message}");
+                    Notification?.Invoke(new(PlaybackNoticeKind.OutputUnavailable));
+                    StopCore();
+                    return;
+                }
                 catch
                 {
                 }
@@ -1225,7 +1567,7 @@ public sealed class PlaybackCoordinator : IDisposable
             if (_queue.NextTrack(TrackEndReason.Manual) is null)
                 StopCore();
             else
-                await PlayCurrentAsync(TimeSpan.Zero, seq, ct);
+                await PlayCurrentAsync(null, seq, ct);
         });
 
     /// <summary>
@@ -1248,9 +1590,7 @@ public sealed class PlaybackCoordinator : IDisposable
         }
 
         var key = NewKey(track);
-        await _player.PlayAsync(
-            new AudioTrackRequest(
-                key, media.Url, track.Title, track.Duration, position, Loudness(media)), ct);
+        await _player.PlayAsync(Request(key, track, media, position), ct);
         TimeSpan? lateSeek;
         bool resumedFromWait;
         lock (_sync)
@@ -1358,7 +1698,7 @@ public sealed class PlaybackCoordinator : IDisposable
 
         Notification?.Invoke(new(PlaybackNoticeKind.SkippedOffline, track.Title));
         _queue.JumpTo(index);
-        await PlayCurrentAsync(TimeSpan.Zero, seq, ct);
+        await PlayCurrentAsync(null, seq, ct);
     }
 
     private string NewKey(TrackInfo track) =>
@@ -1372,6 +1712,7 @@ public sealed class PlaybackCoordinator : IDisposable
     public void Dispose()
     {
         _player.EventRaised -= OnPlayerEvent;
+        _queue.Changed -= OnQueueChanged;
         _lifetime.Cancel();
         lock (_sync)
         {

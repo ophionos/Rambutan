@@ -72,7 +72,7 @@ public sealed class LocalLibraryViewModelTests : IDisposable
         Assert.False(_vm.IsEmpty);
         Assert.False(_vm.IsScanning);
         Assert.Equal("3 songs", _vm.Status);
-        Assert.Equal("1 file couldn't be read as music.", _vm.Problems);
+        Assert.Equal("1 file couldn't be read as music: 4.mp3.", _vm.Problems);
     }
 
     [Fact]
@@ -227,6 +227,23 @@ public sealed class LocalLibraryViewModelTests : IDisposable
         Assert.Same(a, rows[1]);
         Assert.Same(renamed, rows[0]);
         Assert.Equal(4, changes); // remove b, move c, replace c, insert d
+    }
+
+    [Fact]
+    public void Apply_FromOrToAnEmptyList_IsOneChange()
+    {
+        var rows = new LocalLibraryViewModel.RowList();
+        var changes = 0;
+        rows.CollectionChanged += (_, _) => changes++;
+
+        LocalLibraryViewModel.Apply(rows, []);
+        Assert.Equal(0, changes);
+        LocalLibraryViewModel.Apply(rows, [Row("local:1", "a"), Row("local:2", "b")]);
+        Assert.Equal(["local:1", "local:2"], rows.Select(r => r.Id));
+        Assert.Equal(1, changes);
+        LocalLibraryViewModel.Apply(rows, []);
+        Assert.Empty(rows);
+        Assert.Equal(2, changes);
     }
 
     [Fact]

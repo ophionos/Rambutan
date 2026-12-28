@@ -1,0 +1,174 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Rambutan.App.Localization"
+             xmlns:vm="using:Rambutan.App.ViewModels"
+             xmlns:controls="using:Rambutan.App.Controls"
+             x:Class="Rambutan.App.Views.AudiobookPage"
+             x:Name="Root"
+             x:DataType="vm:AudiobookPageViewModel">
+
+  <Grid RowDefinitions="Auto,Auto,*">
+    <controls:CollapsingHero List="{Binding #ChapterList}" Title="{Binding Title}" CoverUrl="{Binding CoverUrl}"
+                             CoverIcon="{StaticResource Icon.Audiobooks}" IsVisible="{Binding HasBook}"
+                             HoldExpanded="{Binding IsDescriptionOpen}">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" Margin="4,0,16,16">
+        <Border Classes="heroart" Background="{StaticResource Token.Brush.Overlay.14}" VerticalAlignment="Top">
+          <Panel>
+            <PathIcon Data="{StaticResource Icon.Audiobooks}" Width="48" Height="48" Opacity="0.35" />
+            <controls:RemoteImage Url="{Binding CoverUrl}" Stretch="UniformToFill" />
+          </Panel>
+        </Border>
+        <StackPanel Grid.Column="1" Margin="24,0,0,0" Spacing="4" VerticalAlignment="Bottom">
+          <TextBlock Classes="headermeta" Text="{Binding Series}"
+                     IsVisible="{Binding Series, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="herotitle" Text="{Binding Title}" Padding="0,0,0,4" ToolTip.Tip="{Binding Title}" />
+          <TextBlock Classes="headermeta" Text="{Binding Subtitle}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                     IsVisible="{Binding Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Text="{Binding Authors}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                     IsVisible="{Binding Authors, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="headermeta" Text="{Binding Narrators}" TextTrimming="CharacterEllipsis"
+                     IsVisible="{Binding Narrators, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="headersummary" Text="{Binding Facts}"
+                     IsVisible="{Binding Facts, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <StackPanel Spacing="6"
+                      IsVisible="{Binding Progress, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Classes="headersummary" Text="{Binding Progress}" />
+            <Grid IsVisible="{Binding IsBegun}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="260" />
+              </Grid.ColumnDefinitions>
+              <ProgressBar Classes="bookprogress" Maximum="1" Value="{Binding Fraction, Mode=OneWay}" CornerRadius="2"
+                           AutomationProperties.AccessibilityView="Raw" />
+            </Grid>
+          </StackPanel>
+          <controls:ActionRow Spacing="12" Margin="0,10,0,0">
+            <Button Classes="accent heroprimary" controls:ActionRow.Keep="True" Command="{Binding PlayCommand}"
+                    AutomationProperties.Name="{Binding PlayLabel}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Panel VerticalAlignment="Center">
+                  <PathIcon Data="{StaticResource Icon.Play}" Width="18" Height="18" IsVisible="{Binding !IsPlaying}" />
+                  <PathIcon Data="{StaticResource Icon.Pause}" Width="18" Height="18" IsVisible="{Binding IsPlaying}" />
+                </Panel>
+                <TextBlock Text="{Binding PlayLabel}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="icon outline" Command="{Binding ToggleFinishedCommand}"
+                    ToolTip.Tip="{Binding FinishLabel}" AutomationProperties.Name="{Binding FinishLabel}">
+              <Panel>
+                <PathIcon Data="{StaticResource Icon.DownloadDone}" Width="18" Height="18" IsVisible="{Binding !IsFinished}" />
+                <PathIcon Data="{StaticResource Icon.History}" Width="18" Height="18" IsVisible="{Binding IsFinished}" />
+              </Panel>
+            </Button>
+            <Button Classes="icon outline" controls:ActionRow.InMenu="True" Command="{Binding StartOverCommand}" IsVisible="{Binding CanStartOver}"
+                    AutomationProperties.Name="{l:T audiobooks.startOver}">
+              <PathIcon Data="{StaticResource Icon.Refresh}" Width="18" Height="18" />
+            </Button>
+            <Button Classes="icon outline" controls:ActionRow.InMenu="True" Command="{Binding PlayNextCommand}"
+                    AutomationProperties.Name="{l:T menu.playNext}">
+              <PathIcon Data="{StaticResource Icon.Queue}" Width="18" Height="18" />
+            </Button>
+            <Button Classes="icon outline" controls:ActionRow.InMenu="True" Command="{Binding AddToQueueCommand}"
+                    AutomationProperties.Name="{l:T common.addToQueue}">
+              <PathIcon Data="{StaticResource Icon.Add}" Width="18" Height="18" />
+            </Button>
+            <Button Classes="icon outline" controls:ActionRow.InMenu="True" Command="{Binding OpenOnServerCommand}"
+                    AutomationProperties.Name="{l:T audiobooks.openOnServer}">
+              <PathIcon Data="{StaticResource Icon.Share}" Width="18" Height="18" />
+            </Button>
+          </controls:ActionRow>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,16,0,0" Spacing="4" MaxWidth="860" HorizontalAlignment="Left"
+                    IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock x:Name="ShortDescription" Text="{Binding Description}" TextWrapping="Wrap" MaxLines="3" LineHeight="20"
+                     TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsDescriptionOpen}" />
+          <!-- Its own scroller, so that a long one leaves the chapters in reach. -->
+          <ScrollViewer MaxHeight="220" IsVisible="{Binding IsDescriptionOpen}" Focusable="True"
+                        AutomationProperties.Name="{l:T audiobooks.description}">
+            <SelectableTextBlock Text="{Binding Description}" TextWrapping="Wrap" LineHeight="20" Margin="0,0,14,0" />
+          </ScrollViewer>
+          <Button Classes="textlink" HorizontalAlignment="Left" Command="{Binding ToggleDescriptionCommand}"
+                  IsVisible="{Binding CanExpandDescription}">
+            <Panel>
+              <TextBlock Text="{l:T audiobooks.showMore}" IsVisible="{Binding !IsDescriptionOpen}" />
+              <TextBlock Text="{l:T audiobooks.showLess}" IsVisible="{Binding IsDescriptionOpen}" />
+            </Panel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </controls:CollapsingHero>
+
+    <StackPanel Grid.Row="1" Margin="4,0,16,0" Spacing="8">
+      <Border Background="{StaticResource Token.Brush.Overlay.14}" CornerRadius="{StaticResource Token.Radius.Small}" Padding="12,8"
+              IsVisible="{Binding NeedsSignIn}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+          <PathIcon Data="{StaticResource Icon.Warning}" Width="16" Height="16" />
+          <TextBlock Grid.Column="1" Text="{Binding SignInNotice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <Button Grid.Column="2" Content="{l:T audiobooks.signInAgain}" Command="{Binding SignInCommand}" />
+        </Grid>
+      </Border>
+      <ContentControl HorizontalAlignment="Left" Content="{Binding DetailsError}" ContentTemplate="{StaticResource ErrorState.Compact}" />
+      <TextBlock Text="{Binding DetailsError.Hint, FallbackValue=''}" FontSize="12" Opacity="0.75" TextWrapping="Wrap"
+                 IsVisible="{Binding DetailsError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
+
+    <StackPanel Grid.Row="2" Spacing="8" VerticalAlignment="Top" Margin="4,8,16,0">
+      <StackPanel.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="IsLoading" />
+          <Binding Path="!HasChapters" />
+        </MultiBinding>
+      </StackPanel.IsVisible>
+      <Border Classes="skeleton" Height="40" CornerRadius="6" />
+      <Border Classes="skeleton" Height="40" CornerRadius="6" />
+      <Border Classes="skeleton" Height="40" CornerRadius="6" />
+    </StackPanel>
+
+    <TextBlock Grid.Row="2" Margin="4,8,16,0" VerticalAlignment="Top" Text="{l:T audiobooks.noChapters}"
+               Foreground="{StaticResource Token.Brush.Text.Muted}" IsVisible="{Binding ShowsNoChapters}" />
+
+    <ListBox x:Name="ChapterList" Grid.Row="2" Classes="tracks pagescroll" Background="Transparent" ItemsSource="{Binding Chapters}"
+             IsVisible="{Binding HasChapters}" AutomationProperties.Name="{l:T audiobooks.chapters}"
+             controls:ScrollMemory.IsEnabled="True" controls:ItemActivation.Command="{Binding PlayChapterCommand}">
+      <ListBox.Styles>
+        <Style Selector="ListBoxItem" x:DataType="vm:ChapterRowViewModel">
+          <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+        </Style>
+      </ListBox.Styles>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:ChapterRowViewModel">
+          <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,6" Background="Transparent">
+            <Panel Width="28" Margin="0,0,12,0">
+              <TextBlock Classes="tracknumber" Text="{Binding Number}" IsVisible="{Binding !IsCurrent}" />
+              <PathIcon Data="{StaticResource Icon.Play}" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Foreground="{StaticResource Token.Brush.Accent}" IsVisible="{Binding IsCurrent}" />
+            </Panel>
+            <TextBlock Grid.Column="1" Classes="rowtitle" Text="{Binding Title}" VerticalAlignment="Center" />
+            <Panel Grid.Column="2" Width="40" Height="28">
+              <StackPanel Classes="rowactions" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button Classes="icon subtle small" ToolTip.Tip="{l:T common.playFromHere}" AutomationProperties.Name="{l:T common.playFromHere}"
+                        Command="{Binding #Root.((vm:AudiobookPageViewModel)DataContext).PlayChapterCommand}" CommandParameter="{Binding}">
+                  <PathIcon Data="{StaticResource Icon.Play}" Width="16" Height="16" />
+                </Button>
+              </StackPanel>
+            </Panel>
+            <TextBlock Grid.Column="3" Classes="rowmeta" Text="{Binding Length}" MinWidth="64" TextAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <ContentControl Grid.RowSpan="3" Margin="0,0,12,0" Content="{Binding LoadError}" ContentTemplate="{StaticResource ErrorState.Full}" />
+    <!-- Opened before the server's list was: nothing to head the page with yet. -->
+    <StackPanel Grid.RowSpan="3" Orientation="Horizontal" Spacing="24" VerticalAlignment="Top" Margin="4,0,16,0">
+      <StackPanel.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="IsLoading" />
+          <Binding Path="!HasBook" />
+        </MultiBinding>
+      </StackPanel.IsVisible>
+      <Border Classes="skeleton" Width="176" Height="176" CornerRadius="8" />
+      <Border Classes="skeleton" Width="320" Height="32" CornerRadius="6" VerticalAlignment="Bottom" />
+    </StackPanel>
+  </Grid>
+</UserControl>

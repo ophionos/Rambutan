@@ -35,6 +35,21 @@
     <DataTemplate DataType="{x:Type vm:LibraryPageViewModel}">
       <views:LibraryPage />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PodcastsPageViewModel}">
+      <views:PodcastsPage />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PodcastShowPageViewModel}">
+      <views:PodcastShowPage />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:EpisodePageViewModel}">
+      <views:EpisodePage />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AudiobooksPageViewModel}">
+      <views:AudiobooksPage />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AudiobookPageViewModel}">
+      <views:AudiobookPage />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:ListeningStatsViewModel}">
       <views:StatsPage />
     </DataTemplate>
@@ -106,7 +121,7 @@
       <Panel>
       <!-- Left-aligned, so its bounds end where its buttons do: the search field
            is placed from there (TitleSearchFit). -->
-      <StackPanel x:Name="TitleBarItems" Orientation="Horizontal" Spacing="4" Margin="16,0,150,0"
+      <StackPanel x:Name="TitleBarItems" Orientation="Horizontal" Spacing="4" Margin="16,0,200,0"
                   HorizontalAlignment="Left" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" Spacing="8" Width="172" VerticalAlignment="Center">
           <Image Source="/Assets/rambutan.ico" Width="16" Height="16" VerticalAlignment="Center" />
@@ -189,8 +204,13 @@
               <Panel>
                 <Border CornerRadius="{StaticResource Token.Radius.Control}" ClipToBounds="True" Width="56" Height="56"
                         Background="{StaticResource Token.Brush.Overlay.14}">
-                  <controls:CoverImage Url="{Binding Player.ArtworkUrl}" DecodeWidth="128"
-                                       Stretch="UniformToFill" ReduceMotion="{Binding Appearance.ReduceMotion}" />
+                  <Panel>
+                    <!-- For a track without a cover, as in the lists. -->
+                    <PathIcon Data="{StaticResource Icon.MusicNote}" Width="20" Height="20" Opacity="0.35"
+                              IsVisible="{Binding Player.ArtworkUrl, Converter={x:Static ObjectConverters.IsNull}}" />
+                    <controls:CoverImage Url="{Binding Player.ArtworkUrl}" DecodeWidth="128"
+                                         Stretch="UniformToFill" ReduceMotion="{Binding Appearance.ReduceMotion}" />
+                  </Panel>
                 </Border>
                 <Panel x:Name="BarVisualizer" IsHitTestVisible="False">
                   <Panel.IsVisible>
@@ -222,21 +242,21 @@
               <Button Classes="link" FontSize="{StaticResource Token.Font.Body}" FontWeight="SemiBold"
                       Command="{Binding Actions.GoToAlbumCommand}"
                       CommandParameter="{Binding Player.ShownTrack}"
-                      Classes.inert="{Binding Player.ShownTrack.AlbumBrowseId, Converter={x:Static ObjectConverters.IsNull}}"
+                      Classes.inert="{Binding !Player.TitleOpens}"
                       ToolTip.Tip="{l:T common.goTo, Arg={Binding Player.DisplayedTrack.Album}}">
                 <TextBlock x:Name="BarTitle" Text="{Binding Player.Title}" TextTrimming="CharacterEllipsis" />
               </Button>
-              <Grid ColumnDefinitions="Auto,Auto,*" TextElement.Foreground="{StaticResource Token.Brush.Text.Muted}">
-                <Button Classes="link" FontSize="{StaticResource Token.Font.Meta}" FontWeight="Normal" MaxWidth="160"
+              <controls:BylinePanel TextElement.Foreground="{StaticResource Token.Brush.Text.Muted}">
+                <Button Classes="link" FontSize="{StaticResource Token.Font.Meta}" FontWeight="Normal"
                         Command="{Binding Actions.GoToArtistCommand}"
                         CommandParameter="{Binding Player.ShownTrack.PrimaryArtist}"
                         Classes.inert="{Binding Player.ShownTrack.PrimaryArtist, Converter={x:Static ObjectConverters.IsNull}}"
                         ToolTip.Tip="{l:T common.goTo, Arg={Binding Player.DisplayedTrack.PrimaryArtist.Name}}">
                   <TextBlock Text="{Binding Player.DisplayedTrack.ArtistDisplay}" TextTrimming="CharacterEllipsis" />
                 </Button>
-                <TextBlock Grid.Column="1" Text=" • " FontSize="{StaticResource Token.Font.Meta}" VerticalAlignment="Center"
+                <TextBlock Text=" • " FontSize="{StaticResource Token.Font.Meta}" VerticalAlignment="Center"
                            IsVisible="{Binding Player.DisplayedTrack.Album, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <Button Grid.Column="2" Classes="link" FontSize="{StaticResource Token.Font.Meta}" FontWeight="Normal"
+                <Button Classes="link" FontSize="{StaticResource Token.Font.Meta}" FontWeight="Normal"
                         HorizontalAlignment="Left"
                         Command="{Binding Actions.GoToAlbumCommand}"
                         CommandParameter="{Binding Player.ShownTrack}"
@@ -245,12 +265,13 @@
                         ToolTip.Tip="{l:T common.goTo, Arg={Binding Player.DisplayedTrack.Album}}">
                   <TextBlock Text="{Binding Player.DisplayedTrack.Album}" TextTrimming="CharacterEllipsis" />
                 </Button>
-              </Grid>
+              </controls:BylinePanel>
             </StackPanel>
 
             <!-- Rating and save. In a compact bar (PlayerBarLayout) they fold
                  into More, whose flyout holds the same three. -->
-            <StackPanel x:Name="BarIdentityActions" Grid.Column="2" Classes="fullOnly" Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel x:Name="BarIdentityActions" Grid.Column="2" Classes="fullOnly" Orientation="Horizontal" VerticalAlignment="Center"
+                        Classes.speech="{Binding Player.Listening.IsSpeech}">
               <StackPanel x:Name="BarFullActions" Orientation="Horizontal">
                 <!-- Toggles showing the song's rating; the control
                      draws the thumb and names it for what a press does now. -->
@@ -303,18 +324,28 @@
                      IsVisible="{Binding Player.ShownTrack, Converter={x:Static ObjectConverters.IsNull}}" />
 
           <!-- Transport, centred, over the seek line with its two ends beside it.
-               Shuffle and repeat flank the transport, as modes of it. The time
+               Shuffle and repeat flank the transport, as modes of it; for an
+               episode or a book, the skips take their places. The time
                slots are fixed-width so ticking digits never nudge the line;
                idle, the whole group dims. -->
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6"
                       Classes.idle="{Binding Player.ShownTrack, Converter={x:Static ObjectConverters.IsNull}}">
             <Panel HorizontalAlignment="Center">
               <StackPanel Orientation="Horizontal" Spacing="10">
-                <Button Classes="icon subtle fullOnly" Classes.active="{Binding Player.IsShuffleOn}"
-                        Command="{Binding Player.ToggleShuffleCommand}"
-                        ToolTip.Tip="{Binding Player.ShuffleTip}">
-                  <PathIcon Data="{StaticResource Icon.Shuffle}" Width="18" Height="18" />
-                </Button>
+                <Panel Classes="fullOnly">
+                  <Button Classes="icon subtle" Classes.active="{Binding Player.IsShuffleOn}"
+                          Command="{Binding Player.ToggleShuffleCommand}"
+                          IsVisible="{Binding !Player.Listening.IsSpeech}"
+                          ToolTip.Tip="{Binding Player.ShuffleTip}">
+                    <PathIcon Data="{StaticResource Icon.Shuffle}" Width="18" Height="18" />
+                  </Button>
+                  <Button Classes="icon subtle" Command="{Binding Player.Listening.SkipBackCommand}"
+                          ToolTip.Tip="{l:T player.skipBack}"
+                          IsVisible="{Binding Player.Listening.IsSpeech}"
+                          IsEnabled="{Binding Player.NowPlaying, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <PathIcon Data="{StaticResource Icon.SkipBack}" Width="20" Height="20" />
+                  </Button>
+                </Panel>
                 <Button Classes="icon" Command="{Binding Player.PreviousCommand}" ToolTip.Tip="{l:T player.previous}"
                         IsEnabled="{Binding Player.HasQueue}">
                   <PathIcon Data="{StaticResource Icon.Previous}" Width="24" Height="24" />
@@ -337,16 +368,25 @@
                         IsEnabled="{Binding Player.HasQueue}">
                   <PathIcon Data="{StaticResource Icon.Next}" Width="24" Height="24" />
                 </Button>
-                <Button Classes="icon subtle fullOnly" Classes.active="{Binding Player.IsRepeatOn}"
-                        Command="{Binding Player.CycleRepeatCommand}"
-                        ToolTip.Tip="{Binding Player.RepeatTip}">
-                  <Panel>
-                    <PathIcon Data="{StaticResource Icon.Repeat}" Width="18" Height="18"
-                              IsVisible="{Binding !Player.IsRepeatOne}" />
-                    <PathIcon Data="{StaticResource Icon.RepeatOne}" Width="18" Height="18"
-                              IsVisible="{Binding Player.IsRepeatOne}" />
-                  </Panel>
-                </Button>
+                <Panel Classes="fullOnly">
+                  <Button Classes="icon subtle" Classes.active="{Binding Player.IsRepeatOn}"
+                          Command="{Binding Player.CycleRepeatCommand}"
+                          IsVisible="{Binding !Player.Listening.IsSpeech}"
+                          ToolTip.Tip="{Binding Player.RepeatTip}">
+                    <Panel>
+                      <PathIcon Data="{StaticResource Icon.Repeat}" Width="18" Height="18"
+                                IsVisible="{Binding !Player.IsRepeatOne}" />
+                      <PathIcon Data="{StaticResource Icon.RepeatOne}" Width="18" Height="18"
+                                IsVisible="{Binding Player.IsRepeatOne}" />
+                    </Panel>
+                  </Button>
+                  <Button Classes="icon subtle" Command="{Binding Player.Listening.SkipForwardCommand}"
+                          ToolTip.Tip="{l:T player.skipForward}"
+                          IsVisible="{Binding Player.Listening.IsSpeech}"
+                          IsEnabled="{Binding Player.NowPlaying, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <PathIcon Data="{StaticResource Icon.SkipForward}" Width="20" Height="20" />
+                  </Button>
+                </Panel>
               </StackPanel>
             </Panel>
 
@@ -419,12 +459,31 @@
                other way back. -->
           <StackPanel x:Name="BarModes" Grid.Column="2" Orientation="Horizontal" Spacing="2"
                       VerticalAlignment="Center" HorizontalAlignment="Right">
-            <Button Classes="icon subtle fullOnly" Classes.active="{Binding NowPlaying.AreLyricsOnScreen}"
-                    Command="{Binding NowPlaying.OpenLyricsCommand}"
-                    ToolTip.Tip="{Binding NowPlaying.LyricsButtonTip}">
-              <PathIcon Data="{StaticResource Icon.Lyrics}" Width="18" Height="18" />
+            <Panel Classes="fullOnly">
+              <Button Classes="icon subtle" Classes.active="{Binding NowPlaying.AreLyricsOnScreen}"
+                      Command="{Binding NowPlaying.OpenLyricsCommand}"
+                      IsVisible="{Binding !Player.Listening.IsSpeech}"
+                      ToolTip.Tip="{Binding NowPlaying.LyricsButtonTip}">
+                <PathIcon Data="{StaticResource Icon.Lyrics}" Width="18" Height="18" />
+              </Button>
+              <Button x:Name="SpeedButton" Classes="icon subtle"
+                      IsVisible="{Binding Player.Listening.IsSpeech}"
+                      ToolTip.Tip="{Binding Player.Listening.SpeedTip}">
+                <TextBlock Text="{Binding Player.Listening.SpeedLabel}" FontSize="{StaticResource Token.Font.Meta}"
+                           FontWeight="SemiBold" />
+              </Button>
+            </Panel>
+            <Panel Classes="fullOnly">
+              <Button x:Name="ChaptersButton" Classes="icon subtle" IsVisible="{Binding Player.Listening.ShowsChapters}"
+                      ToolTip.Tip="{l:T player.chapters}">
+                <PathIcon Data="{StaticResource Icon.Chapters}" Width="20" Height="20" />
+              </Button>
+            </Panel>
+            <Button x:Name="SleepButton" Classes="icon subtle fullOnly" Classes.active="{Binding Player.Listening.IsSleepOn}"
+                    ToolTip.Tip="{Binding Player.Listening.SleepTip}">
+              <PathIcon Data="{StaticResource Icon.SleepTimer}" Width="18" Height="18" />
             </Button>
-            <Button Classes="icon subtle fullOnly" Classes.active="{Binding IsQueueOpen}"
+            <Button x:Name="QueueButton" Classes="icon subtle fullOnly" Classes.active="{Binding IsQueueOpen}"
                     Command="{Binding ToggleQueueCommand}"
                     ToolTip.Tip="{Binding IsQueueOpen, Converter={x:Static vm:Converters.QueuePillTip}}">
               <PathIcon Data="{StaticResource Icon.Queue}" Width="20" Height="20" />
@@ -552,8 +611,16 @@
           <Setter Property="Margin" Value="0" />
           <Setter Property="Padding" Value="0" />
         </Style>
+        <Style Selector="WrapPanel#StatusItems > :is(Control)">
+          <Setter Property="Margin" Value="0,0,16,0" />
+        </Style>
+        <Style Selector="WrapPanel#StatusItems > TextBlock.empty">
+          <Setter Property="Margin" Value="0" />
+        </Style>
       </Border.Styles>
-      <StackPanel Orientation="Horizontal" Spacing="16">
+      <!-- Wraps, so a second condition isn't cut off in a narrow window. The gap
+           is the items' own margin: the panel's would count for the empty regions. -->
+      <WrapPanel x:Name="StatusItems" LineSpacing="4">
         <TextBlock Text="{Binding SidecarProgress}" FontSize="{StaticResource Token.Font.Caption}"
                    Foreground="{StaticResource Token.Brush.Text.Muted}"
                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
@@ -607,7 +674,7 @@
                     IsVisible="{Binding SidecarsFailed}">
           <!-- Tip on the TextBlock, not the panel: a Panel with no Background
                doesn't hit-test, so a tip there would never appear. -->
-          <TextBlock Text="{l:T sidecar.failed}" FontSize="{StaticResource Token.Font.Caption}"
+          <TextBlock Text="{Binding SidecarFailure}" FontSize="{StaticResource Token.Font.Caption}"
                      Foreground="{StaticResource Token.Brush.Error}" VerticalAlignment="Center"
                      ToolTip.Tip="{Binding SidecarError}" />
           <Button Content="{l:T common.retry}" FontSize="{StaticResource Token.Font.Caption}" Padding="12,2" MinHeight="0"
@@ -617,16 +684,18 @@
         <!-- Polite live regions: always present, empty (zero width) until a
              wait or a read starts. Avalonia announces a live region when the Name
              of an element already in the tree changes, so they are never hidden. -->
-        <TextBlock x:Name="ReadingFiles" Text="{Binding ReadingFilesText}" FontSize="{StaticResource Token.Font.Caption}"
+        <TextBlock x:Name="ReadingFiles" Text="{Binding ReadingFilesText}"
+                   Classes.empty="{Binding ReadingFilesText, Converter={x:Static StringConverters.IsNullOrEmpty}}" FontSize="{StaticResource Token.Font.Caption}"
                    Foreground="{StaticResource Token.Brush.Text.Muted}"
                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                    AutomationProperties.Name="{Binding ReadingFilesText}"
                    AutomationProperties.LiveSetting="Polite" />
-        <TextBlock x:Name="NetworkWait" Text="{Binding NetworkWaitText}" FontSize="{StaticResource Token.Font.Caption}"
-                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+        <TextBlock x:Name="NetworkWait" Text="{Binding NetworkWaitText}"
+                   Classes.empty="{Binding NetworkWaitText, Converter={x:Static StringConverters.IsNullOrEmpty}}" FontSize="{StaticResource Token.Font.Caption}"
+                   VerticalAlignment="Center" TextWrapping="Wrap"
                    AutomationProperties.Name="{Binding NetworkWaitText}"
                    AutomationProperties.LiveSetting="Polite" />
-      </StackPanel>
+      </WrapPanel>
     </Border>
 
     <!-- Sidebar: full, or collapsed to a rail of icons (styles in
@@ -642,16 +711,20 @@
              needs a fresh sign-in, a Sign in button stands above it: the status
              strip hides its own notice while this one is showing
              (MainViewModel.ShowSessionNotice), so it has to be here. -->
-        <StackPanel x:Name="SidebarAccount" DockPanel.Dock="Bottom" Spacing="8">
-          <Button Classes="accent signin" Content="{l:T common.signIn}" HorizontalAlignment="Stretch"
-                  Command="{Binding Session.SignInCommand}">
-            <Button.IsVisible>
-              <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                <Binding Path="!Session.IsSignedIn" />
-                <Binding Path="Session.NeedsSignIn" />
-              </MultiBinding>
-            </Button.IsVisible>
-          </Button>
+        <StackPanel x:Name="SidebarAccount" DockPanel.Dock="Bottom">
+          <!-- A panel of its own: the rail's style hides it, which it couldn't
+               do to the button, whose own binding would win over a style. -->
+          <Panel x:Name="SidebarSignIn">
+            <Button Classes="accent signin" Content="{l:T common.signIn}" HorizontalAlignment="Stretch"
+                    Margin="0,0,0,8" Command="{Binding Session.SignInCommand}">
+              <Button.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                  <Binding Path="!Session.IsSignedIn" />
+                  <Binding Path="Session.NeedsSignIn" />
+                </MultiBinding>
+              </Button.IsVisible>
+            </Button>
+          </Panel>
           <Button x:Name="AccountChip" Classes="account"
                   AutomationProperties.Name="{Binding Session.ChipTitle}"
                   ToolTip.Tip="{Binding Session.StatusDetail}">
@@ -725,6 +798,8 @@
         <ScrollViewer x:Name="SidebarNavScroll" Margin="0,0,0,8"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
           <StackPanel>
+          <Panel>
+          <controls:SlidingHighlight Target="{Binding #SidebarNav}" />
           <StackPanel x:Name="SidebarNav" Spacing="2">
             <Button Classes="nav" Command="{Binding GoHomeCommand}" ToolTip.Tip="{l:T nav.home}"
                     Classes.active="{Binding Navigation.Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:NavSection.Home}}">
@@ -747,6 +822,22 @@
                 <TextBlock Text="{l:T nav.library}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
+            <Button Classes="nav" Command="{Binding GoPodcastsCommand}" ToolTip.Tip="{l:T nav.podcasts}"
+                    IsVisible="{Binding ShowsPodcasts}"
+                    Classes.active="{Binding Navigation.Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:NavSection.Podcasts}}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <PathIcon Data="{StaticResource Icon.Podcasts}" Width="20" Height="20" VerticalAlignment="Center" />
+                <TextBlock Text="{l:T nav.podcasts}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="nav" Command="{Binding GoAudiobooksCommand}" ToolTip.Tip="{l:T nav.audiobooks}"
+                    IsVisible="{Binding ShowsAudiobooks}"
+                    Classes.active="{Binding Navigation.Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:NavSection.Audiobooks}}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <PathIcon Data="{StaticResource Icon.Audiobooks}" Width="20" Height="20" VerticalAlignment="Center" />
+                <TextBlock Text="{l:T nav.audiobooks}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
             <Button Classes="nav" Command="{Binding GoStatsCommand}" ToolTip.Tip="{l:T nav.stats}"
                     Classes.active="{Binding Navigation.Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:NavSection.Stats}}">
               <StackPanel Orientation="Horizontal" Spacing="12">
@@ -762,6 +853,7 @@
               </StackPanel>
             </Button>
           </StackPanel>
+          </Panel>
 
           <!-- Pinned albums and playlists, in the user's order. The rail hides
                the whole section (the style is on this panel, which has no
@@ -814,11 +906,19 @@
     </Border>
 
     <!-- Queue panel (collapsible from its own close button or the player bar).
+         In a window without room for it beside the page it lies over the page
+         (MainWindow.FitQueue): it takes no width then, and hides the page behind it.
          Files dropped on it go to the end of the queue. -->
     <Border x:Name="QueuePane" DockPanel.Dock="Right" Width="300" Margin="0,0,8,0"
             Background="{StaticResource Token.Brush.Surface.Panel}"
             CornerRadius="{StaticResource Token.Radius.Panel}" Padding="12,12,12,4"
+            Classes.over="{Binding IsQueueOver}"
             KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2">
+      <Border.Styles>
+        <Style Selector="Border.over#QueuePane">
+          <Setter Property="ZIndex" Value="1" />
+        </Style>
+      </Border.Styles>
       <Border.IsVisible>
         <MultiBinding Converter="{x:Static BoolConverters.And}">
           <Binding Path="IsQueueOpen" />
@@ -827,9 +927,12 @@
         </MultiBinding>
       </Border.IsVisible>
       <DockPanel>
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="8,0,0,4">
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="8,0,0,4">
           <TextBlock Text="{l:T queue.title}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
-          <Button Grid.Column="1" Classes="icon subtle small" Command="{Binding ToggleQueueCommand}"
+          <Button x:Name="QueueClear" Grid.Column="1" Classes="textlink" Margin="0,0,8,0" VerticalAlignment="Center"
+                  Command="{Binding QueuePanel.ClearCommand}" IsVisible="{Binding QueuePanel.HasUpcoming}"
+                  Content="{l:T queue.clear}" ToolTip.Tip="{l:T queue.clearTip}" />
+          <Button Grid.Column="2" Classes="icon subtle small" Command="{Binding ToggleQueueCommand}"
                   ToolTip.Tip="{Binding IsQueueOpen, Converter={x:Static vm:Converters.QueuePillTip}}">
             <PathIcon Data="{StaticResource Icon.Close}" Width="16" Height="16" />
           </Button>
@@ -849,6 +952,7 @@
                  ItemsSource="{Binding QueuePanel.Items}" Background="Transparent"
                  IsVisible="{Binding !!QueuePanel.Items.Count}"
                  controls:DragReorder.Command="{Binding QueuePanel.ReorderCommand}"
+                 controls:ItemRemoval.Command="{Binding QueuePanel.RemoveCommand}"
                  controls:ItemActivation.Command="{Binding QueuePanel.JumpCommand}">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:QueueItemViewModel">
@@ -945,6 +1049,10 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+        <!-- Over the page, the pane would hide part of the page's own toasts. -->
+        <views:ToastHost DataContext="{Binding Toasts}" Margin="0,0,0,12"
+                         IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsQueueOver}"
+                         ReduceMotion="{Binding $parent[Window].((vm:MainViewModel)DataContext).Appearance.ReduceMotion}" />
         </Panel>
       </DockPanel>
     </Border>
@@ -959,13 +1067,19 @@
       <!-- Hidden (not detached, so scroll and selection survive) while Now
            Playing is open: that overlay is translucent, and a page showing
            through it would fight the art. -->
-      <TransitioningContentControl Classes="pagehost" Margin="24,20,12,0" Content="{Binding Navigation.Current}"
+      <TransitioningContentControl x:Name="PageHost" Classes="pagehost" Margin="24,20,12,0" Content="{Binding Navigation.Current}"
                                    IsVisible="{Binding !NowPlaying.IsOpen}" />
       <views:NowPlayingView DataContext="{Binding NowPlaying}"
                             IsVisible="{Binding IsOpen}" />
 
+      <!-- A press beside the queue that lies over the page closes it, and does
+           nothing else. -->
+      <Border x:Name="QueueScrim" Background="#66000000" IsVisible="{Binding IsQueueOver}"
+              AutomationProperties.AccessibilityView="Raw" />
+
       <!-- Last of all: outcomes show over pages and the Now Playing overlay alike. -->
       <views:ToastHost DataContext="{Binding Toasts}"
+                       IsVisible="{Binding !$parent[Window].((vm:MainViewModel)DataContext).IsQueueOver}"
                        ReduceMotion="{Binding $parent[Window].((vm:MainViewModel)DataContext).Appearance.ReduceMotion}" />
     </Panel>
     </Border>

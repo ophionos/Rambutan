@@ -63,6 +63,16 @@ public sealed class SidecarBootstrapper(
         }
     }
 
+    /// <summary>Whether <see cref="AudioReady"/> has succeeded. Starts nothing.</summary>
+    public bool IsAudioReady
+    {
+        get
+        {
+            lock (_sync)
+                return _audio is { IsCompletedSuccessfully: true };
+        }
+    }
+
     private async Task PrepareAudioAsync()
     {
         var ffmpegDir = await ffmpeg.EnsureAsync();

@@ -157,7 +157,7 @@ public class ArtistRowsTests
 
         var flyout = Assert.IsType<MenuFlyout>(row.ContextFlyout);
         Assert.True(flyout.IsOpen);
-        Assert.Equal("b", ((MenuItem)flyout.Items[0]!).CommandParameter is TrackInfo t ? t.VideoId : null);
+        Assert.Equal("b", flyout.Items.OfType<MenuItem>().First().CommandParameter is TrackInfo t ? t.VideoId : null);
         flyout.Hide();
         page.Window.Close();
     });

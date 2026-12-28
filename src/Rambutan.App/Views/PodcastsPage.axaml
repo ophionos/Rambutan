@@ -1,0 +1,187 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Rambutan.App.Localization"
+             xmlns:vm="using:Rambutan.App.ViewModels"
+             xmlns:controls="using:Rambutan.App.Controls"
+             xmlns:conv="using:Rambutan.App.Converters"
+             xmlns:views="using:Rambutan.App.Views"
+             x:Class="Rambutan.App.Views.PodcastsPage"
+             x:Name="Root"
+             x:DataType="vm:PodcastsPageViewModel">
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <controls:ActionRow Spacing="10" Margin="4,0,16,10" MoreClasses="icon subtle">
+      <TextBlock controls:ActionRow.Keep="True" Text="{l:T podcasts.title}" FontSize="{StaticResource Token.Font.Page}" FontWeight="ExtraBold" VerticalAlignment="Center" />
+      <Button controls:ActionRow.InMenu="True" Command="{Binding RefreshCommand}" AutomationProperties.Name="{l:T common.refresh}">
+        <PathIcon Data="{StaticResource Icon.Refresh}" Width="14" Height="14" />
+      </Button>
+      <Button controls:ActionRow.InMenu="True" Command="{Binding ImportCommand}" AutomationProperties.Name="{l:T podcasts.import}">
+        <PathIcon Data="{StaticResource Icon.LibraryAdd}" Width="14" Height="14" />
+      </Button>
+      <Button controls:ActionRow.InMenu="True" Command="{Binding ExportCommand}" AutomationProperties.Name="{l:T podcasts.export}">
+        <PathIcon Data="{StaticResource Icon.Export}" Width="14" Height="14" />
+      </Button>
+      <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsRefreshing}">
+        <ProgressBar IsIndeterminate="True" Width="80" AutomationProperties.Name="{l:T podcasts.refreshing}" IsVisible="{Binding IsRefreshing}" />
+        <TextBlock Classes="headermeta" Text="{l:T podcasts.refreshing}" VerticalAlignment="Center" />
+      </StackPanel>
+    </controls:ActionRow>
+
+    <Grid Grid.Row="1" Margin="4,0,16,12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" MaxWidth="{x:Static views:SearchPage.FieldMaxWidth}" />
+      </Grid.ColumnDefinitions>
+      <TextBox x:Name="Field" Classes="searchfield" PlaceholderText="{l:T podcasts.field}" Text="{Binding Query}"
+               AutomationProperties.Name="{l:T podcasts.field}" AutomationProperties.HelpText="{l:T podcasts.fieldHelp}"
+               KeyDown="OnFieldKeyDown">
+        <TextBox.InnerLeftContent>
+          <PathIcon Data="{StaticResource Icon.Search}" Width="18" Height="18" Margin="14,0,0,0"
+                    Foreground="{StaticResource Token.Brush.Text.Muted}" />
+        </TextBox.InnerLeftContent>
+        <TextBox.InnerRightContent>
+          <Button Classes="icon subtle small" Margin="0,0,8,0" ToolTip.Tip="{l:T podcasts.search.back}"
+                  Command="{Binding CloseSearchCommand}" IsVisible="{Binding IsSearchOpen}">
+            <PathIcon Data="{StaticResource Icon.Close}" Width="14" Height="14" />
+          </Button>
+        </TextBox.InnerRightContent>
+      </TextBox>
+    </Grid>
+
+    <!-- What stands above either state: the import, and why nothing can change. -->
+    <StackPanel Grid.Row="2" Margin="4,0,16,0" Spacing="10">
+      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,10"
+                  IsVisible="{Binding ReadOnlyNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <PathIcon Data="{StaticResource Icon.Warning}" Width="16" Height="16" Foreground="{StaticResource Token.Brush.Error}" />
+        <TextBlock Classes="headermeta" Text="{Binding ReadOnlyNote}" TextWrapping="Wrap" MaxWidth="720" />
+      </StackPanel>
+      <Border Classes="settingsgroup" Padding="16,12" Margin="0,0,0,14" MaxWidth="760" HorizontalAlignment="Left" MinWidth="420" IsVisible="{Binding ShowsImport}">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding ImportStatus}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
+                       AutomationProperties.LiveSetting="Polite" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+              <Button Content="{l:T podcasts.import.stop}" Command="{Binding StopImportCommand}" IsVisible="{Binding IsImporting}" />
+              <Button Content="{l:T common.tryAgain}" Command="{Binding RetryImportCommand}" IsVisible="{Binding HasImportFailures}" />
+              <Button Classes="icon subtle small" ToolTip.Tip="{l:T common.dismiss}" Command="{Binding DismissImportCommand}" IsVisible="{Binding !IsImporting}">
+                <PathIcon Data="{StaticResource Icon.Close}" Width="14" Height="14" />
+              </Button>
+            </StackPanel>
+          </Grid>
+          <ProgressBar Value="{Binding ImportProgress}" IsVisible="{Binding IsImporting}" AutomationProperties.Name="{Binding ImportStatus}" />
+          <ScrollViewer MaxHeight="140" IsVisible="{Binding HasImportFailures}">
+            <ItemsControl ItemsSource="{Binding ImportFailures}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <SelectableTextBlock Classes="settinghelp" Text="{Binding}" TextWrapping="Wrap" Margin="0,2,16,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+
+    <StackPanel Grid.Row="3" Spacing="8" Margin="4,0,16,0" VerticalAlignment="Top" IsVisible="{Binding IsLoading}"
+                AutomationProperties.Name="{l:T podcasts.loading}">
+      <Border Classes="skeleton" Height="52" CornerRadius="8" />
+      <Border Classes="skeleton" Height="52" CornerRadius="8" />
+      <Border Classes="skeleton" Height="52" CornerRadius="8" />
+    </StackPanel>
+
+    <!-- What is followed. -->
+    <StackPanel Grid.Row="3" Classes="empty" Margin="0,0,12,0" IsVisible="{Binding IsEmpty}">
+      <PathIcon Data="{StaticResource Icon.Podcasts}" />
+      <TextBlock Classes="title" Text="{l:T podcasts.emptyTitle}" />
+      <TextBlock Classes="hint" Text="{l:T podcasts.emptyHint}" />
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="3" Classes="pagescroll" controls:ScrollMemory.IsEnabled="True">
+      <ScrollViewer.IsVisible>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="ShowsLibrary" />
+          <Binding Path="!IsEmpty" />
+        </MultiBinding>
+      </ScrollViewer.IsVisible>
+      <StackPanel Margin="4,0,4,16" Spacing="22">
+        <StackPanel Orientation="Horizontal" Spacing="8"
+                    IsVisible="{Binding RefreshFailure, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <PathIcon Data="{StaticResource Icon.Warning}" Width="16" Height="16" Foreground="{StaticResource Token.Brush.Error}" />
+          <TextBlock Classes="headermeta" Text="{Binding RefreshFailure}" TextWrapping="Wrap" MaxWidth="620" VerticalAlignment="Center"
+                     AutomationProperties.LiveSetting="Polite" />
+          <Button Content="{l:T common.tryAgain}" FontSize="12" Padding="8,2" MinHeight="0" Command="{Binding RefreshCommand}" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel Spacing="8" IsVisible="{Binding HasContinue}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock FontSize="{StaticResource Token.Font.Section}" FontWeight="Bold" Text="{l:T podcasts.continue}" />
+            <Button Grid.Column="1" Content="{l:T podcasts.showAll}" Command="{Binding ShowAllContinueCommand}" IsVisible="{Binding HasMoreContinue}" />
+          </Grid>
+          <views:EpisodeRows Episodes="{Binding Continue}" ListName="{l:T podcasts.continue}" PlayCommand="{Binding Actions.PlayCommand}" />
+        </StackPanel>
+
+        <StackPanel Spacing="8" IsVisible="{Binding HasLatest}">
+          <TextBlock FontSize="{StaticResource Token.Font.Section}" FontWeight="Bold" Text="{l:T podcasts.latest}" />
+          <views:EpisodeRows Episodes="{Binding Latest}" ListName="{l:T podcasts.latest}" PlayCommand="{Binding Actions.PlayCommand}" />
+          <Button Content="{l:T podcasts.showMore}" Command="{Binding ShowMoreLatestCommand}" IsVisible="{Binding HasMoreLatest}" HorizontalAlignment="Left" />
+        </StackPanel>
+
+        <StackPanel Spacing="8" IsVisible="{Binding HasShows}">
+          <TextBlock FontSize="{StaticResource Token.Font.Section}" FontWeight="Bold" Text="{l:T podcasts.shows}" />
+          <!-- The cards out of view aren't built, so Tab would pass them by: this
+               stands in for them until they are (PodcastsPage.axaml.cs). -->
+          <Panel x:Name="ShowsGate" Height="0" Focusable="False" FocusAdorner="{x:Null}" GotFocus="OnShowsGateFocused" />
+          <ItemsControl x:Name="ShowsList" ItemsSource="{Binding Shows}" AutomationProperties.Name="{l:T podcasts.shows}"
+                        controls:RovingFocus.IsEnabled="True">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <controls:VirtualizingCardPanel ItemSpacing="4" LineSpacing="8" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:PodcastCardItem">
+                <views:PodcastCard OpenCommand="{Binding #Root.((vm:PodcastsPageViewModel)DataContext).OpenCardCommand}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- What the directory found. -->
+    <Grid Grid.Row="3" RowDefinitions="Auto,*" IsVisible="{Binding IsSearchOpen}">
+      <StackPanel Margin="4,0,16,10" Spacing="2">
+        <TextBlock FontSize="{StaticResource Token.Font.Section}" FontWeight="Bold" Text="{Binding ResultsTitle}" AutomationProperties.LiveSetting="Polite" />
+        <TextBlock Classes="headermeta" Text="{l:T podcasts.search.source}" />
+      </StackPanel>
+      <WrapPanel Grid.Row="1" Margin="4,8" IsVisible="{Binding IsSearching}" AutomationProperties.Name="{l:T common.loading}">
+        <Border Classes="skeleton" Width="160" Height="220" CornerRadius="8" Margin="0,0,20,20" />
+        <Border Classes="skeleton" Width="160" Height="220" CornerRadius="8" Margin="0,0,20,20" />
+        <Border Classes="skeleton" Width="160" Height="220" CornerRadius="8" Margin="0,0,20,20" />
+        <Border Classes="skeleton" Width="160" Height="220" CornerRadius="8" Margin="0,0,20,20" />
+      </WrapPanel>
+      <ContentControl Grid.Row="1" Content="{Binding SearchError}" ContentTemplate="{StaticResource ErrorState.Full}"
+                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <StackPanel Grid.Row="1" Classes="empty" IsVisible="{Binding HasNoResults}">
+        <PathIcon Data="{StaticResource Icon.Search}" />
+        <TextBlock Classes="title" Text="{l:T podcasts.search.noneTitle}" />
+        <TextBlock Classes="hint" Text="{l:T podcasts.search.noneHint}" />
+      </StackPanel>
+      <ScrollViewer Grid.Row="1" Classes="pagescroll" IsVisible="{Binding !!Results.Count}">
+        <ItemsControl ItemsSource="{Binding Results}" Margin="-4,0,4,16" AutomationProperties.Name="{Binding ResultsTitle}"
+                      controls:RovingFocus.IsEnabled="True">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <controls:VirtualizingCardPanel ItemSpacing="4" LineSpacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PodcastCardItem">
+              <views:PodcastCard OpenCommand="{Binding #Root.((vm:PodcastsPageViewModel)DataContext).OpenCardCommand}"
+                                 FollowCommand="{Binding #Root.((vm:PodcastsPageViewModel)DataContext).FollowCommand}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</UserControl>

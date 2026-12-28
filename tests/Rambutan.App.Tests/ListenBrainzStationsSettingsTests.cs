@@ -150,8 +150,8 @@ public sealed class ListenBrainzStationsSettingsTests : IDisposable
             var box = view.GetVisualDescendants().OfType<TextBox>()
                 .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == Strings.Get("settings.listenbrainz.stations.token"));
             shown = box.IsEffectivelyVisible;
-            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
-                t => t.Text == Strings.Get("settings.listenbrainz.stations.disclosure") && t.IsEffectivelyVisible);
+            Assert.Contains(view.GetVisualDescendants().OfType<Rambutan.App.Controls.HelpDetails>(),
+                h => h.Details == Strings.Get("settings.listenbrainz.stations.disclosure") && h.IsEffectivelyVisible);
             window.Close();
         });
         return shown;

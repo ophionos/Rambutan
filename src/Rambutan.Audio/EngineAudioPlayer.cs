@@ -102,6 +102,18 @@ public sealed class EngineAudioPlayer : IAudioPlayer, IDisposable
         }
     }
 
+    public void SetSpeed(string key, double speed)
+    {
+        lock (_sync)
+        {
+            if (_current is not { } current || current.Key != key)
+                return;
+            current.Track.Speed = speed;
+            // A seek makes its new chain from the request.
+            _current = current with { Request = current.Request with { Speed = speed } };
+        }
+    }
+
     public async Task PlayAsync(AudioTrackRequest request, CancellationToken ct = default)
     {
         _idle.Disarm();
@@ -158,13 +170,16 @@ public sealed class EngineAudioPlayer : IAudioPlayer, IDisposable
         {
             // A crossfade or a gapless handover moved on while the new chain
             // prebuffered: the track this seek was for is gone, so the seek is too.
-            if (!ReferenceEquals(_current, current) || !_engine.Mixer.Replace(current.Track, track))
+            if (!ReferenceEquals(_current?.Track, current.Track) || !_engine.Mixer.Replace(current.Track, track))
             {
                 track.Dispose();
                 return new SeekResult(NextKept: true, Chain: null);
             }
 
             // Same key: the logical track hasn't changed, only its decode chain.
+            // The speed may have, while the new chain prebuffered.
+            request = request with { Speed = current.Track.Speed };
+            track.Speed = request.Speed;
             _current = new Slot(current.Key, track, request, ++_chains);
             _endedRaisedFor = null;
             _faultRaisedFor = null;
@@ -252,7 +267,7 @@ public sealed class EngineAudioPlayer : IAudioPlayer, IDisposable
     {
         var track = new BufferedTrack(
             request.Url, request.DisplayName, startAt > TimeSpan.Zero ? startAt : null,
-            NormalizationGain(request.LoudnessDb));
+            NormalizationGain(request.LoudnessDb), request.Speed, request.Segments, request.Headers);
         try
         {
             await track.PrebufferAsync(prebuffer, ct);
@@ -279,7 +294,14 @@ public sealed class EngineAudioPlayer : IAudioPlayer, IDisposable
         {
             if (_engine is null)
             {
-                _engine = new PlaybackEngine(_outputDevice);
+                try
+                {
+                    _engine = new PlaybackEngine(_outputDevice);
+                }
+                catch (Exception ex)
+                {
+                    throw new OutputUnavailableException(ex.Message, ex);
+                }
                 _engine.Mixer.MasterGain = _volume;
                 _engine.Equalizer.Set(_equalizerOn, _equalizerGains);
                 _engine.Mixer.TrackStarted += OnTrackStarted;
@@ -306,7 +328,14 @@ public sealed class EngineAudioPlayer : IAudioPlayer, IDisposable
         {
             if (!_deviceStarted)
             {
-                engine.Start();
+                try
+                {
+                    engine.Start();
+                }
+                catch (Exception ex)
+                {
+                    throw new OutputUnavailableException(ex.Message, ex);
+                }
                 _deviceStarted = true;
                 // WSL finding: miniaudio can open a silent null backend and "play"
                 // into the void — announce it, never silent playback unannounced.

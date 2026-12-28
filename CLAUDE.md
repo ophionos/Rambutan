@@ -120,7 +120,7 @@ runs the commands of the definition of done directly.
 
 ## Architecture
 
-Nine projects under `src/`. **Feature libraries reference `Rambutan.Core` only;
+Ten projects under `src/`. **Feature libraries reference `Rambutan.Core` only;
 `Rambutan.App` composes everything.** Never add a reference between feature
 libraries; a type two of them share belongs in Core.
 
@@ -131,6 +131,7 @@ libraries; a type two of them share belongs in Core.
 | `Rambutan.Streams` | yt-dlp + ffmpeg + Deno sidecars, stream resolution, audio disk cache, the downloads' fetcher (`GoogleVideoFetcher`, Core's `IAudioFetcher`), export through the ffmpeg executable (with the track's ids in keys of our own, `YOUTUBE_VIDEO_ID` and `YOUTUBE_SONG_ID`, `Core/Local/LocalTagValues`: a Vorbis comment, an ID3 `TXXX` frame, and in an .m4a, whose muxer drops unknown tags, freeform atoms `Mp4FreeformTags` adds afterwards; never rename them, they stay in users' files). The **only** project that touches stream extraction. |
 | `Rambutan.Audio` | Engine: ffmpeg decode → ring buffer → crossfade mixer → SoundFlow output, FFT analyzer. Reads googlevideo URLs directly (no proxy). Also reads local files' tags, length and cover (`FfmpegMediaFileReader`), so libav stays in one project. |
 | `Rambutan.LocalLibrary` | The local library: scans the watched folders into the per-profile index (`local-index.json`) and cover cache (`local-covers`), through Core's `IMediaFileReader`, and plays them (`LocalFirstSource`). Also the downloads (`DownloadStore`, played by `DownloadsFirstSource`; kept apart from the cache: no cap, no eviction), recorded on their files' entries in that index, the offline copies of pages (`KeptCollectionStore`), and the local playlists' file (`LocalPlaylistStore`, `local-playlists.json`; their rules and `LocalPlaylistLibrary` are `Core/Playlists`). |
+| `Rambutan.Spoken` | Podcasts and audiobook servers, both optional (Settings, off by default): the listening places' file, the feeds, the servers' clients. |
 | `Rambutan.Lyrics` | Lyrics model + timing rules, LRC parser/writer, Lyricsfile (YAML subset) parser for LRCLIB's word-synced records, LRCLIB provider + chain, per-track cache, custom-lyrics store, `LyricsService`. |
 | `Rambutan.Integrations` | SMTC (Windows), MPRIS and the tray-host check (Linux, over D-Bus), track-change notifications (Windows toasts under the installed shortcut's AUMID, so never in a dev or portable run; `org.freedesktop.Notifications` on Linux), single-instance, Velopack updates, Discord Rich Presence (hand-rolled IPC), Last.fm scrobbling and stations, ListenBrainz scrobbling (the token kept with its server in `App/Services/ListenBrainzTokenVault`, so it never goes to another server) and artists' stations (LB Radio). |
 | `Rambutan.LocalApi` | Kestrel host started on demand: `/remote` (the phone remote, on the LAN only while its setting is on; token pairing, state over SSE) and `/overlay` (the OBS overlay, in its own host on loopback only, port 41742 for the installed app's data folder, with its own read-only key; style file `overlay-style.json`, versioned). |
@@ -151,12 +152,17 @@ file sink), never to files directly.
   room for two columns beside the section list, two
   (`Core/Layout/SettingsColumnFit`, `Controls/SettingsColumnsPanel`). The
   sections keep their order, down the first column and then the second,
-  split where the two heights are nearest, and Tab follows that order. The
-  section list marks the section in view (`Core/Layout/SectionInView`; in
+  split where the two heights are nearest, and Tab follows that order. A
+  setting that sends something, or needs more than a line or two, has a short
+  help and its full wording behind a button (`Controls/HelpDetails`): the
+  short line already names what goes to whom, and the filter searches and
+  opens the full one. The section list marks the section in view (`Core/Layout/SectionInView`; in
   two columns, the first in order that is in view).
 - Credentials: `App/Services/CookieVault.cs`, `LastFmSessionVault.cs`,
-  `LastFmKeyVault.cs` (the user's own Last.fm API key and secret) and
-  `RemoteTokenVault.cs` (the phone remote's pairing), all through `StoredCredential`: DPAPI on Windows; on Linux the Secret Service
+  `LastFmKeyVault.cs` (the user's own Last.fm API key and secret),
+  `RemoteTokenVault.cs` (the phone remote's pairing) and
+  `AudiobookServerVault.cs` (the audiobook servers, each with its tokens,
+  never a password), all through `StoredCredential`: DPAPI on Windows; on Linux the Secret Service
   (`Integrations/Linux/SecretServiceStore`, D-Bus via Tmds.DBus.Protocol, no
   native libsecret), items keyed by the data folder. **With no keyring running,
   Linux falls back to an unencrypted 0600 file**, and the sign-in screen says so.
@@ -172,8 +178,13 @@ file sink), never to files directly.
   app (`App.AfterExit`); deleting removes the folder and the keyring items
   keyed by it, never while that profile runs.
 - Styling: stock `FluentTheme`; our tokens (colours, radii, type sizes) in
-  `App/Styles/Tokens.axaml`, control styles in `App/Styles/Controls.axaml` and
-  `Browse.axaml`, icons as geometry in `App/Styles/Icons.axaml` (not a font; glyph
+  `App/Styles/Tokens.axaml`, which also pins the theme's own colour keys; our
+  look for the stock controls (drop-downs, switches, menus, tooltips, check
+  boxes, progress bars, the focus ring, the window's own buttons) in
+  `App/Styles/Stock.axaml`, which reaches the theme's template parts by name
+  (`StockControlsTests` fails when one is renamed; a value set in the theme's
+  template outranks a style without a state in its selector); the app's own
+  control styles in `App/Styles/Controls.axaml` and `Browse.axaml`, icons as geometry in `App/Styles/Icons.axaml` (not a font; glyph
   fonts differ per platform). No third-party theme packages. The UI font is
   Figtree, bundled under `Assets/Fonts` (OFL); it is Latin-only, so Inter comes
   first in the fallback chain (`Program.cs`). Album art is blurred **once** into a
@@ -284,6 +295,13 @@ file sink), never to files directly.
   `Services/WeakListener`, or the service keeps its page. The history is cleared when requests
   go out as someone else (`OnSignInChanged`), and a `rambutan://search`
   link starts without one.
+- Keyboard: a page remembers which of its controls had the focus
+  (`Controls/FocusMemory`, by what the control shows, since views are built anew),
+  and Back gives it back when the focus was in the page being left, or nowhere. Alt+Left and
+  Alt+Right reach the window before a text field or a list takes them.
+- Chips and segments are a `Controls/ChipList` bound with `Chosen`, never a ListBox
+  with `SelectedItem`: a ListBox selects its first item while a page is rebuilt and
+  writes that to the view model.
 - Sidebar pins: albums, YouTube Music playlists and local playlists the user
   pinned (never artists or songs), under the destinations in the expanded
   sidebar; the rail shows destinations only. The rules are
@@ -324,6 +342,71 @@ file sink), never to files directly.
   buttons once per taskbar button and never removes them, so the setting
   hides them. The bar stays in the normal state, paused or not: the paused
   and error states draw yellow and red, which read as warnings.
+- Speech (podcast episodes and audiobooks) plays through the same coordinator
+  and queue under ids of its own (`Core/Spoken/SpokenIds`: `podcast:…`,
+  `audiobook:…`), which are in `queue.json` and never change form.
+  `Spoken/SpokenFirstSource` sits outermost on `IStreamSource` and answers them
+  from the `ISpokenSource` that owns them; one never reaches the streams or
+  YouTube Music. The coordinator asks `ISpokenPlayback` where to resume and
+  for chapters, under its lock, so both come from memory. Speech has a speed
+  of its own (`PlaybackSettings.SpokenSpeed`; `Audio/TimeStretcher` keeps the
+  pitch), no crossfade, preload or autoplay; Next and Previous move by chapter.
+  `Core/Spoken/SpokenPlaces` keeps the listener's place in each
+  (`spoken-places.json`, versioned, per profile): of two places the one changed
+  later wins, here or on a server, and it is finished in its last 30 s.
+  Nothing that counts or announces music hears of speech
+  (`PlaybackListenerHub.AddMusic`), and no lyrics are looked up for it.
+- Podcasts: off until the setting is on, and while it is off nothing is asked of
+  anyone, a queued episode's cover included (`App/Services/PodcastService`,
+  composed in `App.Podcasts.cs`; turning it off stops a playing episode and takes
+  its pages out of the history). `Spoken/Podcasts/PodcastLibrary` owns the
+  followed shows (refreshed hourly while the app runs) over `PodcastStore`;
+  `EpisodeDownloads` knows a download by its file, so there is no list to go
+  stale. The episodes' files name their show, so one begun stays in Continue
+  listening though its show isn't followed; a file with none begun or queued goes
+  at the next start. A feed is a stranger's document: `FeedParser` reads it through
+  `Core/IO/LenientXml` (no DTD, no entities of its own), at most 32 MB and the
+  5,000 newest episodes; notes become plain text (`Core/Podcasts/NotesText`), and
+  only http and https addresses are kept (`WebAddress`). An address on the local
+  network is dropped, and a redirect to one refused, unless the feed itself is
+  there or the user typed it. That goes by the address alone: a public
+  name that resolves to a local address isn't refused, nor a redirect that ffmpeg
+  or the artwork cache follows, so a home server under a public name works.
+  File names come from hashes, never from a feed. Logs
+  name a feed's host only, since a private feed's address is its password.
+  `PodcastActionsViewModel` holds what every row and page does with an episode
+  and tells them of changes. Apple's directory is asked only by a search or a
+  pasted Apple Podcasts link.
+- Audiobooks: `Spoken/Audiobooks`, for Audiobookshelf and BookOrbit behind one
+  `IAudiobookClient`; the pure rules are `Core/Audiobooks`, and
+  `App/Services/AudiobookFeature` turns it on and off
+  (`AppSettings.AudiobooksEnabled`): while off nothing is sent and a book of the
+  queue says why it doesn't play. A server's tokens go only to the address
+  stored with them, in headers (BookOrbit's refresh token in a body), never in a
+  URL or a log. No request follows a redirect while it carries one; only the
+  finder does, which sends no sign-in, and a changed address is a new sign-in.
+  One renewal runs at a time per server, and the new
+  refresh token is saved before it is used; a refused one asks for a new sign-in
+  and isn't tried again. A track of a book has no cover URL: the cover is kept
+  under `audiobooks/covers` and found by id through `KeptCovers`. Each server's
+  list is kept in `audiobooks/<server key>.json` (versioned, derived data).
+  `AudiobookSync` sends the place every 15 s, on a pause and at the end, with the
+  time really listened; what couldn't be sent goes later (the time with its
+  place, `SpokenPlace.Unsent`), unless the server's place is the newer one. A book that started before the server's place came
+  asks for it again before its first report, and under a minute of listening
+  gives way to it. Audiobookshelf dates what an open session says as now, so only
+  a place made now goes through one; an older one goes with its own time.
+- Clearing the queue: Clear in the queue's header removes what is up next and
+  keeps the playing track and those played. Autoplay, when it is on, fills the
+  queue again only once that track ends or is skipped
+  (`PlaybackCoordinator.ClearUpcoming`), never ahead of time as it otherwise
+  does. Clear and removing one track offer Undo, which puts the tracks back in
+  their place, shuffle's original order included (`QueueModel.PutBack`), and
+  says so when another queue has taken that one's place. A change that makes
+  another track next also drops the one already prepared to follow.
+- Sleep timer: `Core/Playback/SleepTimer`, for music and speech: a time (the
+  sound fades out over 8 s), or the end of the track or chapter. It isn't kept
+  between runs.
 - Lyrics degrade in explicit states: word-synced → line-synced → plain → "no
   lyrics found". Imported custom lyrics always win over providers.
   A local track's own lyrics come next (`Lyrics/Store/LocalLyrics`): the
@@ -395,6 +478,13 @@ file sink), never to files directly.
   deleted after the run; cookies the run rotated go back into the session
   (`InnerTubeClient.ApplyCookies`). Stream resolution
   stays signed out, so a warm-up never reaches the history.
+- Context menus start with what they act on (`Controls/MenuHeading`: cover,
+  title, artist), which the keyboard passes over; each menu gives
+  `ContextMenuHost.AddSource` its entries and its heading.
+- Motion: popups fade in through `Controls/PopupFade`, on the compositor (a
+  style's animation flashes on the first frame), and the sidebar's fill is one
+  piece that slides (`Controls/SlidingHighlight`). Both are off under reduced
+  motion, which only the main window's class carries.
 - Card menus: a song card has the track menu (`TrackMenuModel`); album,
   playlist and artist cards have their own (`CollectionMenuModel`, acting
   through `CollectionActionsViewModel`); `Controls/ContextMenuHost` opens both,
@@ -404,13 +494,19 @@ file sink), never to files directly.
   Signed out, neither shows; a playlist card's copy to a local playlist
   does, since it only reads. No Rename or Delete on a card: they stay on the
   playlist's page.
-- Library's card tabs build only the cards in view:
-  `Controls/VirtualizingCardPanel` (the arithmetic is `Core/Layout/CardGrid`)
-  is their items panel, for equal cards in a page's ScrollViewer. It keeps the
-  card that last had the focus built, and `Controls/RovingFocus` asks it for
-  the cards a key can reach, so the arrow keys, Home, End and Tab act as on
-  the whole grid. A card is reused for another entry, so what `EntryCard`
-  shows must follow its DataContext.
+- Lists of equal items build only those in view, on `Controls/RecyclingPanel`
+  (the arithmetic is `Core/Layout/CardGrid`): `VirtualizingCardPanel` for
+  Library's card tabs, `VirtualizingShelfPanel` for the shelves (`ShelfView`)
+  and `VirtualizingRowPanel` for the track lists of the playlist and local
+  playlist pages and of Library, and for Search's filtered tabs
+  (`SearchPage.ApplyPanel`). An item scrolled out is hidden,
+  not detached, and the next one in takes over its controls, so what a row or
+  card shows must follow its DataContext; Avalonia's own panels build and
+  style each row again. The item that last had the focus stays built, and
+  `Controls/RovingFocus` asks the panel for the cards a key can reach, so the
+  arrow keys, Home, End and Tab act as on the whole list. A list with headings
+  or rows of different heights (the album and station pages, the queue, History,
+  Search's All) keeps Avalonia's panels: here every item takes the tallest one's height.
 - Page heroes: the playlist, album, local playlist and station pages put
   their hero in `Controls/CollapsingHero`, which gives way to a thin bar
   (cover, title, Play, and More with the hero row's other actions) once the
@@ -419,6 +515,32 @@ file sink), never to files directly.
   the offset drops by as much so the rows stay put; a list too short for
   that never collapses, so it can't flip back and forth. A state shown only
   in the hero (a failed page's Try again) holds it up (`HoldExpanded`).
+- Small windows: the queue pane closes when the page beside it would be under
+  `Core/Layout/QueuePaneFit.MinPage`, and comes back with the room. Asked for
+  there, it lies over the page, which keeps its width (`MainWindow.FitQueue`,
+  `MainViewModel.IsQueueOver`): it takes the focus, and Esc, a press on the page
+  or going to another page closes it; the player bar stays usable, and toasts
+  show in the pane. Neither changes the saved choice (`MainViewModel.FitQueue`).
+  A hero in a narrow pane gets a small cover and title (`CollapsingHero`'s
+  `narrow` class, `Browse.axaml`), so a cover's size stays in the style.
+- Finding in a list: the playlist, local playlist and Library lists (On this
+  computer's files too, not its Playlists) have a filter field and a sort
+  button above the rows (`Views/FindBar`, empty states in
+  `Views/FindOutcome`), over a `ViewModels/ListFinder` that lives with the
+  page's view model and is never saved. The rule is
+  `Core/Lists/ListArrangement` (folding is `Core/Text/FoldedText`, shared with
+  `LocalSearch`), run off the UI thread. The page's own collection keeps every
+  row in the list's order; the list shows and plays `Find.Shown`, which is
+  that same collection while nothing is filtered or sorted, else a list of its
+  own. So Play, Shuffle and a row go by `Shown`; Download all, copies, exports
+  and edits go by the page's collection, and reordering is off. Rows keep
+  their playlist number (`RowNumber.Numbers`). A filter or a sort loads the
+  pages left (at most 200, stopped when the page is left or it is cleared),
+  and nothing is called missing before they are in. While it is active a
+  collapsed hero stays collapsed (`CollapsingHero.HoldCollapsed`). "Newest
+  file first" goes by a file's modified time or a download's time: the index
+  keeps no time added. Ctrl+F focuses the page's field marked
+  `PageFilter.IsField` (Settings' too), else opens Search.
 - Side columns: `Core/Layout/SideColumnFit` says whether a pane has room for
   a column of cards beside its main column (the main column's own width, a
   gap, and three cards at least); a narrower pane keeps the one column. It
@@ -728,6 +850,9 @@ no test finish for 5 minutes writes a dump and a log naming the running tests,
 which CI uploads when the step fails (add the same options locally to catch a
 hang). The HangDump package (`tests/Directory.Build.props`) keeps the version
 of the Microsoft.Testing.Platform that xunit.v3 brings.
+`LiveAudiobookServerTests` runs the audiobook clients against a real test server
+(its summary names the variables) and skips without one, as on CI; run it on both
+kinds after a change to a client or the sync.
 InnerTube fixtures are real recorded responses under `tests/Rambutan.InnerTube.Tests/Fixtures`
 (`*.synthetic.json` are hand-authored where the surface needs auth; replace them with recorded, scrubbed captures when possible). Scrub
 personal data before committing any fixture.
@@ -789,6 +914,7 @@ When two of these conflict, the one higher in the list wins.
   GitHub issue. The file is `crash.json` in the profile's folder
   (`App/Services/CrashFile`, scrubbed by `Core/Diagnostics/CrashReport`); the
   status strip offers it on the next start.
-- **Accessibility:** everything must be keyboard-navigable, every control must
+- **Accessibility:** Enter confirms a dialog, one that can't be undone included,
+  and Esc cancels it. Everything must be keyboard-navigable, every control must
   have a screen-reader name, and reduced motion is honoured (no karaoke sweep,
   visualizer or decorative animation; line sync stays).

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Rambutan.Core.Models;
 using Rambutan.Core.Playback;
+using Rambutan.Core.Spoken;
 
 namespace Rambutan.Core.Remote;
 
@@ -39,6 +40,7 @@ public sealed partial class RemoteSession : IRemotePlayer, IDisposable
     private TimeSpan? _duration;
     private double _volume;
     private bool _waiting;
+    private double _spokenSpeed;
     private long _queueVersion;
     private string _accent = RemoteState.DefaultAccent;
 
@@ -65,6 +67,7 @@ public sealed partial class RemoteSession : IRemotePlayer, IDisposable
         _track = coordinator.NowPlaying;
         _duration = _track?.Duration;
         _volume = coordinator.Volume;
+        _spokenSpeed = coordinator.SpokenSpeed;
         _waiting = coordinator.TrackWaitingForNetwork is not null;
         _current = Build();
         _publishedAt = _clock();
@@ -73,6 +76,7 @@ public sealed partial class RemoteSession : IRemotePlayer, IDisposable
         coordinator.NowPlayingChanged += OnNowPlayingChanged;
         coordinator.ProgressChanged += OnProgress;
         coordinator.VolumeChanged += OnVolumeChanged;
+        coordinator.SpokenSpeedChanged += OnSpokenSpeedChanged;
         coordinator.NetworkWaitChanged += OnNetworkWaitChanged;
         coordinator.Queue.Changed += OnQueueChanged;
     }
@@ -133,6 +137,8 @@ public sealed partial class RemoteSession : IRemotePlayer, IDisposable
 
     private void OnVolumeChanged(double volume) => Update(() => _volume = volume);
 
+    private void OnSpokenSpeedChanged(double speed) => Update(() => _spokenSpeed = speed);
+
     private void OnNetworkWaitChanged(TrackInfo? track) => Update(() => _waiting = track is not null);
 
     private void OnProgress(PlaybackProgress progress)
@@ -147,7 +153,7 @@ public sealed partial class RemoteSession : IRemotePlayer, IDisposable
             var now = _clock();
             var sincePublished = now - _publishedAt;
             var estimate = TimeSpan.FromMilliseconds(_current.PositionMs) +
-                           (_current.Playback == "playing" ? sincePublished : TimeSpan.Zero);
+                           (_current.Playback == "playing" ? sincePublished * _current.Rate : TimeSpan.Zero);
             var drift = (progress.Position - estimate).Duration();
 
             if (!durationChanged && drift <= DriftTolerance && sincePublished < ResyncInterval)
@@ -187,7 +193,8 @@ public sealed partial class RemoteSession : IRemotePlayer, IDisposable
         Math.Round(_volume, 3),
         _waiting,
         _queueVersion,
-        _accent);
+        _accent,
+        SpokenIds.IsSpoken(_track?.VideoId) ? _spokenSpeed : 1.0);
 
     private static long? Milliseconds(TimeSpan? value) =>
         value is { } v ? (long)v.TotalMilliseconds : null;
@@ -198,6 +205,7 @@ public sealed partial class RemoteSession : IRemotePlayer, IDisposable
         _coordinator.NowPlayingChanged -= OnNowPlayingChanged;
         _coordinator.ProgressChanged -= OnProgress;
         _coordinator.VolumeChanged -= OnVolumeChanged;
+        _coordinator.SpokenSpeedChanged -= OnSpokenSpeedChanged;
         _coordinator.NetworkWaitChanged -= OnNetworkWaitChanged;
         _coordinator.Queue.Changed -= OnQueueChanged;
     }

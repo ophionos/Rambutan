@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Rambutan.App.Converters;
 using Rambutan.App.ViewModels;
 using Rambutan.Core.Models;
 
@@ -33,7 +34,10 @@ public static class TrackMenu
         ContextMenuHost.AddSource(owner =>
             GetTrack(owner) is { } track && Actions is { } actions
                 ? TrackMenuModel.Build(track, actions, GetHost(owner)?.MenuExtrasFor(owner.DataContext, track))
-                : []);
+                : [],
+            owner => GetTrack(owner) is { } track
+                ? new MenuHeading(track.Title, track.ArtistDisplay, ArtworkConverter.For(track))
+                : null);
         TrackProperty.Changed.AddClassHandler<Control>((control, e) =>
         {
             if (e.NewValue is not null)

@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Rambutan.App.Localization"
+             xmlns:vm="using:Rambutan.App.ViewModels"
+             xmlns:views="using:Rambutan.App.Views"
+             xmlns:controls="using:Rambutan.App.Controls"
+             x:Class="Rambutan.App.Views.AudiobooksPage"
+             x:Name="Root"
+             x:DataType="vm:AudiobooksPageViewModel">
+
+  <Grid RowDefinitions="Auto,Auto,Auto,*">
+    <Grid ColumnDefinitions="*,Auto" Margin="4,0,16,12">
+      <TextBlock Text="{l:T nav.audiobooks}" FontSize="{StaticResource Token.Font.Page}" FontWeight="ExtraBold"
+                 VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.HeadingLevel="1" />
+      <Button Grid.Column="1" Classes="icon subtle" Command="{Binding RefreshCommand}" IsVisible="{Binding ShowsBooks}"
+              ToolTip.Tip="{l:T common.refresh}" AutomationProperties.Name="{l:T common.refresh}">
+        <PathIcon Data="{StaticResource Icon.Refresh}" Width="18" Height="18" />
+      </Button>
+    </Grid>
+
+    <!-- They wrap under each other in a narrow pane. -->
+    <WrapPanel Grid.Row="1" Margin="4,0,8,12" ItemSpacing="8" LineSpacing="8" IsVisible="{Binding ShowsBooks}">
+      <TextBox x:Name="SearchBox" Classes="searchfield" Width="280" MaxWidth="{Binding $parent[WrapPanel].Bounds.Width}" Text="{Binding Query}" KeyDown="OnSearchKeyDown"
+               PlaceholderText="{l:T audiobooks.search}" AutomationProperties.Name="{l:T audiobooks.search}">
+        <TextBox.InnerLeftContent>
+          <PathIcon Data="{StaticResource Icon.Search}" Width="16" Height="16" Margin="14,0,0,0"
+                    Foreground="{StaticResource Token.Brush.Text.Muted}" />
+        </TextBox.InnerLeftContent>
+        <TextBox.InnerRightContent>
+          <Button Classes="icon subtle small" Margin="0,0,4,0" Command="{Binding ClearQueryCommand}"
+                  IsVisible="{Binding Query, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                  ToolTip.Tip="{l:T audiobooks.clearSearch}" AutomationProperties.Name="{l:T audiobooks.clearSearch}">
+            <PathIcon Data="{StaticResource Icon.Close}" Width="12" Height="12" />
+          </Button>
+        </TextBox.InnerRightContent>
+      </TextBox>
+      <ComboBox ItemsSource="{Binding Libraries}" SelectedItem="{Binding Library}" IsVisible="{Binding ShowsLibraries}"
+                MaxWidth="260" VerticalAlignment="Center" AutomationProperties.Name="{l:T audiobooks.library}" />
+      <ComboBox ItemsSource="{Binding Sorts}" SelectedItem="{Binding Sort}" VerticalAlignment="Center"
+                AutomationProperties.Name="{l:T audiobooks.sort}" />
+    </WrapPanel>
+
+    <!-- What a server needs, or why its list may be old. -->
+    <ItemsControl Grid.Row="2" ItemsSource="{Binding Notices}" Margin="4,0,16,0" IsVisible="{Binding ShowsBooks}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:AudiobookNotice">
+          <Border Background="{StaticResource Token.Brush.Overlay.14}" CornerRadius="{StaticResource Token.Radius.Small}"
+                  Padding="12,8" Margin="0,0,0,8">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+              <PathIcon Data="{StaticResource Icon.Warning}" Width="16" Height="16" />
+              <TextBlock Grid.Column="1" Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center"
+                         AutomationProperties.LiveSetting="Polite" />
+              <Panel Grid.Column="2">
+                <Button Content="{l:T audiobooks.signInAgain}" IsVisible="{Binding AsksSignIn}"
+                        Command="{Binding #Root.((vm:AudiobooksPageViewModel)DataContext).SignInCommand}" CommandParameter="{Binding Server}" />
+                <Button Content="{l:T common.tryAgain}" IsVisible="{Binding CanRetry}"
+                        Command="{Binding #Root.((vm:AudiobooksPageViewModel)DataContext).RefreshCommand}" />
+              </Panel>
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <WrapPanel Grid.Row="3" Margin="12,8,16,0" ItemSpacing="20" LineSpacing="20" ClipToBounds="True" IsVisible="{Binding ShowsSkeleton}">
+      <Border Classes="skeleton" Width="160" Height="160" CornerRadius="8" />
+      <Border Classes="skeleton" Width="160" Height="160" CornerRadius="8" />
+      <Border Classes="skeleton" Width="160" Height="160" CornerRadius="8" />
+      <Border Classes="skeleton" Width="160" Height="160" CornerRadius="8" />
+      <Border Classes="skeleton" Width="160" Height="160" CornerRadius="8" />
+      <Border Classes="skeleton" Width="160" Height="160" CornerRadius="8" />
+    </WrapPanel>
+
+    <StackPanel Grid.Row="3" Margin="0,0,12,0" Classes="empty" IsVisible="{Binding ShowsConnect}">
+      <PathIcon Data="{StaticResource Icon.Audiobooks}" />
+      <TextBlock Classes="title" Text="{l:T audiobooks.connectTitle}" />
+      <TextBlock Classes="hint" Text="{l:T audiobooks.connectHint}" MaxWidth="420" />
+      <Button Classes="accent" HorizontalAlignment="Center" Margin="0,10,0,0" Content="{l:T audiobooks.connect.button}"
+              Command="{Binding ConnectCommand}" />
+    </StackPanel>
+
+    <StackPanel Grid.Row="3" Margin="0,0,12,0" Classes="empty" IsVisible="{Binding ShowsEmpty}">
+      <PathIcon Data="{StaticResource Icon.Audiobooks}" />
+      <TextBlock Classes="title" Text="{l:T audiobooks.emptyTitle}" />
+      <TextBlock Classes="hint" Text="{l:T audiobooks.emptyHint}" MaxWidth="420" />
+    </StackPanel>
+
+    <StackPanel Grid.Row="3" Margin="0,0,12,0" Classes="empty" IsVisible="{Binding ShowsNoMatch}">
+      <PathIcon Data="{StaticResource Icon.Search}" />
+      <TextBlock Classes="title" Text="{Binding NoMatchText}" TextWrapping="Wrap" TextAlignment="Center" />
+      <Button HorizontalAlignment="Center" Margin="0,10,0,0" Content="{l:T audiobooks.clearSearch}" Command="{Binding ClearQueryCommand}" />
+    </StackPanel>
+
+    <ContentControl Grid.Row="3" Margin="0,0,12,0" Content="{Binding LoadError}" ContentTemplate="{StaticResource ErrorState.Full}" />
+
+    <ScrollViewer x:Name="Scroller" Grid.Row="3" Classes="pagescroll" controls:ScrollMemory.IsEnabled="True"
+                  IsVisible="{Binding !!Books.Count}">
+      <StackPanel Margin="4,0" Spacing="12">
+        <StackPanel Spacing="8" IsVisible="{Binding ShowsContinue}">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <TextBlock Text="{l:T audiobooks.continue}" FontSize="{StaticResource Token.Font.Section}" FontWeight="Bold"
+                       VerticalAlignment="Center" AutomationProperties.HeadingLevel="2" />
+            <Button x:Name="PageBack" Grid.Column="1" Classes="icon shelfpage" IsTabStop="False" IsVisible="False" Click="OnPageBack"
+                    ToolTip.Tip="{l:T shelf.scrollBack}" AutomationProperties.Name="{l:T shelf.scrollBack}">
+              <PathIcon Data="{StaticResource Icon.ChevronLeft}" Width="18" Height="18" />
+            </Button>
+            <Button x:Name="PageForward" Grid.Column="2" Classes="icon shelfpage" IsTabStop="False" IsVisible="False" Margin="4,0,0,0" Click="OnPageForward"
+                    ToolTip.Tip="{l:T shelf.scrollForward}" AutomationProperties.Name="{l:T shelf.scrollForward}">
+              <PathIcon Data="{StaticResource Icon.ChevronRight}" Width="18" Height="18" />
+            </Button>
+          </Grid>
+          <ScrollViewer x:Name="Shelf" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="ShelfItems" ItemsSource="{Binding Continue}" controls:RovingFocus.IsEnabled="True"
+                          AutomationProperties.Name="{l:T audiobooks.continue}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <StackPanel Orientation="Horizontal" Spacing="4" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:BookCardViewModel">
+                  <views:BookCard OpenCommand="{Binding #Root.((vm:AudiobooksPageViewModel)DataContext).OpenCommand}"
+                                  PlayCommand="{Binding #Root.((vm:AudiobooksPageViewModel)DataContext).PlayCommand}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <TextBlock Text="{Binding BooksHeading}" FontSize="{StaticResource Token.Font.Section}" FontWeight="Bold" AutomationProperties.HeadingLevel="2" />
+          <TextBlock Text="{Binding CountText}" Foreground="{StaticResource Token.Brush.Text.Muted}" VerticalAlignment="Bottom" Margin="0,0,0,2"
+                     AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Books}" controls:RovingFocus.IsEnabled="True" AutomationProperties.Name="{l:T audiobooks.all}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <controls:VirtualizingCardPanel ItemSpacing="4" LineSpacing="8" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:BookCardViewModel">
+              <views:BookCard OpenCommand="{Binding #Root.((vm:AudiobooksPageViewModel)DataContext).OpenCommand}"
+                              PlayCommand="{Binding #Root.((vm:AudiobooksPageViewModel)DataContext).PlayCommand}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

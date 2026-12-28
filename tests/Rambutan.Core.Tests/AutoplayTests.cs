@@ -372,6 +372,23 @@ public class AutoplayTests
     }
 
     [Fact]
+    public async Task AClearedQueue_StaysEmptyUntilItsTrackEnds()
+    {
+        _radio.Tracks["a"] = [T("a"), T("r1")];
+        using var coordinator = Create();
+        await coordinator.PlayQueueAsync([T("a"), T("b")]);
+        await TestTracks.WaitUntilAsync(() => _player.Next is not null);
+
+        coordinator.ClearUpcoming();
+        _player.RaiseProgress(TimeSpan.FromSeconds(20));
+        Assert.Empty(_radio.Requests);
+        Assert.Equal(["a"], Ids(_queue.Items));
+
+        End();
+        await TestTracks.WaitUntilAsync(() => coordinator.NowPlaying?.VideoId == "r1");
+    }
+
+    [Fact]
     public async Task FetchAhead_DoesNothingWhenTheQueueDoesntEndHere()
     {
         using var coordinator = Create();

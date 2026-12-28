@@ -9,13 +9,22 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Rambutan.App.Controls;
 using Rambutan.App.Localization;
 using Rambutan.Core.Layout;
 using Rambutan.Core.Text;
 
 namespace Rambutan.App.Views;
+
+/// <summary>A section as the list beside the column shows it.</summary>
+public sealed record SettingsSectionEntry(string Title, Geometry? Icon)
+{
+    // What a screen reader reads for the list's item.
+    public override string ToString() => Title;
+}
 
 /// <summary>
 /// The section list beside the column and the filter above it. Both only read
@@ -31,7 +40,7 @@ public partial class SettingsPage
 
     private readonly List<Section> _sections = [];
     private readonly List<Section> _listed = [];
-    private readonly ObservableCollection<string> _entries = [];
+    private readonly ObservableCollection<SettingsSectionEntry> _entries = [];
     private readonly List<double> _tops = [];
     private readonly List<double> _bottoms = [];
     private readonly Dictionary<Control, IDisposable?> _filteredOut = [];
@@ -48,20 +57,21 @@ public partial class SettingsPage
 
     /// <summary>A heading, its section's panel, and its rows grouped into the
     /// units the filter shows or hides together.</summary>
-    private sealed record Section(TextBlock Heading, Control Panel, List<List<Control>> Units);
+    private sealed record Section(TextBlock Heading, Geometry? Icon, Control Panel, List<List<Control>> Units);
 
     private void InitializeSections()
     {
         foreach (var child in Column.Children)
         {
             if (child is not StackPanel panel || panel.Children.Count == 0 ||
-                panel.Children[0] is not TextBlock heading || !heading.Classes.Contains("settingsheader"))
+                panel.Children[0] is not StackPanel head ||
+                head.Children.OfType<TextBlock>().FirstOrDefault(t => t.Classes.Contains("settingsheader")) is not { } heading)
             {
                 continue;
             }
             var rows = panel.Children.OfType<Border>().FirstOrDefault(b => b.Classes.Contains("settingsgroup"))
                 ?.Child as Panel;
-            _sections.Add(new Section(heading, panel, Units(rows)));
+            _sections.Add(new Section(heading, head.Children.OfType<PathIcon>().FirstOrDefault()?.Data, panel, Units(rows)));
         }
 
         SectionList.ItemsSource = _entries;
@@ -181,9 +191,13 @@ public partial class SettingsPage
             var sectionShown = false;
             foreach (var unit in section.Units)
             {
-                var match = words.Length == 0 || SettingsFilter.Matches(words, Texts(unit, heading));
+                var match = words.Length == 0 || Matches(words, unit, heading);
                 foreach (var member in unit)
+                {
                     SetFilteredOut(member, !match);
+                    foreach (var help in member.GetLogicalDescendants().OfType<HelpDetails>())
+                        help.IsRevealed = match && words.Any(w => OnlyInDetails(w, help, unit, heading));
+                }
                 sectionShown |= match && unit.Any(OwnVisible);
             }
             SetFilteredOut(section.Panel, words.Length > 0 && !sectionShown);
@@ -197,7 +211,22 @@ public partial class SettingsPage
         RefreshList();
     }
 
-    private static List<string?> Texts(List<Control> unit, string? heading)
+    private static bool Matches(string[] words, List<Control> unit, string? heading)
+    {
+        var details = new List<string?>();
+        var texts = Texts(unit, heading, details);
+        return SettingsFilter.Matches(words, [.. texts, .. details]);
+    }
+
+    /// <summary>Whether the word is in this help's full wording and in nothing
+    /// the unit shows, so the row would match with no sign of why.</summary>
+    private static bool OnlyInDetails(string word, HelpDetails help, List<Control> unit, string? heading) =>
+        SettingsFilter.Matches([word], [help.Details]) &&
+        !SettingsFilter.Matches([word], Texts(unit, heading, details: null));
+
+    /// <summary>The unit's texts, with the full wordings behind its buttons
+    /// added to <paramref name="details"/>.</summary>
+    private static List<string?> Texts(List<Control> unit, string? heading, List<string?>? details)
     {
         var texts = new List<string?> { heading };
         foreach (var member in unit)
@@ -205,9 +234,11 @@ public partial class SettingsPage
             // A row its toggle collapsed isn't on the page: its words match nothing.
             if (!OwnVisible(member))
                 continue;
-            foreach (var text in member.GetLogicalDescendants().OfType<TextBlock>())
+            foreach (var control in member.GetLogicalDescendants())
             {
-                if (text.IsVisible && (text.Classes.Contains("settinglabel") || text.Classes.Contains("settinghelp")))
+                if (control is HelpDetails help)
+                    details?.Add(help.Details);
+                if (control is TextBlock text && text.IsVisible && !text.Classes.Contains("details") && (text.Classes.Contains("settinglabel") || text.Classes.Contains("settinghelp")))
                     texts.Add(text.Text);
             }
         }
@@ -250,7 +281,7 @@ public partial class SettingsPage
             _listed.AddRange(_sections.Where(s => s.Heading.IsEffectivelyVisible));
             _entries.Clear();
             foreach (var section in _listed)
-                _entries.Add(section.Heading.Text ?? "");
+                _entries.Add(new SettingsSectionEntry(section.Heading.Text ?? "", section.Icon));
         }
 
         // Hidden, the list is out of the tab order and the automation tree.
@@ -267,7 +298,7 @@ public partial class SettingsPage
         {
             if (!section.Heading.IsEffectivelyVisible)
                 continue;
-            if (listed >= _listed.Count || _listed[listed] != section || _entries[listed] != (section.Heading.Text ?? ""))
+            if (listed >= _listed.Count || _listed[listed] != section || _entries[listed].Title != (section.Heading.Text ?? ""))
                 return false;
             listed++;
         }

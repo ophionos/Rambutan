@@ -81,6 +81,34 @@ public class CaptionTabOrderTests
     });
 
     [Fact]
+    public void TheCaptionButtons_AreDrawnByTheApp_AndTakeTheWholeButtonsClick() => Headless.Run(() =>
+    {
+        var (window, _, host) = ShowWithCaption();
+        var buttons = host.GetVisualDescendants().OfType<Button>().Where(b => b.Name is not null)
+            .ToLookup(b => b.Name!);
+        foreach (var name in CaptionButtons)
+            Assert.IsAssignableFrom<Avalonia.Media.Geometry>(buttons[name].First().Tag);
+
+        // A maximized window's close button reaches the screen's corner, and the
+        // pointer thrown there has to land on it.
+        var close = buttons["PART_CloseButton"].First();
+        var glyph = close.GetVisualDescendants().OfType<PathIcon>().Single(p => p.Name == "Glyph");
+        Assert.Same(close.Tag, glyph.Data);
+        // The headless platform doesn't hit-test this layer; what takes the
+        // pointer is the template's filled root.
+        var surface = Assert.IsType<Panel>(close.GetVisualChildren().Single());
+        Assert.NotNull(surface.Background);
+        Assert.Equal(new Rect(close.Bounds.Size), surface.Bounds);
+
+        var maximize = buttons["PART_MaximizeButton"].First();
+        var shown = maximize.Tag;
+        window.WindowState = WindowState.Maximized;
+        Settle(window);
+        Assert.NotSame(shown, maximize.Tag);
+        window.Close();
+    });
+
+    [Fact]
     public void Tab_StaysInTheWindow_AndTheShortcutsStillWork() => Headless.Run(() =>
     {
         var (window, vm, _) = ShowWithCaption();

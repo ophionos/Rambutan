@@ -50,6 +50,14 @@ public class PlayerBarTests
     }
 
     [Fact]
+    public void ResetProgress_AnUnknownLength_IsBlank() => Headless.Run(() =>
+    {
+        var player = new PlayerBarViewModel(null!, new QueueModel(), null);
+        player.ResetProgress(new TrackInfo { VideoId = "v", Title = "From a card", Artists = [] });
+        Assert.Equal("", player.DurationDisplay);
+    });
+
+    [Fact]
     public void ResetProgress_NothingPlaying_ShowsZeroes()
     {
         Headless.Run(() =>

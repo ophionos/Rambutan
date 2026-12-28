@@ -43,6 +43,10 @@ namespace Rambutan.App.Controls;
 /// </summary>
 public sealed class CollapsingHero : Control
 {
+    /// <summary>Below this width the hero takes the <c>narrow</c> class: a small cover
+    /// and title (Browse.axaml).</summary>
+    public const double NarrowWidth = 460;
+
     public static readonly StyledProperty<Control?> HeroProperty =
         AvaloniaProperty.Register<CollapsingHero, Control?>(nameof(Hero));
 
@@ -64,6 +68,12 @@ public sealed class CollapsingHero : Control
     /// failed page's Try again).</summary>
     public static readonly StyledProperty<bool> HoldExpandedProperty =
         AvaloniaProperty.Register<CollapsingHero, bool>(nameof(HoldExpanded));
+
+    /// <summary>Keeps the bar once it shows, at the list's top too: while a filter
+    /// changes what the list holds, the hero coming back would push the field and
+    /// the rows down at every letter. <see cref="HoldExpanded"/> wins over it.</summary>
+    public static readonly StyledProperty<bool> HoldCollapsedProperty =
+        AvaloniaProperty.Register<CollapsingHero, bool>(nameof(HoldCollapsed));
 
     public static readonly DirectProperty<CollapsingHero, bool> IsCollapsedProperty =
         AvaloniaProperty.RegisterDirect<CollapsingHero, bool>(nameof(IsCollapsed), hero => hero.IsCollapsed);
@@ -178,6 +188,12 @@ public sealed class CollapsingHero : Control
         set => SetValue(HoldExpandedProperty, value);
     }
 
+    public bool HoldCollapsed
+    {
+        get => GetValue(HoldCollapsedProperty);
+        set => SetValue(HoldCollapsedProperty, value);
+    }
+
     /// <summary>Whether the bar shows in place of the hero.</summary>
     public bool IsCollapsed => _isCollapsed;
 
@@ -212,7 +228,7 @@ public sealed class CollapsingHero : Control
         {
             Watch(change.GetNewValue<ListBox?>());
         }
-        else if (change.Property == HoldExpandedProperty)
+        else if (change.Property == HoldExpandedProperty || change.Property == HoldCollapsedProperty)
         {
             Evaluate();
         }
@@ -335,7 +351,7 @@ public sealed class CollapsingHero : Control
             return;
 
         var hold = HoldExpanded || Hero is not { IsVisible: true };
-        if (_pressed && !hold)
+        if ((_pressed || (HoldCollapsed && _isCollapsed)) && !hold)
             return;
 
         var offset = scroll.Offset.Y;
@@ -439,6 +455,7 @@ public sealed class CollapsingHero : Control
 
     protected override Size MeasureOverride(Size availableSize)
     {
+        Classes.Set("narrow", availableSize.Width < NarrowWidth);
         _heroSlot.Measure(availableSize);
         _bar.Measure(availableSize);
         if (!_isCollapsed)

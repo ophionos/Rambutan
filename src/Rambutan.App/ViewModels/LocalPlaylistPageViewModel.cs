@@ -11,6 +11,7 @@ using Rambutan.App.Controls;
 using Rambutan.App.Converters;
 using Rambutan.App.Localization;
 using Rambutan.App.Services;
+using Rambutan.Core.Lists;
 using Rambutan.Core.Models;
 using Rambutan.Core.Playback;
 using Rambutan.Core.Playlists;
@@ -90,7 +91,7 @@ public partial class LocalPlaylistPageViewModel : ViewModelBase, ITrackMenuHost,
     /// <summary>It holds nothing yet: the page says how songs get into it.</summary>
     [ObservableProperty] private bool _isEmpty;
 
-    /// <summary>Some row plays: Play all and Shuffle work.</summary>
+    /// <summary>Some row shown plays: Play all and Shuffle work.</summary>
     [ObservableProperty] private bool _hasPlayable;
 
     /// <summary>The playlists' file can't be changed here (a newer build's, or
@@ -102,14 +103,20 @@ public partial class LocalPlaylistPageViewModel : ViewModelBase, ITrackMenuHost,
 
     public bool IsEditable => ReadOnlyNote is null;
 
+    /// <summary>The playlist's rows, in its order. The list shows, and plays,
+    /// <see cref="Find"/>'s <c>Shown</c>; the export and the edits go by these.</summary>
     public ObservableCollection<LocalPlaylistTrackRow> Rows { get; } = [];
 
+    /// <summary>The page's filter and sort.</summary>
+    public ListFinder<LocalPlaylistTrackRow> Find { get; }
+
     /// <summary>What the list hands to Controls/DragReorder: null when the rows
-    /// can't move, so a row never looks draggable and then refuses the drop.</summary>
-    public IRelayCommand<ReorderRequest>? DragReorderCommand => IsEditable ? ReorderCommand : null;
+    /// can't move, filtered or sorted ones included, so a row never looks
+    /// draggable and then refuses the drop.</summary>
+    public IRelayCommand<ReorderRequest>? DragReorderCommand => IsEditable && !Find.IsActive ? ReorderCommand : null;
 
     /// <summary>The list's screen-reader help, which names the move keys only where they work.</summary>
-    public string? ListHelp => IsEditable ? Strings.Get("playlist.listHelp") : null;
+    public string? ListHelp => PlaylistPageViewModel.HelpFor(IsEditable, Find);
 
     /// <param name="post">Runs on the UI thread; tests pass their own.</param>
     public LocalPlaylistPageViewModel(
@@ -123,7 +130,17 @@ public partial class LocalPlaylistPageViewModel : ViewModelBase, ITrackMenuHost,
         _navigation = navigation;
         _actions = actions;
         _post = post ?? (action => Dispatcher.UIThread.Post(action));
+        Find = new ListFinder<LocalPlaylistTrackRow>(
+            Rows, r => PlaylistPageViewModel.KeysOf(r.Track), PlaylistPageViewModel.SongSorts);
+        Find.Changed += () =>
+        {
+            OnPropertyChanged(nameof(DragReorderCommand));
+            OnPropertyChanged(nameof(ListHelp));
+            UpdatePlayable();
+        };
     }
+
+    private void UpdatePlayable() => HasPlayable = Find.Shown.Any(r => !r.IsMissing);
 
     public PinKind PinKind => PinKind.LocalPlaylist;
     public string PinId => Id;
@@ -235,10 +252,10 @@ public partial class LocalPlaylistPageViewModel : ViewModelBase, ITrackMenuHost,
         Summary = DurationFormat.Summary(Rows.Select(r => r.Track).ToList());
         Cover = Rows.FirstOrDefault()?.Track;
         IsEmpty = !IsGone && !IsLoading && Rows.Count == 0;
-        HasPlayable = Rows.Any(r => !r.IsMissing);
+        UpdatePlayable();
     }
 
-    private List<TrackInfo> Playable() => Rows.Where(r => !r.IsMissing).Select(r => r.Track).ToList();
+    private List<TrackInfo> Playable() => Find.Shown.Where(r => !r.IsMissing).Select(r => r.Track).ToList();
 
     [RelayCommand]
     private Task PlayAllAsync() =>
@@ -264,7 +281,7 @@ public partial class LocalPlaylistPageViewModel : ViewModelBase, ITrackMenuHost,
             _actions.ReportError(Strings.Format("toast.localPlaylist.missing", ("title", row.Title)));
             return Task.CompletedTask;
         }
-        var playable = Rows.Where(r => !r.IsMissing).ToList();
+        var playable = Find.Shown.Where(r => !r.IsMissing).ToList();
         return _coordinator.PlayQueueAsync(playable.Select(r => r.Track).ToList(), Math.Max(0, playable.IndexOf(row)));
     }
 
@@ -309,7 +326,7 @@ public partial class LocalPlaylistPageViewModel : ViewModelBase, ITrackMenuHost,
     }
 
     private bool CanReorder(ReorderRequest? request) =>
-        IsEditable && request is { From: >= 0, To: >= 0 } &&
+        IsEditable && !Find.IsActive && request is { From: >= 0, To: >= 0 } &&
         request.From < Rows.Count && request.To < Rows.Count && request.From != request.To;
 
     [RelayCommand(CanExecute = nameof(IsEditable))]

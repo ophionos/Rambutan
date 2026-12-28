@@ -51,6 +51,50 @@ public partial class PlaylistPickDialog : Window
             // Only a note above: the local list takes the room.
             Groups.RowDefinitions = new RowDefinitions("Auto,16,*");
         }
+
+        // handledEventsToo: a ListBox keeps Enter to itself, so the dialog's
+        // default button never sees it.
+        YouTubeList.AddHandler(KeyDownEvent, OnListKeyDown, handledEventsToo: true);
+        LocalList.AddHandler(KeyDownEvent, OnListKeyDown, handledEventsToo: true);
+
+        UpdateButtons();
+        Opened += (_, _) => FocusFirst();
+    }
+
+    private void FocusFirst()
+    {
+        InputElement first = YouTubeGroup.IsVisible && YouTubeList.IsVisible ? YouTubeList
+            : LocalGroup.IsVisible && LocalList is { IsVisible: true, IsEnabled: true } ? LocalList
+            : YouTubeGroup.IsVisible && YouTubeCreate.IsVisible ? YouTubeNameBox
+            : LocalNameBox;
+        if (first is ListBox list)
+            list.ContainerFromIndex(0)?.Focus(NavigationMethod.Tab); // shows the focus, selects nothing
+        else
+            first.Focus();
+    }
+
+    /// <summary>A button that has nothing to act on is off, rather than one that
+    /// does nothing.</summary>
+    private void UpdateButtons()
+    {
+        AddButton.IsEnabled = YouTubeList.SelectedItem is not null || LocalList.SelectedItem is not null;
+        YouTubeCreateButton.IsEnabled = LocalPlaylists.CleanName(YouTubeNameBox.Text) is not null;
+        LocalCreateButton.IsEnabled = LocalPlaylists.CleanName(LocalNameBox.Text) is not null;
+    }
+
+    private void OnNameChanged(object? sender, TextChangedEventArgs e) => UpdateButtons();
+
+    // Enter in a name box makes that playlist, and never adds to the one selected
+    // above it, which is what the dialog's default button would do.
+    private void OnNameKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+            return;
+        e.Handled = true;
+        if (ReferenceEquals(sender, YouTubeNameBox))
+            OnCreateOnYouTube(sender, e);
+        else
+            OnCreateLocal(sender, e);
     }
 
     private static void Show(TextBlock note, string? text)
@@ -63,12 +107,14 @@ public partial class PlaylistPickDialog : Window
     {
         if (YouTubeList.SelectedItem is not null)
             LocalList.SelectedItem = null;
+        UpdateButtons();
     }
 
     private void OnLocalSelected(object? sender, SelectionChangedEventArgs e)
     {
         if (LocalList.SelectedItem is not null)
             YouTubeList.SelectedItem = null;
+        UpdateButtons();
     }
 
     private void OnAdd(object? sender, RoutedEventArgs e)
@@ -77,6 +123,12 @@ public partial class PlaylistPickDialog : Window
             Close(new PlaylistPickResult(playlist, null));
         else if (LocalList.SelectedItem is LocalPlaylist local)
             Close(new PlaylistPickResult(null, null, ExistingLocal: local));
+    }
+
+    private void OnListKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.None)
+            OnAdd(sender, e);
     }
 
     private void OnListDoubleTapped(object? sender, TappedEventArgs e) => OnAdd(sender, e);

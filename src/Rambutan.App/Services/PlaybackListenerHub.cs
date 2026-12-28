@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Rambutan.Core.Diagnostics;
 using Rambutan.Core.Models;
 using Rambutan.Core.Playback;
+using Rambutan.Core.Spoken;
 using Rambutan.Integrations;
 
 namespace Rambutan.App.Services;
@@ -21,12 +22,14 @@ public sealed class PlaybackListenerHub
     private static readonly TimeSpan SeekSlack = TimeSpan.FromSeconds(2);
 
     private readonly List<IPlaybackListener> _listeners = [];
+    private readonly List<IPlaybackListener> _musicListeners = [];
     private readonly TimeProvider _clock;
     private readonly object _gate = new();
 
     private DateTimeOffset _lastSentAt = DateTimeOffset.MinValue;
     private TimeSpan _lastSentPosition;
     private bool _progressSent;
+    private bool _isSpeech;
 
     public PlaybackListenerHub(TimeProvider? clock = null) => _clock = clock ?? TimeProvider.System;
 
@@ -34,6 +37,14 @@ public sealed class PlaybackListenerHub
     {
         lock (_gate)
             _listeners.Add(listener);
+    }
+
+    /// <summary>For a listener that counts, scrobbles or announces songs: while an
+    /// episode or a book plays, it is told that nothing does.</summary>
+    public void AddMusic(IPlaybackListener listener)
+    {
+        lock (_gate)
+            _musicListeners.Add(listener);
     }
 
     public void Attach(PlaybackCoordinator coordinator)
@@ -48,14 +59,20 @@ public sealed class PlaybackListenerHub
         lock (_gate)
         {
             _progressSent = false;
-            Each(l => l.OnNowPlayingChanged(track));
+            var wasSpeech = _isSpeech;
+            _isSpeech = SpokenIds.IsSpoken(track?.VideoId);
+            Each(_listeners, l => l.OnNowPlayingChanged(track));
+            if (!_isSpeech)
+                Each(_musicListeners, l => l.OnNowPlayingChanged(track));
+            else if (!wasSpeech)
+                Each(_musicListeners, l => l.OnNowPlayingChanged(null));
         }
     }
 
     public void OnStateChanged(PlaybackState state)
     {
         lock (_gate)
-            Each(l => l.OnStateChanged(state));
+            EachForNow(l => l.OnStateChanged(state));
     }
 
     public void OnProgress(TimeSpan position, TimeSpan? duration)
@@ -75,14 +92,21 @@ public sealed class PlaybackListenerHub
             _progressSent = true;
             _lastSentAt = now;
             _lastSentPosition = position;
-            Each(l => l.OnProgress(position, duration));
+            EachForNow(l => l.OnProgress(position, duration));
         }
     }
 
     // Under _gate, so each listener sees events one at a time and in order.
-    private void Each(Action<IPlaybackListener> call)
+    private void EachForNow(Action<IPlaybackListener> call)
     {
-        foreach (var listener in _listeners)
+        Each(_listeners, call);
+        if (!_isSpeech)
+            Each(_musicListeners, call);
+    }
+
+    private static void Each(List<IPlaybackListener> listeners, Action<IPlaybackListener> call)
+    {
+        foreach (var listener in listeners)
         {
             try
             {

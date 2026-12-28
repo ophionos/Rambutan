@@ -49,6 +49,7 @@ public sealed class DemoNetworkDrop : IAudioPlayer, IDisposable
     public void ClearNext() => _inner.ClearNext();
     public void BeginCrossfade(TimeSpan duration) => _inner.BeginCrossfade(duration);
     public Task<SeekResult> SeekAsync(TimeSpan position, CancellationToken ct = default) => _inner.SeekAsync(position, ct);
+    public void SetSpeed(string key, double speed) => _inner.SetSpeed(key, speed);
     public void Pause() => _inner.Pause();
     public void Resume() => _inner.Resume();
     public void Stop() => _inner.Stop();

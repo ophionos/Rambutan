@@ -153,4 +153,112 @@
     <SolidColorBrush x:Key="ToggleButtonBorderBrushPressed" Color="{StaticResource Token.Color.Overlay.38}" />
     <SolidColorBrush x:Key="ToggleButtonBorderBrushDisabled" Color="{StaticResource Token.Color.Overlay.1F}" />
     <Thickness x:Key="ToggleButtonBorderThemeThickness">1</Thickness>
+
+    <!-- Fields: drop-downs and text boxes are filled like the search field, with
+         no outline until the pointer or the focus is on them. -->
+    <StaticResource x:Key="ComboBoxBackground" ResourceKey="Token.Brush.Overlay.14" />
+    <StaticResource x:Key="ComboBoxBackgroundUnfocused" ResourceKey="Token.Brush.Overlay.14" />
+    <StaticResource x:Key="TextControlBackground" ResourceKey="Token.Brush.Overlay.14" />
+    <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="Token.Brush.Overlay.1F" />
+    <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="Token.Brush.Overlay.1F" />
+    <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="Token.Brush.Overlay.1F" />
+    <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="Token.Brush.Overlay.1F" />
+    <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="Token.Brush.Overlay.0A" />
+    <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="Token.Brush.Overlay.0A" />
+    <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ComboBoxBackgroundBorderBrushUnfocused" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="TextControlBorderBrush" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="Token.Brush.Overlay.2B" />
+    <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="Token.Brush.Overlay.2B" />
+    <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="Token.Brush.Overlay.2B" />
+    <StaticResource x:Key="ComboBoxBackgroundBorderBrushFocused" ResourceKey="Token.Brush.Overlay.59" />
+    <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="Token.Brush.Overlay.59" />
+    <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="Token.Brush.Text.Muted" />
+    <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="Token.Brush.Text.Muted" />
+    <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="Token.Brush.Text.Muted" />
+    <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="Token.Brush.Text.Muted" />
+    <!-- The muted text is quiet enough; faded again it fell under 4.5:1. -->
+    <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
+    <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+
+    <!-- What opens over the page: a drop-down's list, menus and tooltips share the
+         popup surface, and their rows are inset (Stock.axaml). -->
+    <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="Token.Brush.Surface.Popup" />
+    <StaticResource x:Key="MenuFlyoutPresenterBackground" ResourceKey="Token.Brush.Surface.Popup" />
+    <StaticResource x:Key="FlyoutPresenterBackground" ResourceKey="Token.Brush.Surface.Popup" />
+    <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="Token.Brush.Overlay.1F" />
+    <StaticResource x:Key="MenuFlyoutPresenterBorderBrush" ResourceKey="Token.Brush.Overlay.1F" />
+    <StaticResource x:Key="FlyoutBorderThemeBrush" ResourceKey="Token.Brush.Overlay.1F" />
+    <StaticResource x:Key="ToolTipBorderBrush" ResourceKey="Token.Brush.Overlay.1F" />
+    <StaticResource x:Key="ToolTipForeground" ResourceKey="Token.Brush.Text" />
+    <StaticResource x:Key="MenuFlyoutItemForeground" ResourceKey="Token.Brush.Text" />
+    <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="Token.Brush.Overlay.14" />
+    <StaticResource x:Key="ComboBoxItemBackgroundSelectedPointerOver" ResourceKey="Token.Brush.Overlay.14" />
+    <StaticResource x:Key="MenuFlyoutItemBackgroundPointerOver" ResourceKey="Token.Brush.Overlay.14" />
+    <StaticResource x:Key="ComboBoxItemBackgroundPressed" ResourceKey="Token.Brush.Overlay.0A" />
+    <StaticResource x:Key="ComboBoxItemBackgroundSelectedPressed" ResourceKey="Token.Brush.Overlay.0A" />
+    <StaticResource x:Key="MenuFlyoutItemBackgroundPressed" ResourceKey="Token.Brush.Overlay.0A" />
+    <StaticResource x:Key="ComboBoxItemBackgroundSelected" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ComboBoxItemBackgroundSelectedDisabled" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="MenuFlyoutItemBackground" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ComboBoxItemForegroundSelected" ResourceKey="Token.Brush.Text" />
+    <StaticResource x:Key="ComboBoxItemForegroundSelectedPointerOver" ResourceKey="Token.Brush.Text" />
+    <StaticResource x:Key="ComboBoxItemForegroundSelectedPressed" ResourceKey="Token.Brush.Text" />
+    <!-- Over a menu or a list it would be the same colour as what it covers. -->
+    <SolidColorBrush x:Key="ToolTipBackground" Color="#FF2C2C35" />
+    <Thickness x:Key="ToolTipBorderThemePadding">10,6,10,7</Thickness>
+    <Thickness x:Key="ComboBoxDropdownBorderPadding">0</Thickness>
+    <Thickness x:Key="ComboBoxDropdownContentMargin">0,4</Thickness>
+    <Thickness x:Key="ComboBoxItemThemePadding">12,7,36,8</Thickness>
+    <Thickness x:Key="MenuFlyoutPresenterThemePadding">0,4</Thickness>
+    <Thickness x:Key="MenuFlyoutScrollerMargin">0</Thickness>
+    <Thickness x:Key="MenuFlyoutItemThemePadding">10,7,14,8</Thickness>
+    <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">10,7,14,8</Thickness>
+    <Thickness x:Key="MenuFlyoutSeparatorThemePadding">12,4</Thickness>
+
+    <!-- Off, a switch's track and a check box are filled and drawn at 3:1 or more
+         against a card (WCAG 1.4.11). On, they take the accent in Stock.axaml:
+         only a brush reached there follows the user's accent. -->
+    <StaticResource x:Key="ToggleSwitchFillOff" ResourceKey="Token.Brush.Overlay.59" />
+    <StaticResource x:Key="ToggleSwitchFillOffPointerOver" ResourceKey="Token.Brush.Overlay.73" />
+    <StaticResource x:Key="ToggleSwitchFillOffPressed" ResourceKey="Token.Brush.Overlay.59" />
+    <StaticResource x:Key="ToggleSwitchFillOffDisabled" ResourceKey="Token.Brush.Overlay.1F" />
+    <StaticResource x:Key="ToggleSwitchStrokeOff" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ToggleSwitchStrokeOffPointerOver" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ToggleSwitchStrokeOffPressed" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ToggleSwitchStrokeOffDisabled" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ToggleSwitchContainerBackground" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ToggleSwitchContainerBackgroundPointerOver" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ToggleSwitchContainerBackgroundPressed" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ToggleSwitchKnobFillOff" ResourceKey="Token.Brush.White" />
+    <StaticResource x:Key="ToggleSwitchKnobFillOffPointerOver" ResourceKey="Token.Brush.White" />
+    <StaticResource x:Key="ToggleSwitchKnobFillOffPressed" ResourceKey="Token.Brush.White" />
+    <StaticResource x:Key="ToggleSwitchKnobFillOffDisabled" ResourceKey="Token.Brush.Overlay.59" />
+    <StaticResource x:Key="CheckBoxCheckBackgroundFillUnchecked" ResourceKey="Token.Brush.Overlay.0A" />
+    <StaticResource x:Key="CheckBoxCheckBackgroundFillUncheckedPointerOver" ResourceKey="Token.Brush.Overlay.14" />
+    <StaticResource x:Key="CheckBoxCheckBackgroundFillUncheckedPressed" ResourceKey="Token.Brush.Overlay.0A" />
+    <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUnchecked" ResourceKey="Token.Brush.Overlay.73" />
+    <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" ResourceKey="Token.Brush.Text.Muted" />
+    <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUncheckedPressed" ResourceKey="Token.Brush.Overlay.73" />
+    <StaticResource x:Key="RadioButtonOuterEllipseFill" ResourceKey="Token.Brush.Overlay.0A" />
+    <StaticResource x:Key="RadioButtonOuterEllipseFillPointerOver" ResourceKey="Token.Brush.Overlay.14" />
+    <StaticResource x:Key="RadioButtonOuterEllipseStroke" ResourceKey="Token.Brush.Overlay.73" />
+    <StaticResource x:Key="RadioButtonOuterEllipseStrokePointerOver" ResourceKey="Token.Brush.Text.Muted" />
+
+    <!-- A section that opens: a quiet card, not a framed box. -->
+    <StaticResource x:Key="ExpanderHeaderBackground" ResourceKey="Token.Brush.Overlay.0A" />
+    <StaticResource x:Key="ExpanderHeaderBackgroundPointerOver" ResourceKey="Token.Brush.Overlay.14" />
+    <StaticResource x:Key="ExpanderHeaderBackgroundPressed" ResourceKey="Token.Brush.Overlay.0A" />
+    <StaticResource x:Key="ExpanderContentBackground" ResourceKey="Token.Brush.Overlay.0A" />
+    <StaticResource x:Key="ExpanderHeaderBorderBrush" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ExpanderHeaderBorderBrushPointerOver" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ExpanderHeaderBorderBrushPressed" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ExpanderHeaderBorderBrushDisabled" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ExpanderContentBorderBrush" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ExpanderChevronBackground" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ExpanderChevronBackgroundPointerOver" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ExpanderChevronBackgroundPressed" ResourceKey="Token.Brush.Overlay.00" />
+    <StaticResource x:Key="ExpanderChevronForeground" ResourceKey="Token.Brush.Text.Muted" />
 </ResourceDictionary>

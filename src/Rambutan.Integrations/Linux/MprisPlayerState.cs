@@ -3,6 +3,7 @@ using Rambutan.Core.Links;
 using Rambutan.Core.Local;
 using Rambutan.Core.Models;
 using Rambutan.Core.Queue;
+using Rambutan.Core.Spoken;
 
 namespace Rambutan.Integrations.Linux;
 
@@ -14,7 +15,7 @@ namespace Rambutan.Integrations.Linux;
 /// Not thread-safe; <see cref="MprisMediaSessionService"/> locks around it.
 /// </summary>
 /// <param name="localFile">A local track's file path and cover path, by its
-/// <c>local:</c> id; null when the index doesn't know it.</param>
+/// <c>local:</c> id; null when the index doesn't know it. An audiobook has an empty path.</param>
 public sealed class MprisPlayerState(
     TimeProvider clock, Func<string, (string Path, string? Cover)?>? localFile = null)
 {
@@ -37,6 +38,9 @@ public sealed class MprisPlayerState(
     public SessionPlaybackStatus Status { get; private set; }
 
     public bool IsPlaying => Status == SessionPlaybackStatus.Playing;
+
+    /// <summary>How much of the track plays in a second.</summary>
+    public double Rate { get; private set; } = 1.0;
 
     /// <summary>0 to 1.</summary>
     public double Volume { get; private set; } = 1.0;
@@ -73,7 +77,7 @@ public sealed class MprisPlayerState(
         {
             if (Track is null || Status == SessionPlaybackStatus.Stopped)
                 return TimeSpan.Zero;
-            var position = IsPlaying ? _position + clock.GetElapsedTime(_positionAt) : _position;
+            var position = IsPlaying ? _position + clock.GetElapsedTime(_positionAt) * Rate : _position;
             return Duration is { } d && position > d ? d : position;
         }
     }
@@ -99,6 +103,16 @@ public sealed class MprisPlayerState(
         // Freeze or restart the clock at the position reached so far.
         MoveTo(Position);
         Status = status;
+        return true;
+    }
+
+    /// <summary>True when the rate changed.</summary>
+    public bool SetRate(double rate)
+    {
+        if (rate == Rate)
+            return false;
+        MoveTo(Position);
+        Rate = rate;
         return true;
     }
 
@@ -189,7 +203,7 @@ public sealed class MprisPlayerState(
             new("xesam:artist", MprisValue.OfTextList([.. track.Artists.Select(a => a.Name)])),
         };
         // A local file is named by its file:// URL, as local players do, and so is its cover.
-        var local = LocalIds.IsLocal(track.VideoId) ? localFile?.Invoke(track.VideoId) : null;
+        var local = LocalIds.IsLocal(track.VideoId) || SpokenIds.IsAudiobook(track.VideoId) ? localFile?.Invoke(track.VideoId) : null;
         if ((ShareLinks.ForTrack(track) ?? FileUrl(local?.Path)) is { } url)
             entries.Add(new("xesam:url", MprisValue.OfText(url)));
         if (!string.IsNullOrWhiteSpace(track.Album))

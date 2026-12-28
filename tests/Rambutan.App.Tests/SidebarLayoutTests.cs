@@ -73,6 +73,49 @@ public class SidebarLayoutTests
         window.Close();
     });
 
+    /// <summary>The rail has no room for its words; its account chip's menu signs in.</summary>
+    [Fact]
+    public void TheRail_HidesTheSignInButton() => Headless.Run(() =>
+    {
+        ShellResources.Ensure();
+        var vm = new MainViewModel();
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 800 };
+        window.Show();
+        vm.IsSidebarOpen = true;
+        Settle(window);
+        var signIn = window.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("signin"));
+        signIn.IsVisible = true;
+        Settle(window);
+        Assert.True(signIn.IsEffectivelyVisible);
+
+        vm.IsSidebarOpen = false;
+        Settle(window);
+
+        Assert.False(signIn.IsEffectivelyVisible);
+        window.Close();
+    });
+
+    [Fact]
+    public void TheRailsAccountChip_OpensItsWholeMenu() => Headless.Run(() =>
+    {
+        ShellResources.Ensure();
+        var vm = new MainViewModel { IsSidebarOpen = false };
+        var window = new MainWindow { DataContext = vm, Width = 1280, Height = 800 };
+        window.Show();
+        Settle(window);
+        var chip = Named<Button>(window, "AccountChip");
+        Assert.False(((Grid)chip.Content!).Children.OfType<StackPanel>().Single().IsVisible); // the name and status
+
+        chip.Flyout!.ShowAt(chip);
+        Settle(window);
+
+        var settings = ((MenuFlyout)chip.Flyout).Items.OfType<MenuItem>().Last();
+        Assert.True(settings.IsEffectivelyVisible);
+        Assert.True(settings.Bounds.Height > 0);
+        chip.Flyout.Hide();
+        window.Close();
+    });
+
     private static (MainWindow Window, MainViewModel Vm, SidebarPinLibrary Pins) WithPins(int count)
     {
         ShellResources.Ensure();
@@ -88,6 +131,53 @@ public class SidebarLayoutTests
 
     private static List<Button> PinRows(Window window) =>
         window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("pin")).ToList();
+
+    /// <summary>What a button's flyout or tooltip shows is its logical
+    /// descendant, so a style for the button's own content must not reach it.</summary>
+    [Fact]
+    public void AnActivePinsMenu_KeepsTheMenusOwnColours() => Headless.Run(() =>
+    {
+        var (window, _, _) = WithPins(1);
+        var pin = PinRows(window).Single();
+        var icon = new PathIcon();
+        var menu = new MenuFlyout { Items = { new MenuItem { Header = "Open", Icon = icon } } };
+        menu.ShowAt(pin);
+        Settle(window);
+        var resting = icon.Foreground;
+
+        pin.Classes.Add("active");
+        Settle(window);
+
+        Assert.Equal(resting, icon.Foreground);
+        Assert.Equal(Avalonia.Media.FontWeight.SemiBold,
+            pin.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "Playlist 0").FontWeight);
+        menu.Hide();
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData("link")]
+    [InlineData("textlink")]
+    public void AHoveredLink_UnderlinesItsText_NotItsTooltip(string kind) => Headless.Run(() =>
+    {
+        ShellResources.Ensure();
+        var link = new Button { Content = new TextBlock { Text = "Album" }, Classes = { kind } };
+        var tip = new TextBlock { Text = "Go to Album" };
+        ToolTip.SetTip(link, tip);
+        var window = new Window { Width = 300, Height = 200, Content = link };
+        window.Show();
+        Settle(window);
+        window.MouseMove(link.TranslatePoint(new Point(5, 5), window)!.Value);
+        ToolTip.SetIsOpen(link, true);
+        Settle(window);
+
+        var text = (TextBlock)link.Content!;
+        Assert.NotNull(text.TextDecorations);
+        Assert.NotNull(TopLevel.GetTopLevel(tip));
+        Assert.Null(tip.TextDecorations);
+        ToolTip.SetIsOpen(link, false);
+        window.Close();
+    });
 
     [Fact]
     public void ThePins_NeverRaiseTheMinimum_AndHideInTheRail() => Headless.Run(() =>
@@ -127,7 +217,7 @@ public class SidebarLayoutTests
         first.RaiseEvent(new ContextRequestedEventArgs { RoutedEvent = Control.ContextRequestedEvent, Source = first });
         var flyout = Assert.IsType<MenuFlyout>(first.ContextFlyout);
         Assert.True(flyout.IsOpen);
-        Assert.Equal("Open", ((MenuItem)flyout.Items[0]!).Header);
+        Assert.Equal("Open", flyout.Items.OfType<MenuItem>().First().Header);
         flyout.Hide();
 
         window.KeyPress(Key.Down, RawInputModifiers.Alt, PhysicalKey.ArrowDown, null);

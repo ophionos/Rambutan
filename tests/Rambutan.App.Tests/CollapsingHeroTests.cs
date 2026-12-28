@@ -98,6 +98,25 @@ public class CollapsingHeroTests
         transitions.Any(t => t is DoubleTransition { Property: var p } && p == Visual.OpacityProperty);
 
     [Fact]
+    public void ANarrowPane_GetsASmallCoverAndTitle_AndAWideOneTheFullOnes() => Headless.Run(() =>
+    {
+        var rig = Show();
+        Border Cover() => rig.Hero.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("heroart"));
+        Assert.Equal(176, Cover().Bounds.Width);
+
+        rig.Window.Width = 360;
+        Settle(rig.Window);
+        Assert.Equal(88, Cover().Bounds.Width);
+        var title = rig.Hero.GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains("herotitle"));
+        Assert.True(title.Bounds.Width > 100, $"the title has {title.Bounds.Width}");
+
+        rig.Window.Width = 1000;
+        Settle(rig.Window);
+        Assert.Equal(176, Cover().Bounds.Width);
+        rig.Window.Close();
+    });
+
+    [Fact]
     public void AtTheTop_TheHeroShowsAndTheBarDoesNot() => Headless.Run(() =>
     {
         var rig = Show();
@@ -311,6 +330,12 @@ public class CollapsingHeroTests
             .First(c => c is { IsEffectivelyVisible: true } && c.TranslatePoint(default, rig.Window)!.Value.Y > 100)!;
         rig.List.SelectedIndex = rig.List.IndexFromContainer(row);
         row.Focus(NavigationMethod.Tab);
+
+        // The sort button and the filter field come between the list and the bar.
+        rig.Window.KeyPress(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
+        Assert.Equal("SortButton", (rig.Focused as Control)?.Name);
+        rig.Window.KeyPress(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
+        Assert.Equal("Field", (rig.Focused as Control)?.Name);
 
         rig.Window.KeyPress(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
         Assert.Same(rig.Hero.BarMoreButton, rig.Focused);

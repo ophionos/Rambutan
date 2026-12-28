@@ -60,6 +60,22 @@ public sealed class MprisPlayerStateTests
         Assert.False(seeked);
     }
 
+    [Fact]
+    public void The_position_moves_at_the_rate_and_changing_it_is_no_seek()
+    {
+        var (state, clock) = Create();
+        state.SetTrack(Track());
+        state.SetStatus(SessionPlaybackStatus.Playing);
+        clock.Advance(TimeSpan.FromSeconds(4));
+        Assert.True(state.SetRate(2));
+        Assert.False(state.SetRate(2));
+        clock.Advance(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(TimeSpan.FromSeconds(24), state.Position);
+        state.SetTimeline(TimeSpan.FromSeconds(24), null, out var seeked, out _);
+        Assert.False(seeked);
+    }
+
     [Theory]
     [InlineData(0.5, 0.5)]
     [InlineData(-0.2, 0.0)]
@@ -176,6 +192,19 @@ public sealed class MprisPlayerStateTests
         Assert.Equal(MprisValue.OfText(new Uri(file).AbsoluteUri), metadata["xesam:url"]);
         Assert.Equal(MprisValue.OfText(new Uri(cover).AbsoluteUri), metadata["mpris:artUrl"]);
         Assert.Contains("A%20Song.flac", new Uri(file).AbsoluteUri);
+    }
+
+    [Fact]
+    public void Metadata_gives_a_book_its_kept_cover_and_no_address()
+    {
+        var cover = OperatingSystem.IsWindows() ? @"C:\Data\audiobooks\ab.jpg" : "/data/audiobooks/ab.jpg";
+        var state = new MprisPlayerState(new StepClock(), id => id == "audiobook:s:b" ? ("", cover) : null);
+        state.SetTrack(Track("audiobook:s:b") with { ThumbnailUrl = null });
+
+        var metadata = state.Metadata().ToDictionary(e => e.Key, e => e.Value);
+
+        Assert.Equal(MprisValue.OfText(new Uri(cover).AbsoluteUri), metadata["mpris:artUrl"]);
+        Assert.False(metadata.ContainsKey("xesam:url"));
     }
 
     [Fact]

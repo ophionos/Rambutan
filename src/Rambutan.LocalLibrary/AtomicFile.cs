@@ -14,7 +14,9 @@ internal static class AtomicFile
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(value, type));
+        // Straight to the file: a scan saves an index of megabytes every few seconds.
+        using (var stream = File.Create(temp))
+            JsonSerializer.Serialize(stream, value, type);
         File.Move(temp, path, overwrite: true);
     }
 }

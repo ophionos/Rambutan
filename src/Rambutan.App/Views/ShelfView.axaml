@@ -37,13 +37,14 @@
     <ScrollViewer x:Name="Scroller"
                   HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
       <!-- One tab stop per shelf, ←/→ inside it; moving focus
-           scrolls the shelf, which is why ‹ › above aren't tab stops. -->
+           scrolls the shelf, which is why ‹ › above aren't tab stops. Only the
+           cards in view are built (Controls/VirtualizingShelfPanel). -->
       <ItemsControl x:Name="Items" ItemsSource="{Binding Entries}"
                     AutomationProperties.Name="{Binding Title}"
                     controls:RovingFocus.IsEnabled="True">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
-            <StackPanel Orientation="Horizontal" Spacing="4" />
+            <controls:VirtualizingShelfPanel Spacing="4" />
           </ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>

@@ -10,6 +10,7 @@ using Rambutan.Core.Playback;
 using Rambutan.Core.Queue;
 using Rambutan.App.Localization;
 using Rambutan.Core.Local;
+using Rambutan.Core.Spoken;
 
 namespace Rambutan.App.ViewModels;
 
@@ -40,7 +41,9 @@ public partial class PlayerBarViewModel : ViewModelBase
     /// <summary>The track the bar shows: the loaded one, else the queue's current
     /// one, which Play starts from 0:00. <see cref="NowPlaying"/> stays the loaded track only: pages mark
     /// it as playing, and only it can seek.</summary>
-    [ObservableProperty] private Rambutan.Core.Models.TrackInfo? _shownTrack;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TitleOpens))]
+    private Rambutan.Core.Models.TrackInfo? _shownTrack;
 
     /// <summary><see cref="ShownTrack"/> as its names show: a local file with
     /// what its tags lack filled from its match (<see cref="ShowAs"/>). The
@@ -100,6 +103,12 @@ public partial class PlayerBarViewModel : ViewModelBase
 
     public event Action? SettingsEdited;
 
+    /// <summary>The controls speech has in place of music's, and the sleep timer.</summary>
+    public ListeningViewModel Listening { get; }
+
+    /// <summary>The title opens something: the song's album, the episode, the book.</summary>
+    public bool TitleOpens => ShownTrack?.AlbumBrowseId is not null || SpokenIds.IsSpoken(ShownTrack?.VideoId);
+
     // Design-time
     public PlayerBarViewModel() : this(null!, new QueueModel(), null)
     {
@@ -116,8 +125,16 @@ public partial class PlayerBarViewModel : ViewModelBase
     /// after which a local track's cover is read again.</param>
     public PlayerBarViewModel(
         PlaybackCoordinator coordinator, QueueModel queue, TrackRatings? ratings,
-        ToastHostViewModel? toasts = null, Action<Action>? localFilesChanged = null)
+        ToastHostViewModel? toasts = null, Action<Action>? localFilesChanged = null, SleepTimer? sleep = null)
     {
+        Listening = new ListeningViewModel(coordinator, sleep);
+        Listening.SpeedEdited += () => SettingsEdited?.Invoke();
+        // The chapter takes the album's place in the byline.
+        Listening.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ListeningViewModel.Chapter) && Listening.IsSpeech)
+                DisplayedTrack = Shown(ShownTrack);
+        };
         _coordinator = coordinator;
         _queue = queue;
         _ratings = ratings;
@@ -208,6 +225,7 @@ public partial class PlayerBarViewModel : ViewModelBase
         if (!force && ReferenceEquals(track, ShownTrack))
             return;
         ShownTrack = track;
+        Listening.Show(track, StartOf(track));
         DisplayedTrack = Shown(track);
         Title = track?.Title ?? Strings.Get("player.nothingPlaying");
         Artist = Describe(DisplayedTrack);
@@ -222,11 +240,12 @@ public partial class PlayerBarViewModel : ViewModelBase
     public Func<Rambutan.Core.Models.TrackInfo, Rambutan.Core.Models.TrackInfo>? ShowAs { get; set; }
 
     /// <summary>Reads the shown local track's cover and names again: a scan can
-    /// give the file another cover, or take it away, and a match can fill them.
+    /// give the file another cover, or take it away, and a match can fill them. An
+    /// episode's cover comes and goes with its feature, a book's comes after the book does.
     /// Public so tests can drive it.</summary>
     public void RefreshArtwork()
     {
-        if (ShownTrack is { } track && LocalIds.IsLocal(track.VideoId))
+        if (ShownTrack is { } track && (LocalIds.IsLocal(track.VideoId) || SpokenIds.IsSpoken(track.VideoId)))
         {
             ArtworkUrl = Rambutan.App.Converters.ArtworkConverter.For(track);
             DisplayedTrack = Shown(track);
@@ -235,7 +254,10 @@ public partial class PlayerBarViewModel : ViewModelBase
     }
 
     private Rambutan.Core.Models.TrackInfo? Shown(Rambutan.Core.Models.TrackInfo? track) =>
-        track is not null && ShowAs is { } showAs && LocalIds.IsLocal(track.VideoId) ? showAs(track) : track;
+        track is null ? null
+        : Listening.IsSpeech ? track with { Album = Listening.Chapter }
+        : ShowAs is { } showAs && LocalIds.IsLocal(track.VideoId) ? showAs(track)
+        : track;
 
     /// <summary>"Artist • Album", the second line under the title.</summary>
     private static string Describe(Rambutan.Core.Models.TrackInfo? track) => track switch
@@ -258,29 +280,39 @@ public partial class PlayerBarViewModel : ViewModelBase
         if (!IsSeeking)
             PositionSeconds = progress.Position.TotalSeconds;
 
+        Listening.OnPosition(progress.Position);
         BufferedFraction = duration > TimeSpan.Zero
             ? Math.Clamp((progress.Position + progress.Buffered).TotalSeconds / duration.TotalSeconds, 0, 1)
             : 0;
 
         ElapsedDisplay = FormatTime(progress.Position);
-        DurationDisplay = FormatTime(duration);
+        // A length nobody gave is left out, as in the track lists; 0:00 would be wrong.
+        DurationDisplay = duration > TimeSpan.Zero ? FormatTime(duration) : "";
     }
 
     /// <summary>
     /// A new track starts its seek line and times from zero, with its listed
     /// length, rather than showing the previous track's numbers beside the new
-    /// title until the first progress report arrives.
+    /// title until the first progress report arrives. Speech starts where the
+    /// listener left it.
     /// </summary>
     public void ResetProgress(Rambutan.Core.Models.TrackInfo? track)
     {
         var duration = track?.Duration ?? TimeSpan.Zero;
-        if (!IsSeeking)
-            PositionSeconds = 0;
+        var start = StartOf(track);
+        // First, or the slider would hold a place past the old track's end back.
         DurationSeconds = Math.Max(1, duration.TotalSeconds);
+        if (!IsSeeking)
+            PositionSeconds = start.TotalSeconds;
         BufferedFraction = 0;
-        ElapsedDisplay = FormatTime(TimeSpan.Zero);
-        DurationDisplay = FormatTime(duration);
+        ElapsedDisplay = FormatTime(start);
+        DurationDisplay = track is null || duration > TimeSpan.Zero ? FormatTime(duration) : "";
     }
+
+    private TimeSpan StartOf(Rambutan.Core.Models.TrackInfo? track) =>
+        track is not null && SpokenIds.IsSpoken(track.VideoId) && _coordinator?.Spoken is { } spoken
+            ? spoken.ResumeAt(track)
+            : TimeSpan.Zero;
 
     /// <summary>"m:ss", or "h:mm:ss" from an hour up: the app's one clock format
     /// (<see cref="DurationFormat.Clock"/>). A negative time (a seek

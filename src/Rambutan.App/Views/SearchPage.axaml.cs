@@ -2,6 +2,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
@@ -44,19 +45,28 @@ public partial class SearchPage : UserControl
             if (_vm is not null)
             {
                 _vm.FocusRequested -= FocusSearchBox;
+                _vm.ResultsReplaced -= ScrollToTop;
                 _vm.PropertyChanged -= OnViewModelPropertyChanged;
             }
             _vm = DataContext as SearchPageViewModel;
             if (_vm is not null)
             {
                 _vm.FocusRequested += FocusSearchBox;
+                _vm.ResultsReplaced += ScrollToTop;
                 _vm.PropertyChanged += OnViewModelPropertyChanged;
             }
             ApplyColumns();
+            ApplyPanel();
         };
         // The page's width, not the results scroller's: that one has none
         // before the first search, whose skeletons already need the answer.
         SizeChanged += (_, _) => ApplyColumns();
+
+        SearchClear.Click += (_, _) =>
+        {
+            SearchBox.Clear();
+            SearchBox.Focus();
+        };
 
         // The drop-down shows while the box or the list under it
         // has focus. LostFocus fires before the new element gets focus, so the
@@ -65,6 +75,8 @@ public partial class SearchPage : UserControl
         SearchBox.LostFocus += (_, _) => Dispatcher.UIThread.Post(CheckFieldActive);
         SuggestionsPanel.LostFocus += (_, _) => Dispatcher.UIThread.Post(CheckFieldActive);
 
+        // Tunnel: the box takes Down for its caret.
+        SearchBox.AddHandler(KeyDownEvent, OnSearchDownKey, RoutingStrategies.Tunnel);
         // Tunnel, so Up on the first row and Enter reach us before the ListBox
         // moves its selection or swallows the key.
         SuggestionList.AddHandler(KeyDownEvent, OnSuggestionKeyDown, RoutingStrategies.Tunnel);
@@ -114,16 +126,33 @@ public partial class SearchPage : UserControl
         if (_vm is not null)
         {
             _vm.FocusRequested -= FocusSearchBox;
+            _vm.ResultsReplaced -= ScrollToTop;
             _vm.PropertyChanged -= OnViewModelPropertyChanged;
             _vm.SetFieldActive(false);
         }
         _vm = null;
     }
 
+    private void ScrollToTop() => ResultsScroller.Offset = default;
+
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SearchPageViewModel.ShowsSideColumn))
             ApplyColumns();
+        else if (e.PropertyName == nameof(SearchPageViewModel.IsGrouped))
+            ApplyPanel();
+    }
+
+    private static readonly FuncTemplate<Panel?> GroupedRows = new(() => new StackPanel());
+    private static readonly FuncTemplate<Panel?> EqualRows = new(() => new VirtualizingRowPanel());
+
+    /// <summary>One type's rows are equal, and there can be many pages of them: only
+    /// those in view are built. The All tab's have headings among them.</summary>
+    private void ApplyPanel()
+    {
+        var panel = _vm is { IsGrouped: false } ? EqualRows : GroupedRows;
+        if (!ReferenceEquals(ResultsList.ItemsPanel, panel))
+            ResultsList.ItemsPanel = panel;
     }
 
     /// <summary>Tells the view model whether the pane has room for the side
@@ -215,17 +244,42 @@ public partial class SearchPage : UserControl
             case Key.Enter:
                 vm.SearchCommand.Execute(null);
                 break;
-            case Key.Down when vm.IsDropdownOpen && SuggestionList.ItemCount > 0:
-                SuggestionList.SelectedIndex = 0;
-                SuggestionList.ContainerFromIndex(0)?.Focus(NavigationMethod.Directional);
-                e.Handled = true;
-                break;
             case Key.Escape when vm.IsDropdownOpen:
                 vm.CloseDropdown();
                 e.Handled = true;
                 break;
+            case Key.Escape when !string.IsNullOrEmpty(SearchBox.Text):
+                SearchBox.Clear();
+                e.Handled = true;
+                break;
         }
     }
+
+    /// <summary>Down leads into the list under the box: the suggestions while they are
+    /// open, else the results.</summary>
+    private void OnSearchDownKey(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Down || e.KeyModifiers != KeyModifiers.None || _vm is not { } vm)
+            return;
+        if (vm.IsDropdownOpen && SuggestionList.ItemCount > 0)
+        {
+            SuggestionList.SelectedIndex = 0;
+            SuggestionList.ContainerFromIndex(0)?.Focus(NavigationMethod.Directional);
+            e.Handled = true;
+        }
+        else if (!vm.IsDropdownOpen && FirstResult() is { } first)
+        {
+            first.Focus(NavigationMethod.Directional);
+            e.Handled = true;
+        }
+    }
+
+    private InputElement? FirstResult() =>
+        ResultsScroller.IsEffectivelyVisible
+            ? ResultsScroller.GetVisualDescendants().OfType<InputElement>().FirstOrDefault(c =>
+                (c is ListBoxItem || c is Button && KeyboardNavigation.GetIsTabStop(c)) && c.Focusable &&
+                c.IsEffectivelyVisible && c.IsEffectivelyEnabled)
+            : null;
 
     private void OnRecentKeyDown(object? sender, KeyEventArgs e)
     {

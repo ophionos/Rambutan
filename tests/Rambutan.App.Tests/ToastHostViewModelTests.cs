@@ -76,7 +76,7 @@ public class ToastHostViewModelTests
     public void LongPlainMessages_StayUpLonger()
     {
         // The offline skip from the bug bash: two lines, gone before they were read.
-        const string skipped = "You're offline. Skipped “Careless Whisper (Official Video)” to the next song that plays without a connection.";
+        const string skipped = "You're offline. Skipped “Careless Whisper (Official Video)” to the next in the queue that plays without a connection.";
         _host.Show(skipped);
 
         _clock.Advance(ToastHostViewModel.PlainLifetime);

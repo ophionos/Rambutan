@@ -4,10 +4,13 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Collections;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Rambutan.Core.Catalog;
+using Rambutan.Core.Lists;
 using Rambutan.Core.Models;
 using Rambutan.App.Controls;
 using Rambutan.App.Localization;
@@ -51,7 +54,21 @@ public partial class LibrarySection : ViewModelBase
 
     public LibrarySectionKind Kind { get; }
 
+    /// <summary>The entries loaded, in YouTube Music's order. The tab shows, and
+    /// plays, <see cref="Find"/>'s <c>Shown</c>.</summary>
     public ObservableCollection<CatalogEntry> Items { get; } = [];
+
+    /// <summary>The tab's own filter and sort; either loads the pages not loaded
+    /// yet. History keeps its order: its headings are days.</summary>
+    public ListFinder<CatalogEntry> Find { get; }
+
+    // A card's artist or owner is only in its second line.
+    private static ListKeys KeysOf(CatalogEntry entry) => entry switch
+    {
+        SongEntry song => PlaylistPageViewModel.KeysOf(song.Track),
+        HistoryEntry played => PlaylistPageViewModel.KeysOf(played.Track),
+        _ => new(entry.Title, entry.Subtitle),
+    };
 
     public LibrarySection(
         LibrarySectionKind kind,
@@ -61,8 +78,17 @@ public partial class LibrarySection : ViewModelBase
         Kind = kind;
         _first = first;
         _next = next;
+        Find = new ListFinder<CatalogEntry>(Items, KeysOf, kind switch
+        {
+            LibrarySectionKind.Songs => PlaylistPageViewModel.SongSorts,
+            LibrarySectionKind.History => [ListSort.Default],
+            _ => [ListSort.Default, ListSort.Title],
+        }, () => HasMore, LoadRestAsync);
         if (kind == LibrarySectionKind.History)
+        {
             Items.CollectionChanged += OnItemsChanged;
+            Find.Changed += FillHistoryRows;
+        }
     }
 
     /// <param name="sessionLoaded">Awaited before a first page, so a tab
@@ -139,15 +165,21 @@ public partial class LibrarySection : ViewModelBase
 
     /// <summary>History's list: each of YouTube Music's headings
     /// (<see cref="HistoryHeading"/>) followed by its <see cref="HistoryEntry"/>
-    /// rows, kept in step with <see cref="Items"/>; empty on the other tabs. One
+    /// rows, kept in step with what <see cref="Find"/> shows; empty on the other tabs. One
     /// list, so the view virtualizes it whole and headings scroll with their rows.</summary>
-    public ObservableCollection<object> HistoryRows { get; } = [];
+    public AvaloniaList<object> HistoryRows { get; } = [];
 
     private void OnItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        // Filtered, they follow once the filter has gone over the change.
+        if (!Find.IsActive)
+            FillHistoryRows();
+    }
+
+    private void FillHistoryRows()
+    {
         HistoryRows.Clear();
-        foreach (var row in HistoryRowsOf(Items.OfType<HistoryEntry>()))
-            HistoryRows.Add(row);
+        HistoryRows.AddRange(HistoryRowsOf(Find.Shown.OfType<HistoryEntry>()));
     }
 
     /// <summary>The entries with a heading before the first and wherever the
@@ -195,6 +227,8 @@ public partial class LibrarySection : ViewModelBase
             _loaded = !page.IsOfflineCopy;
             _continuation = page.Continuation;
             HasMore = _continuation is not null;
+            IsLoading = false;
+            Find.Continue();
         }
         catch (NotSignedInException)
         {
@@ -223,11 +257,31 @@ public partial class LibrarySection : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task LoadMoreAsync()
+    private Task LoadMoreAsync()
     {
-        if (_continuation is not { } token || IsLoadingMore || IsLoading)
-            return;
+        // IsLoadingMore is false for a page asked for before a refresh, which
+        // brings nothing: it isn't waited for.
+        if (!IsLoadingMore && !IsLoading && _continuation is { } token)
+            _loadingMore = LoadNextPageAsync(token);
+        return IsLoadingMore ? _loadingMore : Task.CompletedTask;
+    }
 
+    private Task _loadingMore = Task.CompletedTask;
+
+    /// <summary>Loads the pages not loaded yet, until none is left, one fails or
+    /// it is cancelled. Bounded, in case the server ever repeats a token.</summary>
+    private async Task LoadRestAsync(CancellationToken ct)
+    {
+        for (var page = 0; page < 200 && _continuation is not null && !IsLoading && !ct.IsCancellationRequested; page++)
+        {
+            await LoadMoreAsync();
+            if (LoadError is not null)
+                return;
+        }
+    }
+
+    private async Task LoadNextPageAsync(ContinuationToken token)
+    {
         var generation = _generation;
         IsLoadingMore = true;
         LoadError = null;
@@ -251,6 +305,9 @@ public partial class LibrarySection : ViewModelBase
             if (generation == _generation)
                 IsLoadingMore = false;
         }
+        // After Try again on a failed page, a filter goes on with the rest.
+        if (generation == _generation && LoadError is null)
+            Find.Continue();
     }
 
     private LoadSubject MoreSubject => Kind switch

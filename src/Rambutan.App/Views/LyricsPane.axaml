@@ -106,22 +106,21 @@
   <!-- The online source: both in view, chosen here and remembered. Hidden
        while the lyrics are the user's own or the track's, which win whatever
        the source. -->
-  <ListBox x:Name="SourceSwitch" DockPanel.Dock="Top" Classes="segmented small" HorizontalAlignment="Center" Margin="0,0,0,10"
-           ItemsSource="{Binding SourceChoices}" SelectedItem="{Binding SelectedSource}"
-           SelectionMode="AlwaysSelected"
+  <controls:ChipList x:Name="SourceSwitch" DockPanel.Dock="Top" Classes="segmented small" HorizontalAlignment="Center" Margin="0,0,0,10"
+           ItemsSource="{Binding SourceChoices}" Chosen="{Binding SelectedSource}"
            IsVisible="{Binding ShowsSourceSwitch}"
            AutomationProperties.Name="{l:T lyrics.sourceSwitch.name}">
-    <ListBox.ItemsPanel>
+    <controls:ChipList.ItemsPanel>
       <ItemsPanelTemplate>
         <StackPanel Orientation="Horizontal" />
       </ItemsPanelTemplate>
-    </ListBox.ItemsPanel>
-    <ListBox.ItemTemplate>
+    </controls:ChipList.ItemsPanel>
+    <controls:ChipList.ItemTemplate>
       <DataTemplate x:DataType="vm:LyricsSourceChoice">
         <TextBlock Text="{Binding Label}" />
       </DataTemplate>
-    </ListBox.ItemTemplate>
-  </ListBox>
+    </controls:ChipList.ItemTemplate>
+  </controls:ChipList>
 
   <Panel>
     <StackPanel Spacing="18" VerticalAlignment="Center" Margin="12,0"
@@ -286,12 +285,12 @@
           <TextBlock Classes="title" Text="{l:T lyrics.notLookedUp.title}"
                      TextWrapping="Wrap" TextAlignment="Center" />
           <TextBlock Classes="hint" Text="{Binding NotLookedUpHint}" />
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10" Margin="0,8,0,0">
+          <WrapPanel HorizontalAlignment="Center" ItemsAlignment="Center" ItemSpacing="10" LineSpacing="8" Margin="0,8,0,0">
             <Button Classes="accent" Content="{l:T lyrics.notLookedUp.turnOn}"
                     Command="{Binding TurnOnLookUpCommand}" />
             <Button Content="{l:T lyrics.add}" Command="{Binding EditLyricsCommand}"
                     IsVisible="{Binding CanEditLyrics}" />
-          </StackPanel>
+          </WrapPanel>
         </StackPanel>
 
         <!-- Unavailable: the shared error-state block, with Try again. -->

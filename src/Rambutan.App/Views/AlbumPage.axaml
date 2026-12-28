@@ -23,7 +23,7 @@
           <Binding Path="!!Tracks.Count" />
         </MultiBinding>
       </Grid.IsVisible>
-      <Border Classes="heroart" Width="176" Height="176">
+      <Border Classes="heroart">
         <controls:RemoteImage Url="{Binding ThumbnailUrl}" Stretch="UniformToFill" />
       </Border>
       <StackPanel Grid.Column="1" Margin="24,0,0,0" Spacing="6" VerticalAlignment="Bottom">

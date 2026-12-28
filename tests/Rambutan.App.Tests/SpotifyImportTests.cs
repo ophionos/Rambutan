@@ -1,3 +1,7 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using System.IO.Compression;
 using System.Text;
 using Rambutan.App.Services;
@@ -204,6 +208,46 @@ public sealed class SpotifyImportViewModelTests : IDisposable
             item.IsChosen = true;
         await page.FindSongsCommand.ExecuteAsync(null);
     }
+
+    [Fact]
+    public void The_only_list_is_chosen_and_one_of_several_is_not()
+    {
+        var page = Page();
+        page.Show("export.zip", [Rock()]);
+        Assert.True(Assert.Single(page.Lists).IsChosen);
+
+        page.Show("export.zip", [Rock(), Rock() with { Name = "Pop" }]);
+        Assert.DoesNotContain(page.Lists, l => l.IsChosen);
+    }
+
+    [Theory]
+    [InlineData(1000, 700)]
+    [InlineData(740, 360)]
+    [InlineData(460, 400)]
+    public void At_any_size_the_import_button_can_be_scrolled_to(double width, double height) => Headless.Run(() =>
+    {
+        ShellResources.Ensure();
+        var page = Page();
+        page.Show("export.zip", [Rock()]);
+        page.Lists[0].IsChosen = true;
+        var view = new Rambutan.App.Views.SpotifyImportPage { DataContext = page };
+        var window = new Window { Width = width, Height = height, Content = view };
+        window.Show();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        var scroller = view.FindControl<ScrollViewer>("PageScroll")!;
+        var button = view.GetVisualDescendants().OfType<Button>().Single(b => b.Command == page.CreateCommand);
+        var songs = view.FindControl<DockPanel>("Songs")!;
+        var end = button.TranslatePoint(new Point(button.Bounds.Width, button.Bounds.Height), scroller)!.Value;
+        Assert.InRange(end.X, 0, width);
+        Assert.InRange(end.Y, 0, scroller.Extent.Height);
+        Assert.True(songs.Bounds.Height > 80 && songs.Bounds.Width > 300, $"the songs get {songs.Bounds}");
+        // With room for it all the page itself doesn't scroll.
+        Assert.Equal(height >= 700, scroller.Extent.Height <= scroller.Viewport.Height + 0.5);
+        window.Close();
+    });
 
     [Fact]
     public async Task Each_song_is_searched_once_and_the_list_says_what_it_adds()

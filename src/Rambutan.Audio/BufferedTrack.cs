@@ -1,3 +1,4 @@
+using Rambutan.Core.Diagnostics;
 using Rambutan.Core.Playback;
 
 namespace Rambutan.Audio;
@@ -22,13 +23,27 @@ public sealed class BufferedTrack : IDisposable
     private FfmpegDecoder? _decoder;
 
     private readonly float _gain;
+    private readonly TimeSpan? _segmentsDuration;
+    private double _speed = 1.0;
 
-    public BufferedTrack(string url, string displayName, TimeSpan? seekTo = null, float gain = 1f)
+    // Made at the first speed other than 1, so a song never carries its buffers.
+    private TimeStretcher? _stretcher;
+
+    /// <param name="speed">How fast it plays, the pitch kept; see <see cref="Speed"/>.</param>
+    /// <param name="segments">The files that make up one long recording, played one
+    /// after the other on one timeline; <paramref name="url"/> is then unused.</param>
+    /// <param name="headers">Extra HTTP request headers.</param>
+    public BufferedTrack(
+        string url, string displayName, TimeSpan? seekTo = null, float gain = 1f, double speed = 1.0,
+        IReadOnlyList<MediaSegment>? segments = null, IReadOnlyDictionary<string, string>? headers = null)
     {
         DisplayName = displayName;
         _gain = gain;
+        Speed = speed;
         _startOffset = seekTo ?? TimeSpan.Zero;
-        _thread = new Thread(() => DecodeLoop(url, seekTo))
+        if (segments is { Count: > 0 })
+            _segmentsDuration = segments[^1].Start + segments[^1].Duration;
+        _thread = new Thread(() => DecodeLoop(url, seekTo, segments, headers))
         {
             IsBackground = true,
             Name = $"audio-decode {displayName}",
@@ -58,14 +73,31 @@ public sealed class BufferedTrack : IDisposable
     /// <summary>Non-null when the decode thread died; the track reads as ended.</summary>
     public Exception? Error => _decodeError;
 
-    /// <summary>Playback position — samples handed to the device, plus the seek offset.</summary>
-    public TimeSpan Position => _startOffset + TimeSpan.FromSeconds(
-        _ring.TotalRead / (double)(FfmpegDecoder.SampleRate * FfmpegDecoder.Channels));
+    /// <summary>How fast the track plays, its pitch kept: 1 is as recorded. May
+    /// change while it plays; it takes effect at once.</summary>
+    public double Speed
+    {
+        get => Volatile.Read(ref _speed);
+        set
+        {
+            var clamped = double.IsFinite(value) ? Math.Clamp(value, TimeStretcher.MinSpeed, TimeStretcher.MaxSpeed) : 1.0;
+            // Not in Read: the device callback must not allocate.
+            if (clamped != 1.0 && Volatile.Read(ref _stretcher) is null)
+                Volatile.Write(ref _stretcher, new TimeStretcher());
+            Volatile.Write(ref _speed, clamped);
+        }
+    }
 
-    public TimeSpan? Duration => _decoderReady ? _decoder?.Duration : null;
+    /// <summary>Playback position in the recording's own time: samples handed to the
+    /// device (at the speed they were recorded), plus the seek offset.</summary>
+    public TimeSpan Position => _startOffset + TimeSpan.FromSeconds(
+        Math.Max(0, _ring.TotalRead - (Volatile.Read(ref _stretcher)?.HeldSamples ?? 0))
+        / (double)(FfmpegDecoder.SampleRate * FfmpegDecoder.Channels));
+
+    public TimeSpan? Duration => _segmentsDuration ?? (_decoderReady ? _decoder?.Duration : null);
     public string? CodecName => _decoderReady ? _decoder?.CodecName : null;
     public int BufferedSamples => _ring.Count;
-    public bool Ended => _ring.IsCompleted;
+    public bool Ended => _ring.IsCompleted && (Volatile.Read(ref _stretcher)?.IsEmpty ?? true);
 
     /// <summary>
     /// Non-blocking read for the device callback. Returns samples written; never
@@ -76,7 +108,12 @@ public sealed class BufferedTrack : IDisposable
     /// </summary>
     public int Read(Span<float> destination)
     {
-        var read = _ring.Read(destination);
+        var speed = Speed;
+        var read = 0;
+        if (Volatile.Read(ref _stretcher) is { } stretcher && (speed != 1.0 || !stretcher.IsEmpty))
+            read = stretcher.Read(_ring, destination, speed);
+        if (speed == 1.0 && read < destination.Length)
+            read += _ring.Read(destination[read..]);
         if (_gain != 1f)
         {
             for (var i = 0; i < read; i++)
@@ -119,36 +156,27 @@ public sealed class BufferedTrack : IDisposable
         }
     }
 
-    private void DecodeLoop(string url, TimeSpan? seekTo)
+    private void DecodeLoop(
+        string url, TimeSpan? seekTo, IReadOnlyList<MediaSegment>? segments,
+        IReadOnlyDictionary<string, string>? headers)
     {
         try
         {
-            FfmpegDecoder decoder;
-            try
+            if (segments is not { Count: > 0 })
             {
-                decoder = new FfmpegDecoder(url, seekTo);
-            }
-            catch (Exception ex)
-            {
-                throw new StreamOpenException(ex.Message, ex);
+                Decode(url, seekTo, headers);
+                return;
             }
 
-            using var _ = decoder;
-            _decoder = decoder;
-            _decoderReady = true;
-
-            Span<float> chunk = stackalloc float[DecodeChunkSamples];
-            while (true)
+            var start = seekTo ?? TimeSpan.Zero;
+            var first = MediaSegment.IndexAt(segments, start);
+            var written = 0L;
+            for (var i = first; i < segments.Count && !_ring.IsClosed; i++)
             {
-                var read = decoder.Read(chunk);
-                if (read == 0)
-                    break;
-                _ring.Write(chunk[..read]);
-
-                // A closed ring drops writes instead of blocking, so without this
-                // check an abandoned track would keep downloading to the very end.
-                if (_ring.IsClosed)
-                    break;
+                var segment = segments[i];
+                written += Decode(segment.Url, i == first ? start - segment.Start : null, headers);
+                if (i + 1 < segments.Count)
+                    written += PadTo(segments[i + 1].Start - start, written, segment);
             }
         }
         catch (Exception ex)
@@ -158,6 +186,62 @@ public sealed class BufferedTrack : IDisposable
         finally
         {
             _ring.Complete();
+        }
+    }
+
+    /// <summary>
+    /// Silence for a file that ended a little before the timeline says it does.
+    /// Without it each file's rounding would add up, and by the end of a book of a
+    /// hundred files the position would be seconds off the chapters.
+    /// </summary>
+    private long PadTo(TimeSpan boundary, long written, MediaSegment segment)
+    {
+        const int perSecond = FfmpegDecoder.SampleRate * FfmpegDecoder.Channels;
+        var missing = (long)(boundary.TotalSeconds * FfmpegDecoder.SampleRate) * FfmpegDecoder.Channels - written;
+        // A seek or another track closes the ring mid-file; that file didn't end early.
+        if (missing <= 0 || _ring.IsClosed)
+            return 0;
+        if (missing > 2 * perSecond)
+            AppLog.Write("audio", $"a file of '{DisplayName}' ended {missing / perSecond} s before its listed {segment.Duration}");
+        var padding = Math.Min(missing, 2 * perSecond);
+        Span<float> silence = stackalloc float[DecodeChunkSamples];
+        silence.Clear();
+        for (var left = padding; left > 0 && !_ring.IsClosed; left -= silence.Length)
+            _ring.Write(silence[..(int)Math.Min(left, silence.Length)]);
+        return padding;
+    }
+
+    /// <returns>The samples written to the ring.</returns>
+    private long Decode(string url, TimeSpan? seekTo, IReadOnlyDictionary<string, string>? headers)
+    {
+        FfmpegDecoder decoder;
+        try
+        {
+            decoder = new FfmpegDecoder(url, seekTo, headers);
+        }
+        catch (Exception ex)
+        {
+            throw new StreamOpenException(ex.Message, ex);
+        }
+
+        using var _ = decoder;
+        _decoder = decoder;
+        _decoderReady = true;
+
+        var written = 0L;
+        Span<float> chunk = stackalloc float[DecodeChunkSamples];
+        while (true)
+        {
+            var read = decoder.Read(chunk);
+            if (read == 0)
+                return written;
+            _ring.Write(chunk[..read]);
+            written += read;
+
+            // A closed ring drops writes instead of blocking, so without this
+            // check an abandoned track would keep downloading to the very end.
+            if (_ring.IsClosed)
+                return written;
         }
     }
 

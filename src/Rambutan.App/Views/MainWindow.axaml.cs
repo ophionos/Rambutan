@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
@@ -14,6 +15,7 @@ using Rambutan.App.Controls;
 using Rambutan.App.Localization;
 using Rambutan.App.Services;
 using Rambutan.App.ViewModels;
+using Rambutan.Core.Layout;
 using Rambutan.Core.Local;
 
 namespace Rambutan.App.Views;
@@ -47,7 +49,9 @@ public partial class MainWindow : Window
                 vm.OpenFilesRequested += () => _ = PickFilesToOpenAsync(vm);
 
                 QueueFollow.Attach(QueueList, QueuePane, vm.QueuePanel);
+                FollowQueueOver(vm);
                 HistoryButtons.Attach(this, vm.Navigation);
+                FocusMemory.Attach(this, PageHost, vm.Navigation);
                 // The Search page has its own field: the title bar's hides there.
                 vm.Navigation.PropertyChanged += (_, e) =>
                 {
@@ -67,7 +71,7 @@ public partial class MainWindow : Window
                 {
                     if (e.PropertyName == nameof(MainViewModel.IsMiniPlayer))
                         ApplyMiniPlayer(vm.IsMiniPlayer);
-                    else if (e.PropertyName == nameof(MainViewModel.HasStatus) && _isMini)
+                    else if (_isMini) // A strip that says something else may need another line.
                         PostFitMiniHeight();
                 };
             }
@@ -91,8 +95,12 @@ public partial class MainWindow : Window
             }
             else if (e.Property == ClientSizeProperty)
             {
+                FitQueue();
                 HoldMinWidth();
                 HoldMinHeight();
+                // The status strip wraps by width.
+                if (_isMini && Math.Abs(e.GetOldValue<Size>().Width - e.GetNewValue<Size>().Width) > 0.5)
+                    PostFitMiniHeight();
             }
             else if (e.Property == WindowStateProperty)
             {
@@ -116,6 +124,13 @@ public partial class MainWindow : Window
                 BeginMoveDrag(e);
         };
         FollowTitleSearch();
+        // Tunnel: a text field takes Left and Right for its caret, and a list for its
+        // selection, Alt or not.
+        AddHandler(KeyDownEvent, (_, e) =>
+        {
+            if (e is { KeyModifiers: KeyModifiers.Alt, Key: Key.Left or Key.Right })
+                OnKeyDown(e);
+        }, RoutingStrategies.Tunnel);
         // The mini player has no title bar: the bar itself moves the window.
         // Its buttons, links and sliders take their own presses first.
         PlayerBar.PointerPressed += (_, e) =>
@@ -174,12 +189,18 @@ public partial class MainWindow : Window
         VolumeButton.Flyout!.Opened += (_, _) =>
             Avalonia.Threading.Dispatcher.UIThread.Post(() => VolumeFlyoutSlider.Focus(),
                 Avalonia.Threading.DispatcherPriority.Loaded);
+        ChoiceMenu.Attach(SpeedButton, () => Listening?.SpeedChoices() ?? []);
+        ChoiceMenu.Attach(ChaptersButton, () => Listening?.ChapterChoices() ?? []);
+        ChoiceMenu.Attach(SleepButton, () => Listening?.SleepChoices() ?? []);
         // The window resized, the Sign in button came or went, or the text size changed.
         foreach (var part in new Control[] { Sidebar, SidebarNav, SidebarAccount })
             part.PropertyChanged += (_, e) =>
             {
                 if (e.Property == BoundsProperty)
+                {
                     FitSidebar();
+                    FitQueue();
+                }
             };
         // Another track: a long title takes room from the seek line. Not
         // before the bar's first layout, whose parts aren't measured yet.
@@ -194,6 +215,25 @@ public partial class MainWindow : Window
             if (e.Property == BoundsProperty)
                 FitSeekArea();
         };
+        // Speech hides them, and a hidden part keeps its bounds.
+        BarIdentityActions.Classes.CollectionChanged += (_, _) =>
+            Avalonia.Threading.Dispatcher.UIThread.Post(FitSeekArea, Avalonia.Threading.DispatcherPriority.Loaded);
+        // Speech has a chapters button once its chapters are known. The fit needs its
+        // new size, which the next layout measures.
+        ChaptersButton.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty)
+                Avalonia.Threading.Dispatcher.UIThread.Post(FitSeekArea, Avalonia.Threading.DispatcherPriority.Loaded);
+        };
+        // A time got another digit: the zones keep their size then, and only their
+        // content outgrows them.
+        foreach (var part in new Control[] { SeekRow.Children[0], SeekRow.Children[2] })
+            part.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == BoundsProperty && PlayerBarGrid.Bounds.Width > 0 &&
+                    e.GetOldValue<Rect>().Width != e.GetNewValue<Rect>().Width)
+                    FitSeekArea();
+            };
         // The mini player's buttons came, or the pin's label changed its width.
         BarModes.PropertyChanged += (_, e) =>
         {
@@ -218,6 +258,8 @@ public partial class MainWindow : Window
             }
         }, handledEventsToo: true);
     }
+
+    private ListeningViewModel? Listening => (DataContext as MainViewModel)?.Player.Listening;
 
     // Widths of the parts that fold away in a compact bar, as last measured while
     // shown: a hidden control measures to nothing. The fit needs both bars' sizes
@@ -253,7 +295,8 @@ public partial class MainWindow : Window
             artwork.Measure(Size.Infinity);
             BarIdentityActions.Measure(Size.Infinity);
         }
-        if (BarFullActions.IsVisible)
+        var isSpeech = BarIdentityActions.Classes.Contains("speech");
+        if (BarFullActions.IsVisible && !isSpeech)
             _fullActionsWidth = BarFullActions.DesiredSize.Width;
         if (BarMoreButton.IsVisible)
             _moreWidth = BarMoreButton.DesiredSize.Width;
@@ -267,9 +310,14 @@ public partial class MainWindow : Window
             _timeLabelsWidth = SeekRow.Children[0].DesiredSize.Width + SeekRow.Children[2].DesiredSize.Width;
 
         // The mute and volume buttons are the same size, so the modes differ by the slider.
-        var compactModes = BarModes.DesiredSize.Width - (VolumeSlider.IsVisible ? _volumeSliderWidth : 0);
+        // Its buttons' own sizes: the row's stops at the room it was given, so one more
+        // button in a full row would go unseen here and off the window.
+        var modes = BarModes.Children.Where(c => c.IsVisible).ToList();
+        var modesWidth = modes.Sum(c => c.DesiredSize.Width) + BarModes.Spacing * Math.Max(0, modes.Count - 1);
+        var compactModes = modesWidth - (VolumeSlider.IsVisible ? _volumeSliderWidth : 0);
         var identityRest = artwork.DesiredSize.Width + 2 * BarIdentity.ColumnSpacing + BarIdentity.Margin.Right;
-        var fullSide = Math.Max(identityRest + PlayerBarLayout.MinTitleWidth + _fullActionsWidth,
+        var besideTitle = isSpeech ? PlayerBarLayout.SpeechTitleExtra : _fullActionsWidth;
+        var fullSide = Math.Max(identityRest + PlayerBarLayout.MinTitleWidth + besideTitle,
                                 compactModes + _volumeSliderWidth);
         var compactSide = Math.Max(identityRest + PlayerBarLayout.CompactTitleWidth + _moreWidth, compactModes);
 
@@ -279,7 +327,7 @@ public partial class MainWindow : Window
         // buttons beside it stay where they are from track to track.
         var textWidth = PlayerBarLayout.IdentityTextWidth(barWidth, fullSide, _timeLabelsWidth, _barFit);
         BarIdentityText.Width = textWidth ?? double.NaN;
-        var titledSide = Math.Max(fullSide, identityRest + (textWidth ?? PlayerBarLayout.MinTitleWidth) + _fullActionsWidth);
+        var titledSide = Math.Max(fullSide, identityRest + (textWidth ?? PlayerBarLayout.MinTitleWidth) + besideTitle);
         var width = _barFit switch
         {
             PlayerBarFit.Full => PlayerBarLayout.SeekWidth(barWidth, titledSide, _timeLabelsWidth),
@@ -290,6 +338,9 @@ public partial class MainWindow : Window
         };
         if (Math.Abs(width - SeekArea.Width) > 0.5)
             SeekArea.Width = width;
+        // Speech has no rating buttons for the title to leave room for.
+        if (_barFit == PlayerBarFit.Full && isSpeech)
+            BarIdentityText.Width = Math.Max(PlayerBarLayout.MinTitleWidth, (barWidth - width - _timeLabelsWidth) / 2 - identityRest);
 
         var minWidth = Math.Ceiling(PlayerBarLayout.MinBarWidth(compactSide, _timeLabelsWidth) +
                                     PlayerBarGrid.Margin.Left + PlayerBarGrid.Margin.Right);
@@ -321,6 +372,77 @@ public partial class MainWindow : Window
     /// rest of the frame around the sidebar, plus the sidebar's whole nav list and
     /// account chip. Below it the list scrolls instead of running under the chip.</summary>
     internal double SidebarMinHeight { get; private set; }
+
+    private void FitQueue()
+    {
+        if (_isMini || _isStageFullscreen || Sidebar.Bounds.Width <= 0 || DataContext is not MainViewModel vm)
+            return;
+        var hasRoom = QueuePaneFit.HasRoom(ClientSize.Width, Sidebar.Bounds.Width);
+        vm.FitQueue(hasRoom);
+        QueuePane.Width = QueuePaneFit.Width(ClientSize.Width, over: !hasRoom);
+        // Over the page: the margin takes back all the width the pane asks of the
+        // dock, so the page keeps its own.
+        QueuePane.Margin = new Thickness(hasRoom ? 0 : -(QueuePane.Width + 8), 0, 8, 0);
+        QueuePane.Background = (IBrush?)this.FindResource(hasRoom ? "Token.Brush.Surface.Panel" : "Token.Brush.Surface.Popup");
+    }
+
+    private InputElement? _focusBeforeQueue;
+
+    /// <summary>The queue over the page is used like a menu: it takes the focus when it
+    /// opens, and closes on Esc, on a press beside it and when the focus moves on to
+    /// the page. The player bar stays usable beside it.</summary>
+    private void FollowQueueOver(MainViewModel vm)
+    {
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(MainViewModel.IsQueueOver))
+                return;
+            if (vm.IsQueueOver)
+            {
+                _focusBeforeQueue = FocusManager?.GetFocusedElement() as InputElement;
+                var how = HowFocused(_focusBeforeQueue);
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    if (vm.IsQueueOver)
+                        FocusQueue(how);
+                }, Avalonia.Threading.DispatcherPriority.Loaded);
+            }
+            else
+            {
+                _focusBeforeQueue = null;
+            }
+        };
+        QueueScrim.PointerPressed += (_, e) =>
+        {
+            e.Handled = true;
+            CloseQueueOver(vm, NavigationMethod.Unspecified);
+        };
+        ContentPanel.GotFocus += (_, _) => vm.CloseQueueOver();
+        // The button goes with the last track up next, and the focus with it.
+        QueueClear.Click += (_, _) => FocusQueue(HowFocused(QueueClear));
+
+        // The ring shows for someone on the keyboard only.
+        static NavigationMethod HowFocused(InputElement? control) =>
+            control?.Classes.Contains(":focus-visible") == true ? NavigationMethod.Tab : NavigationMethod.Unspecified;
+    }
+
+    private void CloseQueueOver(MainViewModel vm, NavigationMethod how)
+    {
+        var back = _focusBeforeQueue;
+        vm.CloseQueueOver();
+        if (back is { IsEffectivelyVisible: true, IsEffectivelyEnabled: true })
+            back.Focus(how);
+        else
+            FocusPage();
+    }
+
+    private void FocusQueue(NavigationMethod how)
+    {
+        var index = (DataContext as MainViewModel)?.QueuePanel.Items.FirstOrDefault(i => i.IsCurrent)?.Index ?? -1;
+        QueueList.SelectedIndex = index;
+        if (index < 0 || QueueList.ContainerFromIndex(index)?.Focus(how) != true)
+            QueueList.Focus(how);
+    }
 
     private void FitSidebar()
     {
@@ -564,6 +686,8 @@ public partial class MainWindow : Window
                                      double.PositiveInfinity));
         var height = Math.Ceiling(PlayerBar.Height + StatusStrip.DesiredSize.Height +
                                   Shell.Margin.Top + Shell.Margin.Bottom);
+        if (Height == height && MinHeight == height && MaxHeight == height)
+            return;
         MaxHeight = double.PositiveInfinity;
         MinHeight = height;
         Height = height;
@@ -802,7 +926,9 @@ public partial class MainWindow : Window
                 Run(vm.Navigation.ForwardCommand);
                 break;
             case (Key.F, KeyModifiers.Control):
-                Run(vm.GoSearchCommand);
+                // The page's own filter where it shows one, else Search.
+                if (!PageFilter.Focus(ContentPanel))
+                    Run(vm.GoSearchCommand);
                 break;
             case (Key.K, KeyModifiers.Control):
                 // Where the title bar's field isn't shown (the Search page, the
@@ -839,6 +965,9 @@ public partial class MainWindow : Window
             case (Key.F11, KeyModifiers.None):
                 if (!LeaveFullScreen(vm) && !vm.IsMiniPlayer)
                     WindowState = WindowState.FullScreen;
+                break;
+            case (Key.Escape, KeyModifiers.None) when vm.IsQueueOver && !vm.IsMiniPlayer:
+                CloseQueueOver(vm, NavigationMethod.Tab);
                 break;
             case (Key.Escape, KeyModifiers.None) when vm.NowPlaying.IsOpen && !vm.IsMiniPlayer:
                 vm.NowPlaying.CloseCommand.Execute(null);

@@ -1,5 +1,4 @@
-using System.Globalization;
-using System.Text;
+using Rambutan.Core.Text;
 
 namespace Rambutan.Core.Local;
 
@@ -26,8 +25,7 @@ public static class LocalSearch
     public static LocalMatches Find(IEnumerable<LocalFile> files, string query, int limit, LocalPaths? paths = null)
     {
         paths ??= LocalPaths.Platform;
-        var folded = Fold(query);
-        var words = folded.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var words = FoldedText.Words(query);
         if (words.Length == 0)
             return LocalMatches.None;
         var phrase = string.Join(' ', words);
@@ -38,11 +36,11 @@ public static class LocalSearch
         {
             if (file.IsMissing || file.Tags is not { } tags)
                 continue;
-            var title = Fold(tags.Title ?? paths.NameWithoutExtension(file.Path));
+            var title = FoldedText.Of(tags.Title ?? paths.NameWithoutExtension(file.Path));
             var inTitle = words.All(w => title.Contains(w, StringComparison.Ordinal));
             if (!inTitle)
             {
-                var rest = Fold($"{tags.Artist} {tags.AlbumArtist} {tags.Album}");
+                var rest = FoldedText.Of($"{tags.Artist} {tags.AlbumArtist} {tags.Album}");
                 if (!words.All(w => title.Contains(w, StringComparison.Ordinal) || rest.Contains(w, StringComparison.Ordinal)))
                     continue;
             }
@@ -61,32 +59,5 @@ public static class LocalSearch
             .Take(limit)
             .ToList();
         return new LocalMatches(best, matches.Count);
-    }
-
-    /// <summary>Lower case, without accents, with runs of white space as one space.</summary>
-    internal static string Fold(string? text)
-    {
-        if (string.IsNullOrEmpty(text))
-            return "";
-        // A search folds every file's names, and ASCII has nothing to decompose.
-        var decomposed = Ascii.IsValid(text) ? text : text.Normalize(NormalizationForm.FormD);
-        Span<char> folded = decomposed.Length <= 256 ? stackalloc char[256] : new char[decomposed.Length];
-        var length = 0;
-        var space = true;
-        foreach (var c in decomposed)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
-                continue;
-            if (char.IsWhiteSpace(c))
-            {
-                if (!space)
-                    folded[length++] = ' ';
-                space = true;
-                continue;
-            }
-            folded[length++] = char.ToLowerInvariant(c);
-            space = false;
-        }
-        return folded[..length].TrimEnd().ToString();
     }
 }
