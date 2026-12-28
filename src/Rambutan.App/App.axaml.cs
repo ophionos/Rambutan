@@ -77,6 +77,8 @@ public partial class App : Application
     private TaskbarControls? _taskbar;
 #endif
     private TrayIcon? _tray;
+    // Held for the process's life; a collected registration stops handling.
+    private TerminationSignals? _termination;
     private DispatcherTimer? _persistDebounce;
     private QueuePersistence? _queuePersistence;
     private LastFmScrobbler? _lastFm;
@@ -230,6 +232,14 @@ public partial class App : Application
             StartupCollection.ReleaseAfterFirstFrame(window);
             desktop.MainWindow = window;
             desktop.Exit += (_, _) => OnExit();
+            if (!OperatingSystem.IsWindows())
+            {
+                _termination = new TerminationSignals(() => Dispatcher.UIThread.Post(() =>
+                {
+                    _exitRequested = true;
+                    desktop.Shutdown();
+                }));
+            }
 
             SetupMotion(window, _services.GetRequiredService<AppearanceSettings>());
             SetupCloseToTray(window);

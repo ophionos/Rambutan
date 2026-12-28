@@ -209,6 +209,17 @@ public sealed class SpotifyImportViewModelTests : IDisposable
         await page.FindSongsCommand.ExecuteAsync(null);
     }
 
+    [Fact]
+    public void The_only_list_is_chosen_and_one_of_several_is_not()
+    {
+        var page = Page();
+        page.Show("export.zip", [Rock()]);
+        Assert.True(Assert.Single(page.Lists).IsChosen);
+
+        page.Show("export.zip", [Rock(), Rock() with { Name = "Pop" }]);
+        Assert.DoesNotContain(page.Lists, l => l.IsChosen);
+    }
+
     [Theory]
     [InlineData(1000, 700)]
     [InlineData(740, 360)]

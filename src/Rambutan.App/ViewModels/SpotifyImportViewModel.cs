@@ -349,6 +349,9 @@ public sealed partial class SpotifyImportViewModel : ViewModelBase
             item.PropertyChanged += OnListChanged;
             Lists.Add(item);
         }
+        // Nothing to choose between.
+        if (Lists.Count == 1)
+            Lists[0].IsChosen = true;
         ApplyTarget();
         SelectedList = Lists.FirstOrDefault();
         Phase = ImportPhase.Ready;
