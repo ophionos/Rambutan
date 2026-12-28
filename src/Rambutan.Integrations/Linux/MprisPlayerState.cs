@@ -3,6 +3,7 @@ using Rambutan.Core.Links;
 using Rambutan.Core.Local;
 using Rambutan.Core.Models;
 using Rambutan.Core.Queue;
+using Rambutan.Core.Spoken;
 
 namespace Rambutan.Integrations.Linux;
 
@@ -14,7 +15,7 @@ namespace Rambutan.Integrations.Linux;
 /// Not thread-safe; <see cref="MprisMediaSessionService"/> locks around it.
 /// </summary>
 /// <param name="localFile">A local track's file path and cover path, by its
-/// <c>local:</c> id; null when the index doesn't know it.</param>
+/// <c>local:</c> id; null when the index doesn't know it. An audiobook has an empty path.</param>
 public sealed class MprisPlayerState(
     TimeProvider clock, Func<string, (string Path, string? Cover)?>? localFile = null)
 {
@@ -189,7 +190,7 @@ public sealed class MprisPlayerState(
             new("xesam:artist", MprisValue.OfTextList([.. track.Artists.Select(a => a.Name)])),
         };
         // A local file is named by its file:// URL, as local players do, and so is its cover.
-        var local = LocalIds.IsLocal(track.VideoId) ? localFile?.Invoke(track.VideoId) : null;
+        var local = LocalIds.IsLocal(track.VideoId) || SpokenIds.IsAudiobook(track.VideoId) ? localFile?.Invoke(track.VideoId) : null;
         if ((ShareLinks.ForTrack(track) ?? FileUrl(local?.Path)) is { } url)
             entries.Add(new("xesam:url", MprisValue.OfText(url)));
         if (!string.IsNullOrWhiteSpace(track.Album))

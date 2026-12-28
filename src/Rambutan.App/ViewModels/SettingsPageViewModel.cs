@@ -255,6 +255,8 @@ public partial class SettingsPageViewModel : ViewModelBase
     /// <summary>Settings → Listening history; null where the play log isn't composed (tests).</summary>
     public ListeningHistorySettingsViewModel? History { get; init; }
 
+    public AudiobooksSettingsViewModel? Audiobooks { get; init; }
+
     /// <summary>Settings → Phone remote; null where it isn't composed (tests).</summary>
     public RemoteSettingsViewModel? Remote { get; init; }
 

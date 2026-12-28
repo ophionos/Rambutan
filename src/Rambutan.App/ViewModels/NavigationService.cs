@@ -190,6 +190,30 @@ public partial class NavigationService : ViewModelBase
         page.Shown();
     }
 
+    /// <summary>Makes the page of a book, by its server's key and its id there.</summary>
+    public Func<string, string, AudiobookPageViewModel>? AudiobookPage { get; set; }
+
+    public void OpenAudiobook(string serverKey, string bookId)
+    {
+        if (AudiobookPage?.Invoke(serverKey, bookId) is not { } page || (Current as AudiobookPageViewModel)?.Id == page.Id)
+            return;
+        Push(page);
+        // The player bar opens it from anywhere.
+        Section = NavSection.Audiobooks;
+    }
+
+    /// <summary>The audiobooks were turned off: their pages leave the history, and the
+    /// screen, for Home.</summary>
+    public void LeaveAudiobooks()
+    {
+        static bool IsTheirs(ViewModelBase? page) => page is AudiobooksPageViewModel or AudiobookPageViewModel;
+        var onScreen = IsTheirs(Current);
+        if (onScreen)
+            GoHome();
+        foreach (var page in _backStack.Concat(_forwardStack).Select(e => e.Page).Where(IsTheirs).Distinct().ToArray())
+            Forget(page);
+    }
+
     /// <summary>Opens the listening stats, which read the play log each time they
     /// open. Does nothing where the play log isn't composed.</summary>
     public void GoStats()
@@ -226,6 +250,10 @@ public partial class NavigationService : ViewModelBase
             left.Hide();
         if (newValue is LocalPlaylistPageViewModel shown && !ReferenceEquals(oldValue, shown))
             _ = shown.ShowAsync();
+        if (oldValue is AudiobookPageViewModel book && !ReferenceEquals(newValue, book))
+            book.Left();
+        if (newValue is AudiobookPageViewModel back && !ReferenceEquals(oldValue, back))
+            back.Shown();
     }
 
     /// <summary>Opens a root page, such as Settings (made anew each visit).</summary>

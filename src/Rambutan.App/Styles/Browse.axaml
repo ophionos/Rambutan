@@ -41,6 +41,15 @@
     <Setter Property="Stroke" Value="{StaticResource Token.Brush.OnAccent}" />
   </Style>
 
+  <!-- How far into an audiobook the listener is: on its card and its page. -->
+  <Style Selector="ProgressBar.bookprogress">
+    <Setter Property="Height" Value="4" />
+    <Setter Property="MinHeight" Value="4" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Background" Value="{StaticResource Token.Brush.Overlay.59}" />
+  </Style>
+
   <Style Selector="Button.cardplay">
     <Setter Property="Width" Value="44" />
     <Setter Property="Height" Value="44" />

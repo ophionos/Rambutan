@@ -33,13 +33,15 @@ public sealed partial class DemoArtworkHandler(bool offline = false) : HttpMessa
         if (offline)
             return Task.FromException<HttpResponseMessage>(new HttpRequestException("demo: artwork offline"));
         var url = SizeSuffix().Replace(request.RequestUri?.ToString() ?? "", "");
-        var hash = SHA1.HashData(Encoding.UTF8.GetBytes(url));
         var response = new HttpResponseMessage(HttpStatusCode.OK)
         {
-            Content = new ByteArrayContent(Gradient(hash)),
+            Content = new ByteArrayContent(Cover(url)),
         };
         return Task.FromResult(response);
     }
+
+    /// <summary>The cover for a seed: always the same for the same one.</summary>
+    internal static byte[] Cover(string seed) => Gradient(SHA1.HashData(Encoding.UTF8.GetBytes(seed)));
 
     private static byte[] Gradient(byte[] hash)
     {

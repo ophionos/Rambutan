@@ -341,6 +341,22 @@ file sink), never to files directly.
   later wins, here or on a server, and it is finished in its last 30 s.
   Nothing that counts or announces music hears of speech
   (`PlaybackListenerHub.AddMusic`), and no lyrics are looked up for it.
+- Audiobooks: `Spoken/Audiobooks`, for Audiobookshelf and BookOrbit behind one
+  `IAudiobookClient`; the pure rules are `Core/Audiobooks`, and
+  `App/Services/AudiobookFeature` turns it on and off
+  (`AppSettings.AudiobooksEnabled`): while off nothing is sent and a book of the
+  queue says why it doesn't play. A server's tokens go only to the address
+  stored with them, in headers (BookOrbit's refresh token in a body), never in a
+  URL or a log. No request follows a redirect while it carries one; only the
+  finder does, which sends no sign-in, and a changed address is a new sign-in.
+  One renewal runs at a time per server, and the new
+  refresh token is saved before it is used; a refused one asks for a new sign-in
+  and isn't tried again. A track of a book has no cover URL: the cover is kept
+  under `audiobooks/covers` and found by id through `KeptCovers`. Each server's
+  list is kept in `audiobooks/<server key>.json` (versioned, derived data).
+  `AudiobookSync` sends the place every 15 s, on a pause and at the end, with the
+  time really listened; what couldn't be sent goes later, unless the server's
+  place is the newer one.
 - Sleep timer: `Core/Playback/SleepTimer`, for music and speech: a time (the
   sound fades out over 8 s), or the end of the track or chapter. It isn't kept
   between runs.

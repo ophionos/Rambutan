@@ -38,6 +38,10 @@ Start options:
   (named only, not part of `all`) refuses every signed-in request with 401, as an expired
   session does. In the sign-in dialog, cookies whose SAPISID is `expired` are refused and any
   other SAPISID signs in as the demo account.
+  `audiobooks` lets no audiobook server answer; `audiobooks-expired` (named only) refuses
+  the sign-ins of earlier runs. The feature is off until Settings turns it on; its servers are
+  `shelf.demo` (Audiobookshelf) and `orbit.demo` (BookOrbit, http only), with `demo` as the name
+  and the password or `demo-key` as the API key; `old.demo` is too old and `website.demo` is neither.
 - `--no-build`: skip the build.
 
 Steps: `shot NAME`, `click X Y [--double] [--right] [--button 8|9]` (8/9: mouse back/forward),

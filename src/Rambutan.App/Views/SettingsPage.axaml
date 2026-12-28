@@ -687,6 +687,55 @@
         </Border>
       </StackPanel>
 
+      <!-- Audiobooks: off by default; what goes to the user's own server is in the help. -->
+      <StackPanel x:Name="AudiobooksSection" Spacing="8" DataContext="{Binding Audiobooks}" x:DataType="vm:AudiobooksSettingsViewModel"
+                  IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock Classes="settingsheader" Text="{l:T nav.audiobooks}" />
+        <Border Classes="settingsgroup">
+          <StackPanel>
+            <Border Classes="settingrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel>
+                  <TextBlock Classes="settinglabel" Text="{l:T settings.audiobooks.enable}" />
+                  <TextBlock Classes="settinghelp" Text="{l:T settings.audiobooks.enableHelp}" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled}"
+                              AutomationProperties.Name="{l:T settings.audiobooks.enable}" />
+              </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding Servers}" IsVisible="{Binding IsEnabled}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:AudiobookServerRow">
+                  <Border Classes="settingrow">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                      <StackPanel>
+                        <TextBlock Classes="settinglabel" Text="{Binding Title}" TextWrapping="Wrap" />
+                        <TextBlock Classes="settinghelp" Text="{Binding State}" />
+                      </StackPanel>
+                      <Button Grid.Column="1" VerticalAlignment="Center" Content="{l:T audiobooks.signInAgain}" IsVisible="{Binding NeedsSignIn}"
+                              AutomationProperties.Name="{Binding SignInName}"
+                              Command="{Binding #AudiobooksSection.((vm:AudiobooksSettingsViewModel)DataContext).SignInCommand}" CommandParameter="{Binding}" />
+                      <Button Grid.Column="2" VerticalAlignment="Center" Content="{l:T settings.audiobooks.disconnect}"
+                              AutomationProperties.Name="{Binding DisconnectName}"
+                              Command="{Binding #AudiobooksSection.((vm:AudiobooksSettingsViewModel)DataContext).DisconnectCommand}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Classes="settingrow" IsVisible="{Binding IsEnabled}">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel>
+                  <TextBlock Classes="settinglabel" Text="{l:T settings.audiobooks.connect}" />
+                  <TextBlock Classes="settinghelp" Text="{l:T settings.audiobooks.connectHelp}" />
+                </StackPanel>
+                <Button Grid.Column="1" VerticalAlignment="Center" Content="{l:T audiobooks.connect.button}" Command="{Binding ConnectCommand}" />
+              </Grid>
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
       <StackPanel Spacing="8">
         <TextBlock Classes="settingsheader" Text="{l:T settings.discord.header}" />
         <Border Classes="settingsgroup">

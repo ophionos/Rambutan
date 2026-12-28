@@ -179,6 +179,19 @@ public sealed class MprisPlayerStateTests
     }
 
     [Fact]
+    public void Metadata_gives_a_book_its_kept_cover_and_no_address()
+    {
+        var cover = OperatingSystem.IsWindows() ? @"C:\Data\audiobooks\ab.jpg" : "/data/audiobooks/ab.jpg";
+        var state = new MprisPlayerState(new StepClock(), id => id == "audiobook:s:b" ? ("", cover) : null);
+        state.SetTrack(Track("audiobook:s:b") with { ThumbnailUrl = null });
+
+        var metadata = state.Metadata().ToDictionary(e => e.Key, e => e.Value);
+
+        Assert.Equal(MprisValue.OfText(new Uri(cover).AbsoluteUri), metadata["mpris:artUrl"]);
+        Assert.False(metadata.ContainsKey("xesam:url"));
+    }
+
+    [Fact]
     public void Metadata_has_no_url_for_a_local_file_the_index_doesnt_know()
     {
         var state = new MprisPlayerState(new StepClock(), _ => null);

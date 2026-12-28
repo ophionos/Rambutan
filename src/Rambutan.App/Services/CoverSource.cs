@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Rambutan.Core.Diagnostics;
 using Rambutan.Core.Local;
 using Rambutan.Core.Models;
+using Rambutan.Core.Spoken;
 using Rambutan.LocalApi;
 
 namespace Rambutan.App.Services;
@@ -24,10 +25,10 @@ public sealed class CoverSource(
 {
     /// <summary>
     /// Whether the track has a cover to serve. Cheap: the remote asks it under the
-    /// coordinator's lock, so only a local file's cover is looked up (in memory).
+    /// coordinator's lock, so only a local file's or a book's cover is looked up (in memory).
     /// </summary>
     public bool Has(TrackInfo track) =>
-        track.ThumbnailUrl is not null || (LocalIds.IsLocal(track.VideoId) && local(track.VideoId) is not null);
+        track.ThumbnailUrl is not null || ((LocalIds.IsLocal(track.VideoId) || SpokenIds.IsAudiobook(track.VideoId)) && local(track.VideoId) is not null);
 
     /// <summary>The track's cover, or null when it has none or it can't be read.</summary>
     public async Task<RemoteArtwork?> GetAsync(TrackInfo? track, ArtworkSize size, string area, CancellationToken ct)

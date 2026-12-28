@@ -197,6 +197,15 @@ public partial class MainWindow : Window
             if (e.Property == BoundsProperty)
                 FitSeekArea();
         };
+        // A book's chapters came after it started, or a time got another digit: the
+        // full bar's zones keep their size then, and only their content outgrows them.
+        foreach (var part in new Control[] { ChaptersButton, SeekRow.Children[0], SeekRow.Children[2] })
+            part.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == BoundsProperty && PlayerBarGrid.Bounds.Width > 0 &&
+                    e.GetOldValue<Rect>().Width != e.GetNewValue<Rect>().Width)
+                    FitSeekArea();
+            };
         // The mini player's buttons came, or the pin's label changed its width.
         BarModes.PropertyChanged += (_, e) =>
         {
@@ -272,7 +281,7 @@ public partial class MainWindow : Window
             _timeLabelsWidth = SeekRow.Children[0].DesiredSize.Width + SeekRow.Children[2].DesiredSize.Width;
 
         // The mute and volume buttons are the same size, so the modes differ by the slider.
-        var compactModes = BarModes.DesiredSize.Width - (VolumeSlider.IsVisible ? _volumeSliderWidth : 0);
+        var compactModes = ModesWidth() - (VolumeSlider.IsVisible ? _volumeSliderWidth : 0);
         var identityRest = artwork.DesiredSize.Width + 2 * BarIdentity.ColumnSpacing + BarIdentity.Margin.Right;
         var fullSide = Math.Max(identityRest + PlayerBarLayout.MinTitleWidth + _fullActionsWidth,
                                 compactModes + _volumeSliderWidth);
@@ -303,6 +312,14 @@ public partial class MainWindow : Window
             BarMinWidth = minWidth;
             HoldMinWidth();
         }
+    }
+
+    /// <summary>What the bar's right zone wants. Its own desired size stops at the room
+    /// it was given, so another button in a full zone wouldn't show in it.</summary>
+    private double ModesWidth()
+    {
+        var shown = BarModes.Children.Where(c => c.IsVisible).ToList();
+        return shown.Sum(c => c.DesiredSize.Width) + Math.Max(0, shown.Count - 1) * BarModes.Spacing;
     }
 
     /// <summary>The bar title's width untrimmed.</summary>

@@ -41,6 +41,7 @@ using Rambutan.LocalLibrary;
 using Rambutan.Lyrics.Providers;
 using Rambutan.Lyrics.Store;
 using Rambutan.Spoken;
+using Rambutan.Spoken.Audiobooks;
 using Rambutan.Streams;
 using Rambutan.App.Localization;
 
@@ -193,6 +194,7 @@ public partial class App : Application
             };
 
             var main = _services.GetRequiredService<MainViewModel>();
+            SetupAudiobooks(main, network);
             main.Profiles = _services.GetRequiredService<ProfilesViewModel>();
             main.CrashNotice = new CrashNoticeViewModel(
                 _services.GetRequiredService<CrashFile>(), UpdateService.ReleasesFeed,
@@ -440,7 +442,8 @@ public partial class App : Application
             new SidebarPinStore(dataDir), m => AppLog.Write("sidebar", m)));
         services.AddSingleton(sp => new KeptCovers(
             sp.GetRequiredService<DownloadStore>(), sp.GetRequiredService<LocalLibraryScans>().Index,
-            sp.GetRequiredService<YouTubeMatches>().CoverPathFor));
+            sp.GetRequiredService<YouTubeMatches>().CoverPathFor,
+            id => sp.GetRequiredService<AudiobookFeature>().Covers.PathFor(id)));
         services.AddSingleton(sp =>
         {
             var queue = new DownloadQueue(sp.GetRequiredService<DownloadStore>());
@@ -559,9 +562,11 @@ public partial class App : Application
 #else
         services.AddSingleton<IMediaSessionService>(sp => OperatingSystem.IsLinux()
             ? new Rambutan.Integrations.Linux.MprisMediaSessionService("Rambutan",
-                localFile: id => sp.GetRequiredService<LocalLibraryScans>().Index.Find(id) is { } file
-                    ? (file.Path, file.CoverPath)
-                    : null)
+                localFile: id => SpokenIds.IsAudiobook(id)
+                    ? ("", sp.GetRequiredService<AudiobookFeature>().Covers.PathFor(id))
+                    : sp.GetRequiredService<LocalLibraryScans>().Index.Find(id) is { } file
+                        ? (file.Path, file.CoverPath)
+                        : null)
             : new NullMediaSessionService());
 #endif
 
@@ -635,6 +640,14 @@ public partial class App : Application
         var listenBrainzStations = _listenBrainzStations = new ListenBrainzStationsAccount(
             ListenBrainzTokenVault.ForStations(dataDir, keyring),
             () => new ListenBrainzClient(ListenBrainzClient.DefaultServer, clientVersion));
+        services.AddSingleton(sp => new AudiobookFeature(
+            settings, new AudiobookServerVault(dataDir, keyring),
+            new AudiobookHttp(clientVersion, Demo is null ? null : new DemoAudiobookServers(Demo)),
+            sp.GetRequiredService<SpokenPlaces>(), sp.GetRequiredService<PlaybackCoordinator>, dataDir, keyring));
+        services.AddSingleton<ISpokenSource>(sp => Demo is null
+            ? sp.GetRequiredService<AudiobookFeature>().Source
+            : new DemoAudiobookSource(
+                sp.GetRequiredService<AudiobookFeature>().Source, Path.Combine(dataDir, "cache", "demo-audiobooks")));
         services.AddSingleton(listenBrainzStations);
         var stationMatches = new StationMatchCache();
         // One client for the artists' stations and the user's playlists; the
@@ -708,6 +721,8 @@ public partial class App : Application
             hub.AddMusic(sp.GetRequiredService<PlayLog>());
             hub.AddMusic(sp.GetRequiredService<WatchHistory>());
             hub.Add(sp.GetRequiredService<SpokenListening>());
+            // After it: they send the places it keeps.
+            hub.Add(sp.GetRequiredService<AudiobookFeature>());
             return hub;
         });
 
@@ -879,6 +894,7 @@ public partial class App : Application
             History = new ListeningHistorySettingsViewModel(
                 sp.GetRequiredService<AppSettings>(), sp.GetRequiredService<PlayLog>(), () => RequestPersist(sp),
                 sp.GetRequiredService<WatchHistory>()),
+            Audiobooks = new AudiobooksSettingsViewModel(sp.GetRequiredService<AudiobookFeature>(), () => RequestPersist(sp)),
             Remote = new RemoteSettingsViewModel(
                 sp.GetRequiredService<AppSettings>(), sp.GetRequiredService<PhoneRemoteService>(),
                 () => RequestPersist(sp)),
@@ -924,6 +940,46 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Composes the audiobooks' pages and follows the setting, before the window is made.</summary>
+    private void SetupAudiobooks(MainViewModel main, NetworkStatus network)
+    {
+        var feature = _services!.GetRequiredService<AudiobookFeature>();
+        var navigation = _services!.GetRequiredService<NavigationService>();
+        var actions = new AudiobookActions(
+            feature, _services!.GetRequiredService<PlaybackCoordinator>(),
+            _services!.GetRequiredService<ToastHostViewModel>(), OpenInBrowserAsync)
+        {
+            OpenPage = navigation.OpenAudiobook,
+        };
+        AudiobooksPageViewModel? page = null;
+        navigation.AudiobooksPage = () => page ??= new AudiobooksPageViewModel(actions);
+        navigation.AudiobookPage = (server, book) => new AudiobookPageViewModel(actions, server, book);
+        var tracks = _services!.GetRequiredService<TrackActionsViewModel>();
+        var others = tracks.OpenSpoken;
+        tracks.OpenSpoken = id =>
+        {
+            if (!SpokenIds.IsAudiobook(id))
+                others?.Invoke(id);
+            else if (feature.IsEnabled && SpokenIds.Parts(id) is var (server, book))
+                navigation.OpenAudiobook(server, book);
+        };
+        main.ShowsAudiobooks = feature.IsEnabled;
+        feature.EnabledChanged += () => Dispatcher.UIThread.Post(() =>
+        {
+            main.ShowsAudiobooks = feature.IsEnabled;
+            if (!feature.IsEnabled)
+                navigation.LeaveAudiobooks();
+        });
+        feature.Servers.SaveFailed += () => Dispatcher.UIThread.Post(() =>
+            _services?.GetRequiredService<ToastHostViewModel>().Show(Strings.Get("audiobooks.saveFailed"), ToastKind.Error));
+        network.Changed += offline =>
+        {
+            if (!offline)
+                _ = feature.ResumeAsync();
+        };
+        _ = feature.StartAsync();
+    }
+
     private async System.Threading.Tasks.Task<bool> OpenInBrowserAsync(string url)
     {
         if (ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } window }
@@ -956,11 +1012,12 @@ public partial class App : Application
     }
 
     /// <summary>Subscribes to what changes how a local track shows: a scan (its
-    /// cover) and a match (its cover and names).</summary>
+    /// cover) and a match (its cover and names); and to an audiobook's cover coming.</summary>
     private static void LocalTracksChanged(IServiceProvider services, Action changed)
     {
         services.GetRequiredService<LocalLibraryScans>().Changed += changed;
         services.GetRequiredService<YouTubeMatches>().Changed += changed;
+        services.GetRequiredService<AudiobookFeature>().Covers.Changed += _ => changed();
     }
 
     /// <summary>Coalesces bursts of settings edits (slider drags fire per tick)
@@ -1172,6 +1229,11 @@ public partial class App : Application
             shownCover = cover;
             session.UpdateArtwork();
         });
+        _services!.GetRequiredService<AudiobookFeature>().Covers.Changed += id => Dispatcher.UIThread.Post(() =>
+        {
+            if (shown?.VideoId == id)
+                session.UpdateArtwork();
+        });
         // A match can name the local file that plays and give it a cover.
         matches.Changed += () => Dispatcher.UIThread.Post(() =>
         {
@@ -1344,6 +1406,8 @@ public partial class App : Application
         // Queued scrobbles are already on disk; this only stops the worker.
         _lastFm?.Dispose();
         _listenBrainz?.Dispose();
+        // Off the UI thread, and bounded inside: the last place in a book, to its server.
+        Task.Run(_services.GetRequiredService<AudiobookFeature>().FinishAsync).Wait(TimeSpan.FromSeconds(3));
         _services.GetRequiredService<SpokenPlaces>().Flush();
         // Writes the play running, so it counts.
         _services.GetRequiredService<PlayLog>().Dispose();
