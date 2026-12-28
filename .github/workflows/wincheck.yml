@@ -12,26 +12,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - uses: actions/setup-dotnet@v6
-        with: { dotnet-version: 10.0.x }
-      - shell: pwsh
-        run: |
-          $env:PATH += ";C:\Program Files (x86)\Microsoft Visual Studio\Installer"
-          dotnet publish src/Rambutan.App -c Release -r win-x64 -o $env:RUNNER_TEMP/new
-          if ($LASTEXITCODE) { exit 1 }
-          git worktree add ../base origin/main
-          dotnet publish ../base/src/Rambutan.App -c Release -r win-x64 -o $env:RUNNER_TEMP/base
-          if ($LASTEXITCODE) { exit 1 }
+      - uses: actions/download-artifact@v8
+        with: { name: builds, run-id: 52225310307, github-token: "${{ github.token }}", path: "${{ runner.temp }}" }
       - run: pip install pillow pywin32 psutil
       - run: python wincheck/look.py
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: builds
-          retention-days: 1
-          path: |
-            ${{ runner.temp }}/new
-            ${{ runner.temp }}/base
       - if: always()
         shell: bash
         run: |
