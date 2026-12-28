@@ -256,6 +256,7 @@ public partial class SettingsPageViewModel : ViewModelBase
     public ListeningHistorySettingsViewModel? History { get; init; }
 
     public PodcastSettingsViewModel? Podcasts { get; init; }
+    public AudiobooksSettingsViewModel? Audiobooks { get; init; }
 
     /// <summary>Settings → Phone remote; null where it isn't composed (tests).</summary>
     public RemoteSettingsViewModel? Remote { get; init; }

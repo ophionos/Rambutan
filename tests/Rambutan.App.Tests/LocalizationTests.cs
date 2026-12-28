@@ -136,8 +136,8 @@ public partial class StringCoverageTests
     [GeneratedRegex(@"""([a-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)+)""")]
     private static partial Regex CodeKeyLiteral();
 
-    // File names that happen to look like keys ("queue.json").
-    private static readonly string[] FileExtensions = ["json", "log", "bin", "dll"];
+    // File names and the demo's hosts that happen to look like keys ("queue.json", "shelf.demo").
+    private static readonly string[] FileExtensions = ["json", "log", "bin", "dll", "demo"];
 
     /// <summary>Keys the app refers to: every <c>{l:T key}</c> in XAML, and every
     /// dotted literal in C# whose first segment is one of the table's groups (so

@@ -210,6 +210,15 @@ public partial class MainWindow : Window
             if (e.Property == IsVisibleProperty)
                 Avalonia.Threading.Dispatcher.UIThread.Post(FitSeekArea, Avalonia.Threading.DispatcherPriority.Loaded);
         };
+        // A time got another digit: the zones keep their size then, and only their
+        // content outgrows them.
+        foreach (var part in new Control[] { SeekRow.Children[0], SeekRow.Children[2] })
+            part.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == BoundsProperty && PlayerBarGrid.Bounds.Width > 0 &&
+                    e.GetOldValue<Rect>().Width != e.GetNewValue<Rect>().Width)
+                    FitSeekArea();
+            };
         // The mini player's buttons came, or the pin's label changed its width.
         BarModes.PropertyChanged += (_, e) =>
         {

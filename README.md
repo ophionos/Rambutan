@@ -171,6 +171,9 @@ Stats page shows a sample play log.</sub>
 - **Discord:** show what you are listening to in your status.
 - **Spotify import (experimental):** bring your playlists over from Spotify's
   data export, a CSV of songs, or public share links.
+- **Audiobooks:** play the books on your own Audiobookshelf (2.26 or later) or
+  BookOrbit (3.0 or later) server, with chapters, a speed of their own, and your
+  place kept in step with the server.
 
 **Your desktop**
 - Media keys and the system's media controls (Windows media overlay, MPRIS on

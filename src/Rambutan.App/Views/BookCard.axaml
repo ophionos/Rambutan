@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Rambutan.App.Localization"
+             xmlns:vm="using:Rambutan.App.ViewModels"
+             xmlns:controls="using:Rambutan.App.Controls"
+             x:Class="Rambutan.App.Views.BookCard"
+             x:Name="Card"
+             x:DataType="vm:BookCardViewModel">
+
+  <!-- An audiobook's card, shaped as EntryCard is, with how far the listener is
+       under the cover's edge. -->
+  <Panel Classes="cardhost" controls:BookMenu.Card="{Binding}">
+    <Button Classes="card" AutomationProperties.Name="{Binding Name}"
+            Command="{Binding #Card.OpenCommand}" CommandParameter="{Binding}">
+      <StackPanel Width="160" Spacing="8">
+        <Border Classes="cardart" Background="{StaticResource Token.Brush.Overlay.14}" ClipToBounds="True" Width="160" Height="160">
+          <Panel>
+            <PathIcon Data="{StaticResource Icon.Audiobooks}" Width="44" Height="44" Opacity="0.35" />
+            <controls:RemoteImage Url="{Binding CoverUrl}" Stretch="UniformToFill" />
+            <ProgressBar Classes="bookprogress" Maximum="1" Value="{Binding Fraction, Mode=OneWay}" IsVisible="{Binding IsBegun}"
+                         VerticalAlignment="Bottom" AutomationProperties.AccessibilityView="Raw" />
+          </Panel>
+        </Border>
+        <StackPanel Spacing="2" MinHeight="74">
+          <TextBlock Text="{Binding Title}" FontSize="{StaticResource Token.Font.Body}" FontWeight="{StaticResource Token.Weight.Item}"
+                     TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" LineHeight="19" />
+          <TextBlock Text="{Binding Authors}" FontSize="{StaticResource Token.Font.Meta}"
+                     Foreground="{StaticResource Token.Brush.Text.Muted}" TextTrimming="CharacterEllipsis" LineHeight="17" />
+          <TextBlock Text="{Binding Status}" FontSize="{StaticResource Token.Font.Meta}"
+                     Foreground="{StaticResource Token.Brush.Text.Muted}" TextTrimming="CharacterEllipsis" LineHeight="17" />
+        </StackPanel>
+      </StackPanel>
+    </Button>
+    <Button Classes="cardplay" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,116,16,0"
+            ToolTip.Tip="{l:T common.play}" AutomationProperties.Name="{Binding PlayName}"
+            Command="{Binding #Card.PlayCommand}" CommandParameter="{Binding}">
+      <PathIcon Data="{StaticResource Icon.Play}" Width="20" Height="20" />
+    </Button>
+  </Panel>
+</UserControl>

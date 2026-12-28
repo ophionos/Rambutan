@@ -47,6 +47,9 @@
     <DataTemplate DataType="{x:Type vm:AudiobooksPageViewModel}">
       <views:AudiobooksPage />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:AudiobookPageViewModel}">
+      <views:AudiobookPage />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:ListeningStatsViewModel}">
       <views:StatsPage />
     </DataTemplate>

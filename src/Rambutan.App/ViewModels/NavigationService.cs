@@ -198,6 +198,18 @@ public partial class NavigationService : ViewModelBase
         page.Shown();
     }
 
+    /// <summary>Makes the page of a book, by its server's key and its id there.</summary>
+    public Func<string, string, AudiobookPageViewModel>? AudiobookPage { get; set; }
+
+    public void OpenAudiobook(string serverKey, string bookId)
+    {
+        if (AudiobookPage?.Invoke(serverKey, bookId) is not { } page || (Current as AudiobookPageViewModel)?.Id == page.Id)
+            return;
+        Push(page);
+        // The player bar opens it from anywhere.
+        Section = NavSection.Audiobooks;
+    }
+
     /// <summary>Opens the listening stats, which read the play log each time they
     /// open. Does nothing where the play log isn't composed.</summary>
     public void GoStats()

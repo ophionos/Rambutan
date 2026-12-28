@@ -24,6 +24,13 @@ public sealed class SmtcArtworkTests
     }
 
     [Fact]
+    public void A_book_shows_its_kept_cover_and_never_an_address()
+    {
+        Assert.Equal(new SmtcArtwork(null, "/covers/b.jpg"), SmtcArtwork.For(Track("audiobook:s:b"), _ => "/covers/b.jpg"));
+        Assert.Same(SmtcArtwork.None, SmtcArtwork.For(Track("audiobook:s:b", "https://books.example/cover"), _ => null));
+    }
+
+    [Fact]
     public void A_YouTube_track_shows_its_thumbnail_and_never_asks_for_a_file()
     {
         var asked = false;

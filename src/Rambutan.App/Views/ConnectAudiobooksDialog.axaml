@@ -1,0 +1,92 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Rambutan.App.Localization"
+        xmlns:vm="using:Rambutan.App.ViewModels"
+        x:Class="Rambutan.App.Views.ConnectAudiobooksDialog"
+        x:DataType="vm:ConnectAudiobooksViewModel"
+        Title="{Binding Heading}"
+        Width="520" SizeToContent="Height"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="#FF16161C">
+
+  <StackPanel Margin="20" Spacing="14">
+    <StackPanel Spacing="4">
+      <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding Heading}" AutomationProperties.HeadingLevel="1" />
+      <TextBlock TextWrapping="Wrap" Opacity="0.75" FontSize="12" Text="{l:T audiobooks.connect.intro}" />
+    </StackPanel>
+
+    <StackPanel Spacing="6">
+      <TextBlock Text="{l:T audiobooks.connect.address}" FontSize="12" FontWeight="SemiBold" />
+      <TextBox x:Name="AddressBox" Text="{Binding Address}" IsEnabled="{Binding !IsBusy}" IsReadOnly="{Binding IsAgain}"
+               PlaceholderText="{l:T audiobooks.connect.addressExample}" AutomationProperties.Name="{l:T audiobooks.connect.address}" />
+      <TextBlock Text="{Binding AddressError}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Token.Brush.Error}"
+                 AutomationProperties.LiveSetting="Assertive"
+                 IsVisible="{Binding AddressError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <TextBlock Text="{Binding FoundText}" FontSize="12" TextWrapping="Wrap" Opacity="0.85" AutomationProperties.LiveSetting="Polite"
+                 IsVisible="{Binding IsFound}" />
+    </StackPanel>
+
+    <Border IsVisible="{Binding ShowsPlainWarning}" Background="{StaticResource Token.Brush.Overlay.14}"
+            BorderBrush="{StaticResource Token.Brush.Overlay.38}" BorderThickness="1" CornerRadius="{StaticResource Token.Radius.Small}" Padding="12,10">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+        <PathIcon Data="{StaticResource Icon.Warning}" Width="16" Height="16" VerticalAlignment="Top" />
+        <TextBlock Grid.Column="1" Text="{l:T audiobooks.connect.plain}" TextWrapping="Wrap" FontSize="12" />
+      </Grid>
+    </Border>
+
+    <StackPanel Spacing="12" IsVisible="{Binding IsFound}">
+      <ListBox Classes="segmented" HorizontalAlignment="Left" SelectedIndex="{Binding Method}" SelectionMode="AlwaysSelected"
+               IsVisible="{Binding CanChooseMethod}" IsEnabled="{Binding !IsBusy}" AutomationProperties.Name="{l:T audiobooks.connect.method}">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" />
+          </ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBoxItem Content="{l:T audiobooks.connect.byPassword}" />
+        <ListBoxItem Content="{l:T audiobooks.connect.byKey}" />
+      </ListBox>
+
+      <StackPanel Spacing="6" IsVisible="{Binding ShowsPassword}">
+        <TextBlock Text="{l:T audiobooks.connect.username}" FontSize="12" FontWeight="SemiBold" />
+        <TextBox x:Name="UsernameBox" Text="{Binding Username}" IsEnabled="{Binding CanEditUsername}" AutomationProperties.Name="{l:T audiobooks.connect.username}" />
+        <TextBlock Text="{l:T audiobooks.connect.password}" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" />
+        <TextBox x:Name="PasswordBox" Text="{Binding Password}" PasswordChar="•" IsEnabled="{Binding !IsBusy}"
+                 AutomationProperties.Name="{l:T audiobooks.connect.password}" />
+      </StackPanel>
+
+      <StackPanel Spacing="6" IsVisible="{Binding ShowsKey}">
+        <TextBlock Text="{l:T audiobooks.connect.key}" FontSize="12" FontWeight="SemiBold" />
+        <TextBox x:Name="KeyBox" Text="{Binding ApiKey}" PasswordChar="•" IsEnabled="{Binding !IsBusy}"
+                 AutomationProperties.Name="{l:T audiobooks.connect.key}" AutomationProperties.HelpText="{Binding KeyHelp}" />
+        <TextBlock Text="{Binding KeyHelp}" FontSize="12" Opacity="0.75" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <TextBlock Text="{Binding SignInError}" FontSize="12" TextWrapping="Wrap" Foreground="{StaticResource Token.Brush.Error}"
+                 AutomationProperties.LiveSetting="Assertive"
+                 IsVisible="{Binding SignInError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <!-- Unencrypted storage is said at full strength, before signing in. -->
+      <Border IsVisible="{Binding !IsStorageEncrypted}" Background="{StaticResource Token.Brush.Overlay.14}"
+              BorderBrush="{StaticResource Token.Brush.Overlay.38}" BorderThickness="1" CornerRadius="{StaticResource Token.Radius.Small}" Padding="12,10">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <PathIcon Data="{StaticResource Icon.Warning}" Width="16" Height="16" VerticalAlignment="Top" />
+          <TextBlock Grid.Column="1" Text="{Binding StorageNote}" TextWrapping="Wrap" FontSize="12" />
+        </Grid>
+      </Border>
+      <TextBlock Text="{Binding StorageNote}" TextWrapping="Wrap" Opacity="0.75" FontSize="12" IsVisible="{Binding IsStorageEncrypted}" />
+    </StackPanel>
+
+    <DockPanel>
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
+        <Button Content="{l:T common.cancel}" IsCancel="True" Click="OnCancel" />
+        <Button Content="{Binding AcceptLabel}" Classes="accent" IsDefault="True" Command="{Binding AcceptCommand}" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding IsBusy}">
+        <!-- The text beside it says what is happening. -->
+        <ProgressBar IsIndeterminate="True" Width="60" MinWidth="0" AutomationProperties.AccessibilityView="Raw" />
+        <TextBlock Text="{Binding BusyText}" FontSize="12" Opacity="0.75" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+      </StackPanel>
+    </DockPanel>
+  </StackPanel>
+</Window>

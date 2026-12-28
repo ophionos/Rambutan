@@ -11,6 +11,7 @@ using Rambutan.Core.Local;
 using Rambutan.Core.Models;
 using Rambutan.Core.Playback;
 using Rambutan.Core.Queue;
+using Rambutan.Core.Spoken;
 using Rambutan.App.Localization;
 
 namespace Rambutan.App.ViewModels;
@@ -177,12 +178,11 @@ public partial class QueueViewModel : ViewModelBase, ITrackMenuHost
         });
         localFilesChanged?.Invoke(() => Dispatcher.UIThread.Post(() =>
         {
-            if (!HasLocalRows)
-                return;
-            _ = UpdateAvailabilityAsync();
+            if (HasLocalRows)
+                _ = UpdateAvailabilityAsync();
             foreach (var item in Items)
             {
-                if (LocalIds.IsLocal(item.Track.VideoId))
+                if (LocalIds.IsLocal(item.Track.VideoId) || SpokenIds.IsSpoken(item.Track.VideoId))
                     item.RefreshArtwork();
             }
         }));

@@ -241,7 +241,7 @@ public partial class PlayerBarViewModel : ViewModelBase
 
     /// <summary>Reads the shown local track's cover and names again: a scan can
     /// give the file another cover, or take it away, and a match can fill them. An
-    /// episode's cover comes and goes with its feature.
+    /// episode's cover comes and goes with its feature, a book's comes after the book does.
     /// Public so tests can drive it.</summary>
     public void RefreshArtwork()
     {
