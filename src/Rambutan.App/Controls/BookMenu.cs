@@ -18,7 +18,9 @@ public static class BookMenu
 
     static BookMenu()
     {
-        ContextMenuHost.AddSource(owner => GetCard(owner) is { } card ? card.Actions.MenuFor(card) : []);
+        ContextMenuHost.AddSource(
+            owner => GetCard(owner) is { } card ? card.Actions.MenuFor(card) : [],
+            owner => GetCard(owner) is { } card ? new MenuHeading(card.Title, card.Authors, card.CoverUrl) : null);
         CardProperty.Changed.AddClassHandler<Control>((control, e) =>
         {
             if (e.NewValue is not null)

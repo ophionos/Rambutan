@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Rambutan.App.Converters;
 using Rambutan.App.ViewModels;
 
 namespace Rambutan.App.Controls;
@@ -27,7 +28,11 @@ public static class SidebarPinMenu
 
     static SidebarPinMenu()
     {
-        ContextMenuHost.AddSource(owner => GetRow(owner) is { } row ? row.Owner.MenuFor(row) : []);
+        ContextMenuHost.AddSource(
+            owner => GetRow(owner) is { } row ? row.Owner.MenuFor(row) : [],
+            owner => GetRow(owner) is { } row
+                ? new MenuHeading(row.Title, null, ArtworkConverter.For(row.LocalCover) ?? row.CoverUrl)
+                : null);
         RowProperty.Changed.AddClassHandler<Control>((control, e) =>
         {
             if (e.NewValue is null)

@@ -175,8 +175,13 @@ file sink), never to files directly.
   app (`App.AfterExit`); deleting removes the folder and the keyring items
   keyed by it, never while that profile runs.
 - Styling: stock `FluentTheme`; our tokens (colours, radii, type sizes) in
-  `App/Styles/Tokens.axaml`, control styles in `App/Styles/Controls.axaml` and
-  `Browse.axaml`, icons as geometry in `App/Styles/Icons.axaml` (not a font; glyph
+  `App/Styles/Tokens.axaml`, which also pins the theme's own colour keys; our
+  look for the stock controls (drop-downs, switches, menus, tooltips, check
+  boxes, progress bars, the focus ring, the window's own buttons) in
+  `App/Styles/Stock.axaml`, which reaches the theme's template parts by name
+  (`StockControlsTests` fails when one is renamed; a value set in the theme's
+  template outranks a style without a state in its selector); the app's own
+  control styles in `App/Styles/Controls.axaml` and `Browse.axaml`, icons as geometry in `App/Styles/Icons.axaml` (not a font; glyph
   fonts differ per platform). No third-party theme packages. The UI font is
   Figtree, bundled under `Assets/Fonts` (OFL); it is Latin-only, so Inter comes
   first in the fallback chain (`Program.cs`). Album art is blurred **once** into a
@@ -470,6 +475,9 @@ file sink), never to files directly.
   deleted after the run; cookies the run rotated go back into the session
   (`InnerTubeClient.ApplyCookies`). Stream resolution
   stays signed out, so a warm-up never reaches the history.
+- Context menus start with what they act on (`Controls/MenuHeading`: cover,
+  title, artist), which the keyboard passes over; each menu gives
+  `ContextMenuHost.AddSource` its entries and its heading.
 - Card menus: a song card has the track menu (`TrackMenuModel`); album,
   playlist and artist cards have their own (`CollectionMenuModel`, acting
   through `CollectionActionsViewModel`); `Controls/ContextMenuHost` opens both,

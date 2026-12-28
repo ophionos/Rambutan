@@ -34,7 +34,10 @@ public static class CollectionMenu
         ContextMenuHost.AddSource(owner =>
             GetEntry(owner) is { } entry && Actions is { } actions
                 ? CollectionMenuModel.Build(entry, actions, GetInLibrary(owner))
-                : []);
+                : [],
+            owner => GetEntry(owner) is { } entry
+                ? new MenuHeading(entry.Title, entry.Subtitle, entry.ThumbnailUrl, isRound: entry is ArtistEntry)
+                : null);
         EntryProperty.Changed.AddClassHandler<Control>((control, e) =>
         {
             if (e.NewValue is not null)

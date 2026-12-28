@@ -16,8 +16,11 @@ public static class PodcastMenu
 
     static PodcastMenu()
     {
-        ContextMenuHost.AddSource(owner =>
-            GetShow(owner) is { } key && Actions is { } actions ? actions.MenuFor(key) : []);
+        ContextMenuHost.AddSource(
+            owner => GetShow(owner) is { } key && Actions is { } actions ? actions.MenuFor(key) : [],
+            owner => GetShow(owner) is { } key && Actions?.Library.Find(key)?.Podcast is { } show
+                ? new MenuHeading(show.Title, show.Author, show.ArtworkUrl)
+                : null);
         ShowProperty.Changed.AddClassHandler<Control>((control, e) =>
         {
             if (e.NewValue is not null)

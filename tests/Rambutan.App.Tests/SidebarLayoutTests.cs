@@ -217,7 +217,7 @@ public class SidebarLayoutTests
         first.RaiseEvent(new ContextRequestedEventArgs { RoutedEvent = Control.ContextRequestedEvent, Source = first });
         var flyout = Assert.IsType<MenuFlyout>(first.ContextFlyout);
         Assert.True(flyout.IsOpen);
-        Assert.Equal("Open", ((MenuItem)flyout.Items[0]!).Header);
+        Assert.Equal("Open", flyout.Items.OfType<MenuItem>().First().Header);
         flyout.Hide();
 
         window.KeyPress(Key.Down, RawInputModifiers.Alt, PhysicalKey.ArrowDown, null);

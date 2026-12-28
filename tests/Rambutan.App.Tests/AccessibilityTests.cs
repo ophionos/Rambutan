@@ -481,7 +481,7 @@ public class AccessibilityTests
         var row = container.GetVisualDescendants().OfType<Border>().First(b => TrackMenu.GetTrack(b) is not null);
         var flyout = Assert.IsType<MenuFlyout>(row.ContextFlyout);
         Assert.True(flyout.IsOpen);
-        Assert.Equal("b", ((MenuItem)flyout.Items[0]!).CommandParameter is TrackInfo t ? t.VideoId : null);
+        Assert.Equal("b", flyout.Items.OfType<MenuItem>().First().CommandParameter is TrackInfo t ? t.VideoId : null);
         flyout.Hide();
 
         // Shift+F10, which X11 doesn't turn into a context request by itself.
@@ -526,7 +526,7 @@ public class AccessibilityTests
             // element that owns the menu, as does a right-click.
             MenuKey();
             Assert.True(flyout.IsOpen);
-            Assert.Equal("a", ((MenuItem)flyout.Items[0]!).CommandParameter is TrackInfo t ? t.VideoId : null);
+            Assert.Equal("a", flyout.Items.OfType<MenuItem>().First().CommandParameter is TrackInfo t ? t.VideoId : null);
             flyout.Hide();
 
             // Shift+F10 opens it on the release, as on a row.
@@ -1065,7 +1065,7 @@ internal static class ShellResources
                 Source = new Uri($"avares://Rambutan.App/Styles/{dictionary}.axaml"),
             });
         }
-        foreach (var sheet in new[] { "Icons", "Controls", "Browse" })
+        foreach (var sheet in new[] { "Icons", "Stock", "Controls", "Browse" })
         {
             app.Styles.Add(new StyleInclude(new Uri("avares://Rambutan.App/"))
             {

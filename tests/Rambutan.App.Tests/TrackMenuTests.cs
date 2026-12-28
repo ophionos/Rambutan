@@ -328,10 +328,12 @@ public class TrackMenuTests
 
         Assert.True(flyout.IsOpen);
         var items = flyout.Items.ToArray();
-        Assert.Equal(10, items.Length); // 8 entries + 2 separators
-        Assert.IsType<Separator>(items[3]);
-        Assert.Equal("Play next", ((MenuItem)items[0]!).Header);
-        Assert.Equal("b", ((MenuItem)items[0]!).CommandParameter is TrackInfo t ? t.VideoId : null);
+        Assert.Equal(12, items.Length); // the heading, 8 entries and 3 separators
+        Assert.IsType<MenuHeading>(items[0]);
+        Assert.IsType<Separator>(items[1]);
+        Assert.IsType<Separator>(items[5]);
+        Assert.Equal("Play next", ((MenuItem)items[2]!).Header);
+        Assert.Equal("b", ((MenuItem)items[2]!).CommandParameter is TrackInfo t ? t.VideoId : null);
         flyout.Hide();
     });
 
@@ -364,7 +366,7 @@ public class TrackMenuTests
             window.MouseDown(at, MouseButton.Right);
             window.MouseUp(at, MouseButton.Right);
             Assert.True(flyout.IsOpen, $"no menu at {spot}");
-            Assert.Equal("b", ((MenuItem)flyout.Items[0]!).CommandParameter is TrackInfo t ? t.VideoId : null);
+            Assert.Equal("b", flyout.Items.OfType<MenuItem>().First().CommandParameter is TrackInfo t ? t.VideoId : null);
             flyout.Hide();
         }
         window.Close();
