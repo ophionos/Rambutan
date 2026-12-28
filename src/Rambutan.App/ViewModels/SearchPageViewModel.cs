@@ -514,6 +514,10 @@ public partial class SearchPageViewModel : ViewModelBase
     /// already on Search, where no new view is created to focus itself).</summary>
     public event Action? FocusRequested;
 
+    /// <summary>Another search's or filter's results are about to take the list's
+    /// place, so it starts at the top; a next page only adds and doesn't raise it.</summary>
+    public event Action? ResultsReplaced;
+
     public void RequestFocus() => FocusRequested?.Invoke();
 
     /// <summary>
@@ -573,6 +577,7 @@ public partial class SearchPageViewModel : ViewModelBase
             if (search.IsCancellationRequested)
                 return;
 
+            ResultsReplaced?.Invoke();
             TopResult = top;
             Results.Clear();
             foreach (var entry in entries)

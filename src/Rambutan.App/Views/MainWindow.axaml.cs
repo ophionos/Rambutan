@@ -67,7 +67,7 @@ public partial class MainWindow : Window
                 {
                     if (e.PropertyName == nameof(MainViewModel.IsMiniPlayer))
                         ApplyMiniPlayer(vm.IsMiniPlayer);
-                    else if (e.PropertyName == nameof(MainViewModel.HasStatus) && _isMini)
+                    else if (_isMini) // A strip that says something else may need another line.
                         PostFitMiniHeight();
                 };
             }
@@ -93,6 +93,9 @@ public partial class MainWindow : Window
             {
                 HoldMinWidth();
                 HoldMinHeight();
+                // The status strip wraps by width.
+                if (_isMini && Math.Abs(e.GetOldValue<Size>().Width - e.GetNewValue<Size>().Width) > 0.5)
+                    PostFitMiniHeight();
             }
             else if (e.Property == WindowStateProperty)
             {
@@ -569,6 +572,8 @@ public partial class MainWindow : Window
                                      double.PositiveInfinity));
         var height = Math.Ceiling(PlayerBar.Height + StatusStrip.DesiredSize.Height +
                                   Shell.Margin.Top + Shell.Margin.Bottom);
+        if (Height == height && MinHeight == height && MaxHeight == height)
+            return;
         MaxHeight = double.PositiveInfinity;
         MinHeight = height;
         Height = height;

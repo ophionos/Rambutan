@@ -7,13 +7,17 @@
         WindowStartupLocation="CenterOwner"
         Background="#FF16161C">
 
-  <Grid RowDefinitions="*,Auto" Margin="20">
-    <TextBox x:Name="InputBox" Grid.Row="0" VerticalAlignment="Center"
-             KeyDown="OnKeyDown" />
-    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10"
+  <Grid RowDefinitions="Auto,Auto,Auto" Margin="20">
+    <!-- What the box is for: drawn decorations (Wayland) show no window title. -->
+    <TextBlock Text="{Binding $parent[Window].Title}" FontSize="15" FontWeight="SemiBold"
+               TextWrapping="Wrap" Margin="0,0,0,12" />
+    <TextBox x:Name="InputBox" Grid.Row="1"
+             AutomationProperties.Name="{Binding $parent[Window].Title}" />
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10"
                 HorizontalAlignment="Right" Margin="0,14,0,0">
       <Button Content="{l:T common.cancel}" IsCancel="True" Click="OnCancel" />
-      <Button Content="{l:T common.ok}" Classes="accent" Click="OnAccept" />
+      <Button Content="{l:T common.ok}" Classes="accent" IsDefault="True" Click="OnAccept"
+              x:Name="AcceptButton" />
     </StackPanel>
   </Grid>
 </Window>

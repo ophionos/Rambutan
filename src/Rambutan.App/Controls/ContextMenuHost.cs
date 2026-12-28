@@ -100,21 +100,25 @@ internal static class ContextMenuHost
         var row = control.FindAncestorOfType<ListBoxItem>();
         var container = (Control?)row ?? control;
 
-        bool Open()
+        bool Open(bool atPointer = false)
         {
             Populate(flyout, control);
             if (flyout.Items.Count == 0)
                 return false;
-            flyout.ShowAt(control);
+            flyout.ShowAt(control, atPointer);
             return true;
         }
 
         void OnRequested(object? sender, ContextRequestedEventArgs e)
         {
-            // Only requests aimed at the row itself: one from inside the row (a
-            // right-click on the row content) has already opened this menu.
-            if (!e.Handled && ReferenceEquals(e.Source, container))
-                e.Handled = Open();
+            // Only requests that didn't pass through this control, which has
+            // answered its own: the menu key on the row, and a right-click on the
+            // row's padding around it (its source is a part of the row's template).
+            if (!e.Handled && e.Source is Visual source && !ReferenceEquals(source, control) &&
+                !control.IsVisualAncestorOf(source))
+            {
+                e.Handled = Open(atPointer: e.TryGetPosition(null, out _));
+            }
         }
 
         // Shift+F10, the other keyboard route, which X11 doesn't turn into a

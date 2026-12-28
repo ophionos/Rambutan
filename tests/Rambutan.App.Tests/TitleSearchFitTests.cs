@@ -27,9 +27,9 @@ public class TitleSearchFitTests
     [Fact]
     public void ANarrowerBar_ShrinksTheFieldToTheRoomLeft()
     {
-        // Room: from 352 to 800 - 150 = 650, so 298.
+        // Room: from 352 to 800 - 200 = 600, so 248.
         var place = TitleSearchFit.Place(800, NavEnd);
-        Assert.Equal((352d, 298d), place);
+        Assert.Equal((352d, 248d), place);
     }
 
     [Fact]

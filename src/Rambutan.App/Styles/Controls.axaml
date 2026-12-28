@@ -181,7 +181,9 @@
     <Setter Property="Background" Value="{StaticResource Token.Brush.Overlay.1F}" />
   </Style>
 
-  <Style Selector="Button.nav.active PathIcon">
+  <!-- Child by child, as a pin's menu and every button's tooltip are logical
+       descendants of it. -->
+  <Style Selector="Button.nav.active > StackPanel > PathIcon">
     <Setter Property="Foreground" Value="{StaticResource Token.Brush.Accent}" />
   </Style>
 
@@ -202,7 +204,7 @@
     <Setter Property="ClipToBounds" Value="True" />
     <Setter Property="Background" Value="{StaticResource Token.Brush.Overlay.14}" />
   </Style>
-  <Style Selector="Button.nav.pin.active TextBlock">
+  <Style Selector="Button.nav.pin.active > Grid > TextBlock">
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <!-- A playlist on this computer that is gone: still listed, so it can be
@@ -346,7 +348,8 @@
     <Setter Property="Foreground" Value="White" />
   </Style>
 
-  <Style Selector="Button.link:pointerover TextBlock">
+  <!-- The link's own text, not its tooltip's. -->
+  <Style Selector="Button.link:pointerover > TextBlock">
     <Setter Property="TextDecorations" Value="Underline" />
   </Style>
 
@@ -403,13 +406,15 @@
   <Style Selector="Border#Sidebar.rail Button.nav">
     <Setter Property="ToolTip.ServiceEnabled" Value="True" />
   </Style>
+  <!-- Child by child: the chip's menu is a logical descendant of it, and a
+       plain descendant selector would empty the menu too. -->
   <Style Selector="Border#Sidebar.rail Button.nav > StackPanel > TextBlock,
-                   Border#Sidebar.rail Button.account StackPanel,
-                   Border#Sidebar.rail Button.account PathIcon.chevron,
-                   Border#Sidebar.rail Button.signin">
+                   Border#Sidebar.rail Button.account > Grid > StackPanel,
+                   Border#Sidebar.rail Button.account > Grid > PathIcon.chevron,
+                   Border#Sidebar.rail Panel#SidebarSignIn">
     <Setter Property="IsVisible" Value="False" />
   </Style>
-  <Style Selector="Border#Sidebar.rail Button.account Grid">
+  <Style Selector="Border#Sidebar.rail Button.account > Grid">
     <Setter Property="ColumnSpacing" Value="0" />
   </Style>
   <!-- The rail shows the destinations only: no pins. -->

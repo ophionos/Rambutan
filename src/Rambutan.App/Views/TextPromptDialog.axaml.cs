@@ -1,5 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Input;
 using Avalonia.Interactivity;
 
 namespace Rambutan.App.Views;
@@ -16,22 +15,19 @@ public partial class TextPromptDialog : Window
     {
         Title = title;
         InputBox.Text = initialText;
-        Opened += (_, _) => InputBox.Focus();
+        // An empty name can't be accepted, and Cancel is there for leaving.
+        InputBox.TextChanged += (_, _) => UpdateAccept();
+        UpdateAccept();
+        Opened += (_, _) =>
+        {
+            InputBox.Focus();
+            InputBox.SelectAll();
+        };
     }
 
-    private void OnKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-            Accept();
-    }
+    private void UpdateAccept() => AcceptButton.IsEnabled = !string.IsNullOrWhiteSpace(InputBox.Text);
 
-    private void OnAccept(object? sender, RoutedEventArgs e) => Accept();
+    private void OnAccept(object? sender, RoutedEventArgs e) => Close(InputBox.Text?.Trim());
 
     private void OnCancel(object? sender, RoutedEventArgs e) => Close(null);
-
-    private void Accept()
-    {
-        var text = InputBox.Text?.Trim();
-        Close(string.IsNullOrEmpty(text) ? null : text);
-    }
 }

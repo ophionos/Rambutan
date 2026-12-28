@@ -156,6 +156,32 @@ public class TitleSearchTests
         window.Close();
     });
 
+    /// <summary>The page's field empties as the title bar's and the Settings filter do.</summary>
+    [Fact]
+    public void OnTheSearchPage_EscAndTheClearButton_EmptyThePagesField() => Headless.Run(() =>
+    {
+        var (window, vm) = Show();
+        vm.Navigation.SearchFor("daft punk");
+        Settle(window);
+        var field = window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "SearchBox");
+        var clear = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "SearchClear");
+        Assert.True(clear.IsEffectivelyVisible);
+        Assert.Same(field, Focused(window));
+
+        window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+        Settle(window);
+        Assert.Equal("", field.Text ?? "");
+        Assert.False(clear.IsEffectivelyVisible);
+
+        field.Text = "justice";
+        Settle(window);
+        clear.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Settle(window);
+        Assert.Equal("", field.Text ?? "");
+        Assert.Same(field, Focused(window));
+        window.Close();
+    });
+
     [Fact]
     public void Esc_EmptiesTheField_ThenGivesTheFocusBackToThePage() => Headless.Run(() =>
     {
@@ -207,11 +233,10 @@ public class TitleSearchTests
         Assert.False(field.IsEffectivelyVisible);
 
         vm.IsMiniPlayer = false;
+        window.Width = 1280;
         Settle(window);
         Assert.True(field.IsEffectivelyVisible);
 
-        // The window's minimum width (the player bar's) still has room for the
-        // field at the default text size; TitleSearchFitTests cover the floor.
         window.Width = 700;
         Settle(window);
         var bar = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "TitleBar");
