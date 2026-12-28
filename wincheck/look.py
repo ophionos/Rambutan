@@ -90,6 +90,14 @@ def upgrade():
     p=subprocess.Popen([exe('base')],env=env('up')); H=main(p.pid); time.sleep(6); click(42,156,wait=2); win32gui.PostMessage(H,0x10,0,0); time.sleep(4)
     if p.poll() is None: p.kill()
     p=subprocess.Popen([exe('new')],env=env('up')); H=main(p.pid); time.sleep(8); shot('20-upgraded'); say('upgraded alive',p.poll()); p.kill()
-step('app',app); step('upgrade',upgrade)
+def close():
+    global H
+    p=subprocess.Popen([exe('new')],env=env('d')); H=main(p.pid); time.sleep(8)
+    win32gui.SetWindowPos(H,0,40,20,960,700,0x40); time.sleep(1); w=win32gui.GetClientRect(H)[2]
+    for i,dx in enumerate((116,22,69,22)):
+        move(400,300); move(w-dx,20); time.sleep(.6); shot(f'30-{i}-{dx}')
+    click(w-22,20,wait=4); say('closed by click',p.poll())
+    if p.poll() is None: p.kill()
+step('close',close)
 import glob
 for f in glob.glob(T+'/*/**/*.log',recursive=True)+glob.glob(T+'/*/**/crash*.json',recursive=True): shutil.copy(f,f'{OUT}/'+os.path.relpath(f,T).replace(os.sep,'_'))
