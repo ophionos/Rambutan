@@ -16,7 +16,7 @@ public sealed class StoreTests : IDisposable
     [Fact]
     public void Places_come_back_as_they_were()
     {
-        var place = new SpokenPlace("podcast:a:b", TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(9), false, At) { SyncedAt = At };
+        var place = new SpokenPlace("podcast:a:b", TimeSpan.FromMinutes(3), TimeSpan.FromMinutes(9), false, At) { SyncedAt = At, Unsent = TimeSpan.FromSeconds(40) };
         new SpokenPlaceStore(_folder).Save([place]);
 
         Assert.Equal(place, Assert.Single(new SpokenPlaceStore(_folder).Load()));
@@ -54,7 +54,7 @@ public sealed class StoreTests : IDisposable
         var episode = new Episode("ff00", "One", "https://example.com/1.mp3", At, TimeSpan.FromMinutes(30), "About", Number: 4, Homepage: "https://example.com/one");
         var store = new PodcastStore(_folder);
         store.Save([subscription]);
-        store.SaveEpisodes(show.Key, [episode]);
+        store.SaveEpisodes(show, [episode]);
 
         Assert.Equal(subscription, Assert.Single(new PodcastStore(_folder).Load()));
         Assert.Equal(episode, Assert.Single(new PodcastStore(_folder).LoadEpisodes(show.Key)));

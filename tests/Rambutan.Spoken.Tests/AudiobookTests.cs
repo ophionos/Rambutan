@@ -546,6 +546,34 @@ public sealed class AudiobookTests : IDisposable
     }
 
     [Fact]
+    public async Task Time_not_sent_before_the_app_closed_is_sent_by_the_next_run_once()
+    {
+        var server = new FakeAudiobookshelf();
+        var app = With(server);
+        var id = (await app.LoadedAsync()).IdOf("b1");
+        await app.Source.ResolveAsync(id, false, default);
+        app.Sync.OnTrack(id);
+        app.Sync.OnPlaying(true);
+        server.IsDown = true;
+        await app.ListenAsync(id, 100, 30);
+        await app.Sync.FinishAsync(TimeSpan.FromSeconds(10));
+        app.Places.Dispose();
+        Assert.Equal(0, server.Listened);
+
+        server.IsDown = false;
+        server.Session = null;
+        for (var run = 0; run < 2; run++)
+        {
+            var next = With(server);
+            await next.LoadedAsync();
+            await next.Settled();
+            next.Places.Dispose();
+            Assert.Equal(30, server.Listened, 0.01);
+            Assert.Equal(130, server.Progress["b1"]["currentTime"]!.GetValue<double>());
+        }
+    }
+
+    [Fact]
     public async Task Finished_and_started_over_reach_audiobookshelf()
     {
         var server = new FakeAudiobookshelf();

@@ -42,7 +42,6 @@ public sealed class AudiobookSync : IAsyncDisposable
     private bool _isSending;
 
     // The worker's own.
-    private readonly Dictionary<string, TimeSpan> _unsentTime = [];
     private readonly HashSet<string> _failing = [];
     private readonly HashSet<string> _refused = [];
 
@@ -232,9 +231,8 @@ public sealed class AudiobookSync : IAsyncDisposable
     /// <summary>On the worker.</summary>
     private async Task SendAsync(string id, TimeSpan listened, bool isLive, bool closes)
     {
-        listened += _unsentTime.GetValueOrDefault(id);
-        if (listened > TimeSpan.Zero)
-            _unsentTime[id] = listened;
+        listened += _places.Find(id)?.Unsent ?? TimeSpan.Zero;
+        _places.SetUnsent(id, listened);
         if (!_isOn() || _servers.Of(id) is not var (server, bookId) || server.NeedsSignIn || server.IsReadOnly ||
             _places.Find(id) is not { } place || (!closes && !place.NeedsSync && listened == TimeSpan.Zero))
         {
@@ -262,7 +260,7 @@ public sealed class AudiobookSync : IAsyncDisposable
                 _places.MarkSynced(id, place.ChangedAt);
             else
                 _places.Merge(later.ToPlace(id));
-            _unsentTime.Remove(id);
+            _places.SetUnsent(id, TimeSpan.Zero);
         }
         catch (AudiobookException ex)
         {

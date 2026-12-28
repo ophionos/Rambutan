@@ -354,7 +354,9 @@ file sink), never to files directly.
   its pages out of the history). `Spoken/Podcasts/PodcastLibrary` owns the
   followed shows (refreshed hourly while the app runs) over `PodcastStore`;
   `EpisodeDownloads` knows a download by its file, so there is no list to go
-  stale. A feed is a stranger's document: `FeedParser` reads it through
+  stale. The episodes' files name their show, so one begun stays in Continue
+  listening though its show isn't followed; a file with none begun or queued goes
+  at the next start. A feed is a stranger's document: `FeedParser` reads it through
   `Core/IO/LenientXml` (no DTD, no entities of its own), at most 32 MB and the
   5,000 newest episodes; notes become plain text (`Core/Podcasts/NotesText`), and
   only http and https addresses are kept (`WebAddress`). An address on the local
@@ -378,8 +380,8 @@ file sink), never to files directly.
   under `audiobooks/covers` and found by id through `KeptCovers`. Each server's
   list is kept in `audiobooks/<server key>.json` (versioned, derived data).
   `AudiobookSync` sends the place every 15 s, on a pause and at the end, with the
-  time really listened; what couldn't be sent goes later, unless the server's
-  place is the newer one. A book that started before the server's place came
+  time really listened; what couldn't be sent goes later (the time with its
+  place, `SpokenPlace.Unsent`), unless the server's place is the newer one. A book that started before the server's place came
   asks for it again before its first report, and under a minute of listening
   gives way to it. Audiobookshelf dates what an open session says as now, so only
   a place made now goes through one; an older one goes with its own time.

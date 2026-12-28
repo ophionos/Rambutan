@@ -83,7 +83,10 @@ public sealed class SpokenPlaces : IDisposable
             var old = _places.GetValueOrDefault(fromServer.Id);
             if (old is not null && old.ChangedAt > fromServer.ChangedAt)
                 return;
-            var taken = fromServer with { SyncedAt = fromServer.ChangedAt, Duration = fromServer.Duration ?? old?.Duration };
+            var taken = fromServer with
+            {
+                SyncedAt = fromServer.ChangedAt, Duration = fromServer.Duration ?? old?.Duration, Unsent = old?.Unsent ?? TimeSpan.Zero,
+            };
             if (taken == old)
                 return;
             _places[fromServer.Id] = taken;
@@ -98,9 +101,12 @@ public sealed class SpokenPlaces : IDisposable
     {
         lock (_gate)
         {
-            if (_places.GetValueOrDefault(here.Id)?.ChangedAt != here.ChangedAt)
+            if (_places.GetValueOrDefault(here.Id) is not { } now || now.ChangedAt != here.ChangedAt)
                 return;
-            _places[here.Id] = fromServer with { SyncedAt = fromServer.ChangedAt, Duration = fromServer.Duration ?? here.Duration };
+            _places[here.Id] = fromServer with
+            {
+                SyncedAt = fromServer.ChangedAt, Duration = fromServer.Duration ?? here.Duration, Unsent = now.Unsent,
+            };
             ScheduleSave();
         }
         Changed?.Invoke(here.Id);
@@ -115,6 +121,18 @@ public sealed class SpokenPlaces : IDisposable
             if (_places.GetValueOrDefault(id) is not { } place || place.SyncedAt >= changedAt)
                 return;
             _places[id] = place with { SyncedAt = changedAt };
+            ScheduleSave();
+        }
+    }
+
+    /// <summary>How much listening its server still has to be told of; kept with the place.</summary>
+    public void SetUnsent(string id, TimeSpan listened)
+    {
+        lock (_gate)
+        {
+            if (_places.GetValueOrDefault(id) is not { } place || place.Unsent == listened)
+                return;
+            _places[id] = place with { Unsent = listened };
             ScheduleSave();
         }
     }
@@ -152,7 +170,7 @@ public sealed class SpokenPlaces : IDisposable
         lock (_gate)
         {
             var old = _places.GetValueOrDefault(id);
-            _places[id] = change(old) with { SyncedAt = old?.SyncedAt };
+            _places[id] = change(old) with { SyncedAt = old?.SyncedAt, Unsent = old?.Unsent ?? TimeSpan.Zero };
             ScheduleSave();
         }
         Changed?.Invoke(id);

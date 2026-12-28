@@ -18,6 +18,9 @@ public sealed record SpokenPlace(
     /// sent, or belongs to none.</summary>
     public DateTimeOffset? SyncedAt { get; init; }
 
+    /// <summary>Listening its server wasn't told of yet.</summary>
+    public TimeSpan Unsent { get; init; }
+
     public bool IsStarted => !IsFinished && Position >= StartedFrom;
 
     public bool NeedsSync => SyncedAt is not { } synced || ChangedAt > synced;

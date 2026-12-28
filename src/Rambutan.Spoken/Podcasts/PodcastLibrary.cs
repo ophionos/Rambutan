@@ -64,6 +64,8 @@ public sealed class PodcastLibrary(
     private readonly SemaphoreSlim _files = new(1, 1);
     private List<Entry> _shows = [];
     private readonly List<PodcastShow> _previews = [];
+    /// <summary>The shows not followed of which an episode is begun: it stays in <see cref="InProgress"/>.</summary>
+    private readonly List<PodcastShow> _begun = [];
     private Task? _loading;
     private bool _isRead;
     private CancellationTokenSource? _running;
@@ -145,6 +147,7 @@ public sealed class PodcastLibrary(
             (running, _running) = (_running, null);
             _timer?.Dispose();
             _timer = null;
+            _previews.ForEach(KeepBegun);
             _previews.Clear();
         }
         running?.Cancel();
@@ -174,7 +177,7 @@ public sealed class PodcastLibrary(
                 _shows = shows;
                 _isRead = true;
             }
-            RemoveLeftovers([.. shows.Select(s => s.Show.Podcast.Key)]);
+            SortOutLeftovers([.. shows.Select(s => s.Show.Podcast.Key)]);
         }
         catch (Exception ex)
         {
@@ -187,17 +190,38 @@ public sealed class PodcastLibrary(
         Changed?.Invoke();
     }
 
-    // Shows that were only looked at, or unfollowed as the app closed.
-    private void RemoveLeftovers(HashSet<string> followed)
+    // Shows that were only looked at, or unfollowed as the app closed, but for those with
+    // an episode begun.
+    private void SortOutLeftovers(HashSet<string> followed)
     {
-        if (!ListIsWhole)
-            return;
         var inQueue = QueuedShows();
         foreach (var key in store.KeptShowKeys())
         {
-            if (!followed.Contains(key) && !inQueue.Contains(key))
+            if (followed.Contains(key))
+                continue;
+            if (IsBegun(key))
+            {
+                if (store.LoadShow(key) is { } podcast)
+                {
+                    var show = new PodcastShow(podcast, Light(store.LoadEpisodes(key)));
+                    lock (_gate)
+                        KeepBegun(show);
+                }
+            }
+            else if (ListIsWhole && !inQueue.Contains(key))
                 store.DeleteEpisodes(key);
         }
+    }
+
+    private bool IsBegun(string showKey) =>
+        places.InProgress(id => SpokenIds.IsPodcast(id) && SpokenIds.Parts(id)?.Source == showKey).Count > 0;
+
+    /// <summary>Under the lock.</summary>
+    private void KeepBegun(PodcastShow show)
+    {
+        _begun.RemoveAll(s => s.Podcast.Key == show.Podcast.Key);
+        if (IsBegun(show.Podcast.Key))
+            _begun.Add(show with { Episodes = Light(show.Episodes), FollowedSince = null, Failure = null });
     }
 
     private HashSet<string> QueuedShows() =>
@@ -208,11 +232,12 @@ public sealed class PodcastLibrary(
 
     // ---- Finding ----
 
-    /// <summary>A followed show, or one opened in this run; null for neither.</summary>
+    /// <summary>A followed show, one opened in this run or one with an episode begun; null for none.</summary>
     public PodcastShow? Find(string showKey)
     {
         lock (_gate)
-            return _shows.Find(s => s.Show.Podcast.Key == showKey)?.Show ?? _previews.Find(p => p.Podcast.Key == showKey);
+            return _shows.Find(s => s.Show.Podcast.Key == showKey)?.Show ?? _previews.Find(p => p.Podcast.Key == showKey) ??
+                _begun.Find(p => p.Podcast.Key == showKey);
     }
 
     public ShowEpisode? FindEpisode(string id) =>
@@ -278,18 +303,22 @@ public sealed class PodcastLibrary(
         using var link = Link(ct);
         var answer = await client.ReadAsync(feedUrl, null, null, link.Token);
         var feed = answer.Feed!;
-        if (Find(feed.Show.Key) is { IsFollowed: true } moved)
-            return moved;
-        var show = new PodcastShow(feed.Show, feed.Episodes);
+        var old = Find(feed.Show.Key);
+        if (old is { IsFollowed: true })
+            return old;
+        var show = new PodcastShow(feed.Show, old is null ? feed.Episodes : await MergeAsync(old, feed, link.Token));
         lock (_gate)
         {
             _previews.RemoveAll(p => p.Podcast.Key == feed.Show.Key);
             _previews.Add(show);
             if (_previews.Count > MaxPreviews)
+            {
+                KeepBegun(_previews[0]);
                 _previews.RemoveAt(0);
+            }
         }
         // An episode of it may go to the queue, which outlives this run.
-        await SaveEpisodesAsync(feed.Show.Key, feed.Episodes);
+        await SaveEpisodesAsync(feed.Show, show.Episodes);
         return show;
     }
 
@@ -318,7 +347,7 @@ public sealed class PodcastLibrary(
         var feed = answer.Feed!;
         var now = _clock.GetUtcNow();
         var show = new PodcastShow(feed.Show, Light(feed.Episodes), now, now);
-        await SaveEpisodesAsync(feed.Show.Key, feed.Episodes);
+        await SaveEpisodesAsync(feed.Show, feed.Episodes);
         lock (_gate)
         {
             if (_shows.Find(s => s.Show.Podcast.Key == feed.Show.Key) is { } other)
@@ -375,12 +404,24 @@ public sealed class PodcastLibrary(
         _shows = shows;
     }
 
-    /// <summary>Deletes a left show's kept episodes, unless it is followed again or in the queue.</summary>
+    /// <summary>Deletes a left show's kept episodes, unless it is followed again, in the
+    /// queue or one of them is begun.</summary>
     public async Task ForgetAsync(string showKey)
     {
         await ReadFilesAsync(() =>
         {
-            if (Find(showKey) is not { IsFollowed: true } && !QueuedShows().Contains(showKey))
+            if (Find(showKey) is { IsFollowed: true })
+                return false;
+            if (IsBegun(showKey))
+            {
+                // An older build kept the episodes without their show.
+                if (store.LoadShow(showKey) is null && Find(showKey) is { } show &&
+                    store.LoadEpisodes(showKey) is { Count: > 0 } episodes)
+                {
+                    store.SaveEpisodes(show.Podcast, episodes);
+                }
+            }
+            else if (!QueuedShows().Contains(showKey))
                 store.DeleteEpisodes(showKey);
             return true;
         }, CancellationToken.None);
@@ -524,7 +565,7 @@ public sealed class PodcastLibrary(
             }
 
             var episodes = await MergeAsync(old, feed, ct);
-            await SaveEpisodesAsync(key, episodes);
+            await SaveEpisodesAsync(feed.Show with { Key = key, FeedUrl = feedUrl }, episodes);
             Update(key, e => new Entry(
                 e.Show with
                 {
@@ -594,9 +635,9 @@ public sealed class PodcastLibrary(
         }
     }
 
-    private Task SaveEpisodesAsync(string showKey, IReadOnlyList<Episode> episodes) => ReadFilesAsync(() =>
+    private Task SaveEpisodesAsync(Podcast show, IReadOnlyList<Episode> episodes) => ReadFilesAsync(() =>
     {
-        store.SaveEpisodes(showKey, episodes);
+        store.SaveEpisodes(show, episodes);
         return true;
     }, CancellationToken.None);
 

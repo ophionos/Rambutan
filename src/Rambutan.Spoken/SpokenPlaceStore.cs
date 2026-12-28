@@ -23,13 +23,17 @@ public sealed class SpokenPlaceStore(string dataDirectory) : ISpokenPlaceStore
             Finished = p.IsFinished,
             ChangedAt = p.ChangedAt,
             SyncedAt = p.SyncedAt,
+            UnsentMs = p.Unsent > TimeSpan.Zero ? (long)p.Unsent.TotalMilliseconds : null,
         })],
     });
 
     private static SpokenPlace? ToPlace(SavedPlace? p) =>
         p is null || !SpokenIds.IsSpoken(p.Id) || Time(p.PositionMs) is not { } position
             ? null
-            : new SpokenPlace(p.Id!, position, Time(p.DurationMs), p.Finished, p.ChangedAt) { SyncedAt = p.SyncedAt };
+            : new SpokenPlace(p.Id!, position, Time(p.DurationMs), p.Finished, p.ChangedAt)
+            {
+                SyncedAt = p.SyncedAt, Unsent = Time(p.UnsentMs) ?? TimeSpan.Zero,
+            };
 
     private static TimeSpan? Time(long? ms) =>
         ms is >= 0 and < 1L << 40 ? TimeSpan.FromMilliseconds(ms.Value) : null;
@@ -51,6 +55,7 @@ internal sealed class SavedPlace
     public bool Finished { get; set; }
     public DateTimeOffset ChangedAt { get; set; }
     public DateTimeOffset? SyncedAt { get; set; }
+    public long? UnsentMs { get; set; }
 }
 
 [JsonSourceGenerationOptions(

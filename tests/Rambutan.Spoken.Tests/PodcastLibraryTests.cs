@@ -187,6 +187,38 @@ public sealed class PodcastLibraryTests : IDisposable
         Assert.Null(await (await Started()).FindKeptAsync(id, CancellationToken.None));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ABegunEpisodeStaysAfterARestart_ThoughItsShowIsNotFollowed(bool wasFollowed)
+    {
+        var library = await Started();
+        var show = wasFollowed ? await Follow(library, A) : await library.OpenAsync(A, CancellationToken.None);
+        var id = show.Episodes[1].IdIn(show.Podcast);
+        _places.Report(id, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(60));
+        if (wasFollowed)
+        {
+            await library.UnfollowAsync(show.Podcast.Key);
+            await library.ForgetAsync(show.Podcast.Key);
+        }
+        library.Stop();
+        await library.StartAsync();
+        Assert.Equal(id, Assert.Single(library.InProgress()).Id);
+
+        var again = await Started();
+        var begun = Assert.Single(again.InProgress());
+        Assert.Equal((id, "Alpha", false), (begun.Id, begun.Show.Podcast.Title, begun.Show.IsFollowed));
+        Assert.Empty(again.Shows);
+        // The feed dropped it since: opening the show doesn't lose it.
+        _web[A] = _ => FakeWeb.Text(Feeds.Of("Alpha", "a3"));
+        await again.OpenAsync(A, CancellationToken.None);
+        Assert.Single((await Started()).InProgress());
+
+        _places.MarkFinished(id);
+        Assert.Empty((await Started()).InProgress());
+        Assert.Empty(new PodcastStore(_folder).KeptShowKeys());
+    }
+
     [Fact]
     public async Task AnOpenedShowIsNotFollowed()
     {

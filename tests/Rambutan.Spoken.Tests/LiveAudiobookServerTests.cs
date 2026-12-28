@@ -7,7 +7,8 @@ namespace Rambutan.Spoken.Tests;
 /// <summary>
 /// The clients against a real server, which CI doesn't have. Run by hand against a test
 /// server, never one in use: it moves the places of the account it is given.
-/// <c>RAMBUTAN_AUDIOBOOK_SERVER</c>, <c>_USER</c> and <c>_PASSWORD</c> say which; the server
+/// <c>RAMBUTAN_AUDIOBOOK_SERVER</c>, <c>_USER</c> and <c>_PASSWORD</c> say which, or
+/// <c>_KEY</c> (an API key that may write) in place of the last two; the server
 /// needs two books or more of at least five minutes.
 /// </summary>
 public sealed class LiveAudiobookServerTests : IDisposable
@@ -15,6 +16,7 @@ public sealed class LiveAudiobookServerTests : IDisposable
     private static readonly string? Address = Environment.GetEnvironmentVariable("RAMBUTAN_AUDIOBOOK_SERVER");
     private static readonly string User = Environment.GetEnvironmentVariable("RAMBUTAN_AUDIOBOOK_USER") ?? "";
     private static readonly string Password = Environment.GetEnvironmentVariable("RAMBUTAN_AUDIOBOOK_PASSWORD") ?? "";
+    private static readonly string? Key = Environment.GetEnvironmentVariable("RAMBUTAN_AUDIOBOOK_KEY");
 
     private readonly string _folder = Directory.CreateTempSubdirectory("rambutan-live").FullName;
 
@@ -23,8 +25,9 @@ public sealed class LiveAudiobookServerTests : IDisposable
     /// <summary>One installation of the app, with files of its own.</summary>
     private sealed class Device
     {
-        public Device(string folder)
+        public Device(string folder, MemoryStore? signedIn = null)
         {
+            Store = signedIn ?? new();
             Directory.CreateDirectory(folder);
             Places = new SpokenPlaces(new SpokenPlaceStore(folder));
             Servers = new AudiobookServers(Store, new AudiobookHttp("1.0"), Places, Path.Combine(folder, "audiobooks"), () => true);
@@ -32,7 +35,7 @@ public sealed class LiveAudiobookServerTests : IDisposable
             Sync = new AudiobookSync(Servers, Places, () => true, (_, _) => Task.CompletedTask);
         }
 
-        public MemoryStore Store { get; } = new();
+        public MemoryStore Store { get; }
         public SpokenPlaces Places { get; }
         public AudiobookServers Servers { get; }
         public AudiobookSource Source { get; }
@@ -41,7 +44,9 @@ public sealed class LiveAudiobookServerTests : IDisposable
         public async Task<ConnectedServer> ConnectAsync()
         {
             var found = await Servers.FindAsync(Address, default);
-            var server = await Servers.ConnectWithPasswordAsync(found, User, Password, default);
+            var server = Key is not null
+                ? await Servers.ConnectWithKeyAsync(found, Key, default)
+                : await Servers.ConnectWithPasswordAsync(found, User, Password, default);
             await server.RefreshAsync();
             return server;
         }
@@ -152,12 +157,25 @@ public sealed class LiveAudiobookServerTests : IDisposable
             Assert.False(after!.IsFinished);
             Assert.False(after.IsStarted);
         }
+
+        // Closed before the time was sent. In this test, since BookOrbit takes few sign-ins a minute.
+        var last = server.IdOf(server.Listing.Books[0].Id);
+        here.Places.Report(last, TimeSpan.FromSeconds(95), null);
+        here.Places.SetUnsent(last, TimeSpan.FromSeconds(50));
+        here.Places.Dispose();
+        var restarted = new Device(Path.Combine(_folder, "here"), here.Store);
+        await restarted.Servers.LoadAsync();
+        Assert.Equal(TimeSpan.FromSeconds(50), restarted.Places.Find(last)!.Unsent);
+        await restarted.Sync.SendWaitingAsync();
+        Assert.Equal((false, TimeSpan.Zero), (restarted.Places.Find(last)!.NeedsSync, restarted.Places.Find(last)!.Unsent));
+        Assert.Equal(95, (await there.LookAsync(last))!.Position.TotalSeconds, 2.0);
     }
 
     [Fact]
     public async Task A_worn_out_token_is_renewed()
     {
         Assert.SkipUnless(Address is not null, "no test server given");
+        Assert.SkipUnless(Key is null, "an API key has no sign-in");
         var first = new Device(Path.Combine(_folder, "first"));
         var connected = await first.ConnectAsync();
         var kept = Assert.Single(first.Store.Servers);
@@ -176,6 +194,7 @@ public sealed class LiveAudiobookServerTests : IDisposable
     public async Task A_wrong_password_is_refused()
     {
         Assert.SkipUnless(Address is not null, "no test server given");
+        Assert.SkipUnless(Key is null, "an API key has no sign-in");
         var device = new Device(_folder);
         var found = await device.Servers.FindAsync(Address, default);
         var refused = await Assert.ThrowsAsync<AudiobookException>(

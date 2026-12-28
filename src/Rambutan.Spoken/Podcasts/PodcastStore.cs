@@ -26,28 +26,40 @@ public sealed class PodcastStore(string dataDirectory)
     /// <summary>May throw, on a disk that refuses.</summary>
     public void Save(IReadOnlyList<Subscription> subscriptions) => _file.Save(new SavedSubscriptions
     {
-        Shows = [.. subscriptions.Select(s => new SavedShow
+        Shows = [.. subscriptions.Select(s =>
         {
-            FeedUrl = s.Show.FeedUrl,
-            Key = s.Show.Key,
-            Title = s.Show.Title,
-            Author = s.Show.Author,
-            ArtworkUrl = s.Show.ArtworkUrl,
-            Homepage = s.Show.Homepage,
-            Description = s.Show.Description,
-            SubscribedAt = s.SubscribedAt,
-            RefreshedAt = s.RefreshedAt,
-            ETag = s.ETag,
-            LastModified = s.LastModified,
+            var saved = ToSaved(s.Show);
+            saved.SubscribedAt = s.SubscribedAt;
+            saved.RefreshedAt = s.RefreshedAt;
+            saved.ETag = s.ETag;
+            saved.LastModified = s.LastModified;
+            return saved;
         })],
     });
+
+    private static SavedShow ToSaved(Podcast show) => new()
+    {
+        FeedUrl = show.FeedUrl,
+        Key = show.Key,
+        Title = show.Title,
+        Author = show.Author,
+        ArtworkUrl = show.ArtworkUrl,
+        Homepage = show.Homepage,
+        Description = show.Description,
+    };
 
     /// <summary>In the feed's order; empty when they were never kept or can't be read.</summary>
     public IReadOnlyList<Episode> LoadEpisodes(string showKey) =>
         [.. (FileOf(showKey).Load()?.Episodes ?? []).Select(ToEpisode).OfType<Episode>()];
 
-    public void SaveEpisodes(string showKey, IReadOnlyList<Episode> episodes) => FileOf(showKey).Save(new SavedEpisodes
+    /// <summary>The show these episodes were kept with, for one that isn't followed; null
+    /// when they are none's or an older build's.</summary>
+    public Podcast? LoadShow(string showKey) =>
+        ToSubscription(FileOf(showKey).Load()?.Show)?.Show is { } show && show.Key == showKey ? show : null;
+
+    public void SaveEpisodes(Podcast show, IReadOnlyList<Episode> episodes) => FileOf(show.Key).Save(new SavedEpisodes
     {
+        Show = ToSaved(show),
         Episodes = [.. episodes.Select(e => new SavedEpisode
         {
             Key = e.Key,
@@ -159,6 +171,7 @@ internal sealed class SavedEpisodes : IVersioned
     public const int CurrentVersion = 1;
 
     public int Version { get; set; } = CurrentVersion;
+    public SavedShow? Show { get; set; }
     public List<SavedEpisode?>? Episodes { get; set; }
 }
 
