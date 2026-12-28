@@ -90,14 +90,22 @@ def upgrade():
     p=subprocess.Popen([exe('base')],env=env('up')); H=main(p.pid); time.sleep(6); click(42,156,wait=2); win32gui.PostMessage(H,0x10,0,0); time.sleep(4)
     if p.poll() is None: p.kill()
     p=subprocess.Popen([exe('new')],env=env('up')); H=main(p.pid); time.sleep(8); shot('20-upgraded'); say('upgraded alive',p.poll()); p.kill()
-def close():
+def hover(v):
     global H
-    p=subprocess.Popen([exe('new')],env=env('d')); H=main(p.pid); time.sleep(8)
-    win32gui.SetWindowPos(H,0,40,20,960,700,0x40); time.sleep(1); w=win32gui.GetClientRect(H)[2]
-    for i,dx in enumerate((116,22,69,22)):
-        move(400,300); move(w-dx,20); time.sleep(.6); shot(f'30-{i}-{dx}')
-    click(w-22,20,wait=4); say('closed by click',p.poll())
-    if p.poll() is None: p.kill()
-step('close',close)
+    p=subprocess.Popen([exe(v)],env=env('h-'+v)); H=main(p.pid); time.sleep(12)
+    win32gui.SetWindowPos(H,0,40,20,960,700,0x40); time.sleep(2); w=win32gui.GetClientRect(H)[2]
+    say(v,'foreground',win32gui.GetForegroundWindow()==H)
+    im=ImageGrab.grab
+    def look(dx):
+        x,y=at(w-dx,20); b=[im((x-14,y-10,x-13,y-9)).getpixel((0,0))]
+        move(300,300); time.sleep(.4); b.append(im((x-14,y-10,x-13,y-9)).getpixel((0,0)))
+        for k in range(10): win32api.SetCursorPos((x-20+k*2,y)); time.sleep(.03)
+        time.sleep(.6); b.append(im((x-14,y-10,x-13,y-9)).getpixel((0,0))); return b[1:]
+    for dx in (116,22,116,22,206,116,22): say(v,dx,look(dx))
+    # Now with the window made active by a click on the page's heading.
+    click(300,60); say(v,'clicked; foreground',win32gui.GetForegroundWindow()==H)
+    for dx in (116,22,69,116,22): say(v,dx,look(dx))
+    p.kill()
+step('hover new',lambda:hover('new')); step('hover base',lambda:hover('base'))
 import glob
 for f in glob.glob(T+'/*/**/*.log',recursive=True)+glob.glob(T+'/*/**/crash*.json',recursive=True): shutil.copy(f,f'{OUT}/'+os.path.relpath(f,T).replace(os.sep,'_'))
