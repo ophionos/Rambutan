@@ -118,6 +118,9 @@ Stats page shows a sample play log.</sub>
 - A queue you can reorder, restored when you start the app again.
 - A choice of output device.
 - Pin albums and playlists to the sidebar.
+- **Podcasts**, if you turn them on: follow shows by search, feed address or an
+  OPML file, and pick up each episode where you left it, with chapters, a speed
+  of its own, a sleep timer and downloads. No account needed.
 
 **Now Playing**
 - The artwork and the lyrics side by side, or either one alone, over a

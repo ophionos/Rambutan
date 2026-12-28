@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Rambutan.App.Localization"
+             xmlns:vm="using:Rambutan.App.ViewModels"
+             xmlns:controls="using:Rambutan.App.Controls"
+             xmlns:conv="using:Rambutan.App.Converters"
+             xmlns:views="using:Rambutan.App.Views"
+             x:Class="Rambutan.App.Views.EpisodeRows"
+             x:Name="Rows">
+
+  <!-- A few episodes inside a page that scrolls: one tab stop, arrows inside,
+       Enter plays, as an artist's top songs (TopSongRows). -->
+  <ItemsControl ItemsSource="{Binding #Rows.Episodes}"
+                AutomationProperties.Name="{Binding #Rows.ListName}"
+                controls:RovingFocus.IsEnabled="True"
+                controls:ItemActivation.Command="{Binding #Rows.PlayCommand}">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="vm:EpisodeRow">
+        <!-- The padding inside, so the focus ring clears the three lines. -->
+        <Border Classes="trackrow" Padding="0">
+          <controls:FocusRow AutomationProperties.Name="{Binding AccessibleName}" Background="Transparent"
+                             controls:TrackMenu.Track="{Binding Track}">
+            <views:EpisodeRowView Margin="8,4" PlayCommand="{Binding #Rows.PlayCommand}" />
+          </controls:FocusRow>
+        </Border>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Rambutan.App.Localization"
+             xmlns:vm="using:Rambutan.App.ViewModels"
+             xmlns:controls="using:Rambutan.App.Controls"
+             xmlns:conv="using:Rambutan.App.Converters"
+             xmlns:views="using:Rambutan.App.Views"
+             x:Class="Rambutan.App.Views.PodcastCard"
+             x:Name="Card"
+             x:DataType="vm:PodcastCardItem">
+
+  <!-- A show as a card, the size of EntryCard. A found one has Follow in the
+       corner where that card has Play; it stays in view, as following is what the
+       results are for. -->
+  <Panel Classes="cardhost" controls:PodcastMenu.Show="{Binding Key}">
+    <Button Classes="card" AutomationProperties.Name="{Binding AccessibleName}"
+            Command="{Binding #Card.OpenCommand}" CommandParameter="{Binding}">
+      <StackPanel Width="160" Spacing="8">
+        <Border Classes="cardart" ClipToBounds="True" Width="160" Height="160">
+          <Panel Background="{StaticResource Token.Brush.Overlay.14}">
+            <PathIcon Data="{StaticResource Icon.Podcasts}" Width="44" Height="44" Opacity="0.35" />
+            <controls:RemoteImage Url="{Binding ArtworkUrl}" Stretch="UniformToFill" DecodeWidth="320" />
+            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="8,3" CornerRadius="{StaticResource Token.Radius.Pill}"
+                    Background="{DynamicResource Token.Brush.Accent}" IsVisible="{Binding HasNew}">
+              <TextBlock Text="{Binding NewText}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Token.Brush.OnAccent}" />
+            </Border>
+            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Padding="5" CornerRadius="{StaticResource Token.Radius.Pill}"
+                    Background="#C0000000" ToolTip.Tip="{Binding Failure}"
+                    IsVisible="{Binding Failure, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <PathIcon Data="{StaticResource Icon.Warning}" Width="14" Height="14" Foreground="{StaticResource Token.Brush.Error}" />
+            </Border>
+          </Panel>
+        </Border>
+        <StackPanel Spacing="2" MinHeight="74">
+          <TextBlock Text="{Binding Title}" FontSize="{StaticResource Token.Font.Body}" FontWeight="{StaticResource Token.Weight.Item}"
+                     TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" LineHeight="19" />
+          <TextBlock Text="{Binding Subtitle}" FontSize="{StaticResource Token.Font.Meta}"
+                     Foreground="{StaticResource Token.Brush.Text.Muted}"
+                     TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" LineHeight="17" />
+        </StackPanel>
+      </StackPanel>
+    </Button>
+
+    <Button Classes="cardfollow" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,120,16,0"
+            IsVisible="{Binding IsResult}" IsEnabled="{Binding CanFollow}"
+            ToolTip.Tip="{Binding FollowTip}" ToolTip.ShowOnDisabled="True"
+            Command="{Binding #Card.FollowCommand}" CommandParameter="{Binding}">
+      <AutomationProperties.Name>
+        <MultiBinding StringFormat="{}{0}: {1}">
+          <Binding Path="FollowTip" />
+          <Binding Path="Title" />
+        </MultiBinding>
+      </AutomationProperties.Name>
+      <Panel>
+        <PathIcon Data="{StaticResource Icon.LibraryAdd}" Width="18" Height="18">
+          <PathIcon.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="!IsBusy" />
+              <Binding Path="!IsFollowed" />
+            </MultiBinding>
+          </PathIcon.IsVisible>
+        </PathIcon>
+        <PathIcon Data="{StaticResource Icon.LibraryAdded}" Width="18" Height="18" IsVisible="{Binding IsFollowed}" />
+        <Arc Classes="spinner" Width="18" Height="18" IsVisible="{Binding IsBusy}" />
+      </Panel>
+    </Button>
+  </Panel>
+</UserControl>

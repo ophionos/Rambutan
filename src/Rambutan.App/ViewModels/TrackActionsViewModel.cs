@@ -316,6 +316,10 @@ public partial class TrackActionsViewModel : ViewModelBase
     /// <summary>Opens the page of an episode or a book, by its id.</summary>
     public Action<string>? OpenSpoken { get; set; }
 
+    /// <summary>The whole menu of an episode or a book, in groups; null where no
+    /// feature knows the track, and it gets the usual one.</summary>
+    public Func<TrackInfo, TrackMenuExtras, IReadOnlyList<IReadOnlyList<MenuEntry>>?>? SpokenMenu { get; set; }
+
     [RelayCommand]
     private void PlayNext(TrackInfo? track)
     {

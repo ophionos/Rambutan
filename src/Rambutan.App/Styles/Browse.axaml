@@ -108,6 +108,25 @@
     <Setter Property="Background" Value="{StaticResource Token.Brush.Accent}" />
     <Setter Property="Foreground" Value="{StaticResource Token.Brush.OnAccent}" />
   </Style>
+  <!-- Follow, on a found podcast's cover: a dark disc, so it reads on any cover and
+       isn't taken for Play. -->
+  <Style Selector="Button.cardfollow">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="40" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="20" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.cardfollow /template/ ContentPresenter#PART_ContentPresenter,
+                   Button.cardfollow:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#D0141418" />
+    <Setter Property="Foreground" Value="{StaticResource Token.Brush.White}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+  <Style Selector="Button.cardfollow:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#FF2A2A31" />
+  </Style>
   <Style Selector="Button.cardplay:disabled">
     <Setter Property="Opacity" Value="0.4" />
   </Style>

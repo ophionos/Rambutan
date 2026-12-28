@@ -341,6 +341,22 @@ file sink), never to files directly.
   later wins, here or on a server, and it is finished in its last 30 s.
   Nothing that counts or announces music hears of speech
   (`PlaybackListenerHub.AddMusic`), and no lyrics are looked up for it.
+- Podcasts: off until the setting is on, and while it is off nothing is asked of
+  anyone, a queued episode's cover included (`App/Services/PodcastService`,
+  composed in `App.Podcasts.cs`; turning it off stops a playing episode and takes
+  its pages out of the history). `Spoken/Podcasts/PodcastLibrary` owns the
+  followed shows (refreshed hourly while the app runs) over `PodcastStore`;
+  `EpisodeDownloads` knows a download by its file, so there is no list to go
+  stale. A feed is a stranger's document: `FeedParser` reads it through
+  `Core/IO/LenientXml` (no DTD, no entities of its own), at most 32 MB and the
+  5,000 newest episodes; notes become plain text (`Core/Podcasts/NotesText`), and
+  only http and https addresses are kept (`WebAddress`). An address on the local
+  network is dropped, and a redirect to one refused, unless the feed itself is
+  there or the user typed it. File names come from hashes, never from a feed. Logs
+  name a feed's host only, since a private feed's address is its password.
+  `PodcastActionsViewModel` holds what every row and page does with an episode
+  and tells them of changes. Apple's directory is asked only by a search or a
+  pasted Apple Podcasts link.
 - Sleep timer: `Core/Playback/SleepTimer`, for music and speech: a time (the
   sound fades out over 8 s), or the end of the track or chapter. It isn't kept
   between runs.

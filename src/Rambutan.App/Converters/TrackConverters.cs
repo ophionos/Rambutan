@@ -125,8 +125,11 @@ public sealed class ArtworkConverter : IValueConverter
     /// <summary>VideoId → the download's kept cover; set once at composition (App startup).</summary>
     public static Func<string, string?>? LocalArtwork { get; set; }
 
+    /// <summary>Whether a track's cover must not be asked for: its feature is off.</summary>
+    public static Func<string, bool>? Hides { get; set; }
+
     public static string? For(Rambutan.Core.Models.TrackInfo? track) =>
-        track is null ? null
+        track is null || Hides?.Invoke(track.VideoId) == true ? null
         : LocalArtwork?.Invoke(track.VideoId) is { } path ? new Uri(path).AbsoluteUri
         : track.ThumbnailUrl;
 

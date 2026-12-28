@@ -240,11 +240,12 @@ public partial class PlayerBarViewModel : ViewModelBase
     public Func<Rambutan.Core.Models.TrackInfo, Rambutan.Core.Models.TrackInfo>? ShowAs { get; set; }
 
     /// <summary>Reads the shown local track's cover and names again: a scan can
-    /// give the file another cover, or take it away, and a match can fill them.
+    /// give the file another cover, or take it away, and a match can fill them. An
+    /// episode's cover comes and goes with its feature.
     /// Public so tests can drive it.</summary>
     public void RefreshArtwork()
     {
-        if (ShownTrack is { } track && LocalIds.IsLocal(track.VideoId))
+        if (ShownTrack is { } track && (LocalIds.IsLocal(track.VideoId) || SpokenIds.IsSpoken(track.VideoId)))
         {
             ArtworkUrl = Rambutan.App.Converters.ArtworkConverter.For(track);
             DisplayedTrack = Shown(track);

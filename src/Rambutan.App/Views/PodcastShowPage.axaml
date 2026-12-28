@@ -1,0 +1,138 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Rambutan.App.Localization"
+             xmlns:vm="using:Rambutan.App.ViewModels"
+             xmlns:controls="using:Rambutan.App.Controls"
+             xmlns:conv="using:Rambutan.App.Converters"
+             xmlns:views="using:Rambutan.App.Views"
+             x:Class="Rambutan.App.Views.PodcastShowPage"
+             x:Name="Root"
+             x:DataType="vm:PodcastShowPageViewModel">
+
+  <Grid RowDefinitions="Auto,Auto,*">
+    <controls:CollapsingHero Grid.Row="0" List="{Binding #EpisodeList}" Title="{Binding Title}"
+                             CoverUrl="{Binding ArtworkUrl}" CoverIcon="{StaticResource Icon.Podcasts}"
+                             IsVisible="{Binding LoadError, Converter={x:Static ObjectConverters.IsNull}}"
+                             HoldExpanded="{Binding IsDescriptionOpen}">
+      <Grid ColumnDefinitions="Auto,*" Margin="4,0,16,16">
+        <Border Classes="heroart" Width="176" Height="176" VerticalAlignment="Top">
+          <Panel>
+            <PathIcon Data="{StaticResource Icon.Podcasts}" Width="48" Height="48" Opacity="0.35" />
+            <controls:RemoteImage Url="{Binding ArtworkUrl}" Stretch="UniformToFill" />
+          </Panel>
+        </Border>
+        <StackPanel Grid.Column="1" Margin="24,0,0,0" Spacing="6" VerticalAlignment="Center">
+          <TextBlock Classes="herotitle" Text="{Binding Title}" />
+          <TextBlock Classes="headermeta" Text="{Binding Author}" TextTrimming="CharacterEllipsis"
+                     IsVisible="{Binding Author, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Classes="headersummary" Text="{Binding Summary}"
+                     IsVisible="{Binding Summary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <Panel IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock x:Name="ShortDescription" Classes="headermeta" Text="{Binding ShortDescription}" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"
+                       MaxLines="2" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsDescriptionOpen}" />
+            <ScrollViewer MaxHeight="240" IsVisible="{Binding IsDescriptionOpen}" HorizontalAlignment="Left">
+              <controls:NotesTextBlock Classes="headermeta" Notes="{Binding Description}" TextWrapping="Wrap" MaxWidth="760" Margin="0,0,16,0"
+                                       LinkCommand="{Binding Actions.OpenLinkCommand}" />
+            </ScrollViewer>
+          </Panel>
+          <Button x:Name="DescriptionToggle" Classes="textlink" HorizontalAlignment="Left" Command="{Binding ToggleDescriptionCommand}">
+            <Panel>
+              <TextBlock Text="{l:T podcasts.show.more}" IsVisible="{Binding !IsDescriptionOpen}" />
+              <TextBlock Text="{l:T podcasts.show.less}" IsVisible="{Binding IsDescriptionOpen}" />
+            </Panel>
+          </Button>
+          <controls:ActionRow Spacing="12" Margin="0,8,0,0">
+            <Button Classes="accent heroprimary" controls:ActionRow.Keep="True" Command="{Binding PlayNextCommand}"
+                    ToolTip.Tip="{Binding PlayTip}" AutomationProperties.Name="{Binding PlayTip}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Panel VerticalAlignment="Center">
+                  <PathIcon Data="{StaticResource Icon.Play}" Width="18" Height="18" IsVisible="{Binding !Next.IsSounding, FallbackValue=True}" />
+                  <PathIcon Data="{StaticResource Icon.Pause}" Width="18" Height="18" IsVisible="{Binding Next.IsSounding, FallbackValue=False}" />
+                </Panel>
+                <TextBlock Text="{Binding PlayLabel}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button MinHeight="40" Padding="16,0" Command="{Binding ToggleFollowCommand}"
+                    IsEnabled="{Binding IsLoaded}" ToolTip.Tip="{Binding FollowTip}" AutomationProperties.Name="{Binding FollowTip}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Panel>
+                  <PathIcon Data="{StaticResource Icon.LibraryAdd}" Width="18" Height="18" IsVisible="{Binding !IsFollowed}" />
+                  <PathIcon Data="{StaticResource Icon.LibraryAdded}" Width="18" Height="18" Foreground="{StaticResource Token.Brush.Accent}" IsVisible="{Binding IsFollowed}" />
+                </Panel>
+                <TextBlock Text="{Binding FollowLabel}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="icon outline" controls:ActionRow.InMenu="True" Command="{Binding RefreshCommand}" AutomationProperties.Name="{l:T common.refresh}">
+              <PathIcon Data="{StaticResource Icon.Refresh}" Width="18" Height="18" />
+            </Button>
+            <Button Classes="icon outline" controls:ActionRow.InMenu="True" Command="{Binding OpenHomepageCommand}" IsVisible="{Binding HasHomepage}"
+                    AutomationProperties.Name="{l:T podcasts.show.website}">
+              <PathIcon Data="{StaticResource Icon.Share}" Width="18" Height="18" />
+            </Button>
+          </controls:ActionRow>
+        </StackPanel>
+      </Grid>
+    </controls:CollapsingHero>
+
+    <StackPanel Grid.Row="1" Margin="4,0,16,8" Spacing="8" IsVisible="{Binding IsLoaded}">
+      <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding RefreshFailure, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <PathIcon Data="{StaticResource Icon.Warning}" Width="16" Height="16" Foreground="{StaticResource Token.Brush.Error}" />
+        <TextBlock Classes="headermeta" Text="{Binding RefreshFailure}" TextWrapping="Wrap" MaxWidth="560" VerticalAlignment="Center"
+                   AutomationProperties.LiveSetting="Polite" />
+        <Button Content="{l:T common.tryAgain}" FontSize="12" Padding="8,2" MinHeight="0" Command="{Binding RefreshCommand}" VerticalAlignment="Center" />
+      </StackPanel>
+      <WrapPanel>
+        <ListBox Classes="segmented" Margin="0,0,12,4" HorizontalAlignment="Left" ItemsSource="{Binding Filters}" SelectedItem="{Binding Filter}"
+                 SelectionMode="AlwaysSelected" AutomationProperties.Name="{l:T podcasts.show.filter}">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:EpisodeFilter">
+              <TextBlock Text="{Binding Converter={x:Static vm:PodcastConverters.FilterName}}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Button Command="{Binding ToggleSortCommand}" ToolTip.Tip="{l:T podcasts.show.sortTip}" AutomationProperties.Name="{Binding SortText}"
+                AutomationProperties.HelpText="{l:T podcasts.show.sortTip}" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Panel>
+              <PathIcon Data="{StaticResource Icon.ArrowDown}" Width="13" Height="13" IsVisible="{Binding !IsOldestFirst}" />
+              <PathIcon Data="{StaticResource Icon.ArrowUp}" Width="13" Height="13" IsVisible="{Binding IsOldestFirst}" />
+            </Panel>
+            <TextBlock Text="{Binding SortText}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </WrapPanel>
+    </StackPanel>
+
+    <StackPanel Grid.Row="2" Spacing="8" VerticalAlignment="Top" Margin="4,0,16,0" IsVisible="{Binding IsLoading}"
+                AutomationProperties.Name="{l:T common.loading}">
+      <Border Classes="skeleton" Height="52" CornerRadius="8" />
+      <Border Classes="skeleton" Height="52" CornerRadius="8" />
+      <Border Classes="skeleton" Height="52" CornerRadius="8" />
+      <Border Classes="skeleton" Height="52" CornerRadius="8" />
+    </StackPanel>
+
+    <ContentControl Grid.Row="0" Grid.RowSpan="3" Margin="0,0,12,0" Content="{Binding LoadError}" ContentTemplate="{StaticResource ErrorState.Full}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+
+    <StackPanel Grid.Row="2" Margin="0,0,12,0" Classes="empty" IsVisible="{Binding ShowsNoEpisodes}">
+      <PathIcon Data="{StaticResource Icon.Podcasts}" />
+      <TextBlock Classes="title" Text="{Binding EmptyText}" TextWrapping="Wrap" TextAlignment="Center" />
+    </StackPanel>
+
+    <ListBox x:Name="EpisodeList" Grid.Row="2" Classes="tracks pagescroll" Background="Transparent" ItemsSource="{Binding Rows}"
+             IsVisible="{Binding !!Rows.Count}" AutomationProperties.Name="{l:T podcasts.show.episodesName}"
+             controls:ScrollMemory.IsEnabled="True"
+             controls:ItemActivation.Command="{Binding PlayCommand}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:EpisodeRow">
+          <views:EpisodeRowView ShowsCover="False" PlayCommand="{Binding #Root.((vm:PodcastShowPageViewModel)DataContext).PlayCommand}" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </Grid>
+</UserControl>
