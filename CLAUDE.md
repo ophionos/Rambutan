@@ -361,7 +361,10 @@ file sink), never to files directly.
   5,000 newest episodes; notes become plain text (`Core/Podcasts/NotesText`), and
   only http and https addresses are kept (`WebAddress`). An address on the local
   network is dropped, and a redirect to one refused, unless the feed itself is
-  there or the user typed it. File names come from hashes, never from a feed. Logs
+  there or the user typed it. That goes by the address alone: a public
+  name that resolves to a local address isn't refused, nor a redirect that ffmpeg
+  or the artwork cache follows, so a home server under a public name works.
+  File names come from hashes, never from a feed. Logs
   name a feed's host only, since a private feed's address is its password.
   `PodcastActionsViewModel` holds what every row and page does with an episode
   and tells them of changes. Apple's directory is asked only by a search or a
