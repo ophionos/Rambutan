@@ -28,6 +28,13 @@
           <PathIcon Data="{StaticResource Icon.Search}" Width="18" Height="18" Margin="14,0,0,0"
                     Foreground="{StaticResource Token.Brush.Text.Muted}" />
         </TextBox.InnerLeftContent>
+        <TextBox.InnerRightContent>
+          <Button x:Name="SearchClear" Classes="icon subtle small" Margin="0,0,6,0"
+                  ToolTip.Tip="{l:T search.bar.clear}" AutomationProperties.Name="{l:T search.bar.clear}"
+                  IsVisible="{Binding #SearchBox.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <PathIcon Data="{StaticResource Icon.Close}" Width="12" Height="12" />
+          </Button>
+        </TextBox.InnerRightContent>
       </TextBox>
 
       <!-- While typing: matching recent queries, YTM's completions and the

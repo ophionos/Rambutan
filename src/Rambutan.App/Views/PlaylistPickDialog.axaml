@@ -22,9 +22,9 @@
         <TextBlock x:Name="YouTubeNote" DockPanel.Dock="Top" IsVisible="False" FontSize="12" Opacity="0.7"
                    TextWrapping="Wrap" Margin="0,0,0,6" />
         <Grid x:Name="YouTubeCreate" DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
-          <TextBox x:Name="YouTubeNameBox" PlaceholderText="{l:T dialog.pickPlaylist.newName}"
+          <TextBox x:Name="YouTubeNameBox" TextChanged="OnNameChanged" KeyDown="OnNameKeyDown" PlaceholderText="{l:T dialog.pickPlaylist.newName}"
                    AutomationProperties.Name="{l:T dialog.pickPlaylist.newYouTubeName}" />
-          <Button Grid.Column="1" Content="{l:T dialog.pickPlaylist.createAndAdd}" Margin="8,0,0,0"
+          <Button x:Name="YouTubeCreateButton" Grid.Column="1" Content="{l:T dialog.pickPlaylist.createAndAdd}" Margin="8,0,0,0"
                   AutomationProperties.Name="{l:T dialog.pickPlaylist.newYouTubeName}" Click="OnCreateOnYouTube" />
         </Grid>
         <ListBox x:Name="YouTubeList" Background="Transparent"
@@ -48,9 +48,9 @@
         <TextBlock x:Name="LocalNote" DockPanel.Dock="Top" IsVisible="False" FontSize="12" Opacity="0.7"
                    TextWrapping="Wrap" Margin="0,0,0,6" />
         <Grid x:Name="LocalCreate" DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
-          <TextBox x:Name="LocalNameBox" PlaceholderText="{l:T dialog.pickPlaylist.newName}"
+          <TextBox x:Name="LocalNameBox" TextChanged="OnNameChanged" KeyDown="OnNameKeyDown" PlaceholderText="{l:T dialog.pickPlaylist.newName}"
                    AutomationProperties.Name="{l:T dialog.pickPlaylist.newLocalName}" />
-          <Button Grid.Column="1" Content="{l:T dialog.pickPlaylist.createAndAdd}" Margin="8,0,0,0"
+          <Button x:Name="LocalCreateButton" Grid.Column="1" Content="{l:T dialog.pickPlaylist.createAndAdd}" Margin="8,0,0,0"
                   AutomationProperties.Name="{l:T dialog.pickPlaylist.newLocalName}" Click="OnCreateLocal" />
         </Grid>
         <ListBox x:Name="LocalList" Background="Transparent"
@@ -68,7 +68,7 @@
     <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10"
                 HorizontalAlignment="Right" Margin="0,14,0,0">
       <Button Content="{l:T common.cancel}" IsCancel="True" Click="OnCancel" />
-      <Button Content="{l:T common.add}" Classes="accent" Click="OnAdd" />
+      <Button x:Name="AddButton" Content="{l:T common.add}" Classes="accent" IsDefault="True" Click="OnAdd" />
     </StackPanel>
   </Grid>
 </Window>

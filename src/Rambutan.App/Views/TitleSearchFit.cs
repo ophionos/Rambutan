@@ -17,8 +17,9 @@ internal static class TitleSearchFit
     public const double Gap = 12;
 
     /// <summary>The caption buttons' room at the bar's right end, as the bar's own
-    /// items keep it.</summary>
-    public const double CaptionReserve = 150;
+    /// items keep it: four of 47 px (fullscreen, minimize, maximize, close) and the
+    /// gap before them.</summary>
+    public const double CaptionReserve = 4 * 47 + Gap;
 
     /// <summary>The field's left edge and width in the bar's coordinates, or null
     /// when less than <see cref="MinWidth"/> fits (the field hides).</summary>

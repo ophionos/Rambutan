@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
@@ -206,6 +207,27 @@ public class MiniPlayerTests
         vm.TrackWaitingForNetwork = null;
         Settle(window);
         Assert.Equal(88, window.Height);
+        window.Close();
+    });
+
+    [Fact]
+    public void ANarrowWindow_WrapsTheStatusStrip_SoNothingInItIsCutOff() => Headless.Run(() =>
+    {
+        var vm = new MainViewModel();
+        var window = Show(vm);
+        window.Width = 720;
+        vm.ReadingFiles = 120;
+        Settle(window);
+        var strip = Part(window, "StatusStrip");
+        var oneLine = strip.Bounds.Height;
+
+        vm.TrackWaitingForNetwork = new TrackInfo { VideoId = "a", Title = new string('n', 60), Artists = [] };
+        Settle(window);
+
+        var wait = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "NetworkWait");
+        Assert.True(strip.Bounds.Height > oneLine);
+        Assert.True(wait.TranslatePoint(new Point(wait.Bounds.Width, wait.Bounds.Height), strip) is { } end
+                    && end.X <= strip.Bounds.Width && end.Y <= strip.Bounds.Height);
         window.Close();
     });
 

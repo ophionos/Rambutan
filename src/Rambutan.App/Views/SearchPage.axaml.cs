@@ -44,12 +44,14 @@ public partial class SearchPage : UserControl
             if (_vm is not null)
             {
                 _vm.FocusRequested -= FocusSearchBox;
+                _vm.ResultsReplaced -= ScrollToTop;
                 _vm.PropertyChanged -= OnViewModelPropertyChanged;
             }
             _vm = DataContext as SearchPageViewModel;
             if (_vm is not null)
             {
                 _vm.FocusRequested += FocusSearchBox;
+                _vm.ResultsReplaced += ScrollToTop;
                 _vm.PropertyChanged += OnViewModelPropertyChanged;
             }
             ApplyColumns();
@@ -57,6 +59,12 @@ public partial class SearchPage : UserControl
         // The page's width, not the results scroller's: that one has none
         // before the first search, whose skeletons already need the answer.
         SizeChanged += (_, _) => ApplyColumns();
+
+        SearchClear.Click += (_, _) =>
+        {
+            SearchBox.Clear();
+            SearchBox.Focus();
+        };
 
         // The drop-down shows while the box or the list under it
         // has focus. LostFocus fires before the new element gets focus, so the
@@ -114,11 +122,14 @@ public partial class SearchPage : UserControl
         if (_vm is not null)
         {
             _vm.FocusRequested -= FocusSearchBox;
+            _vm.ResultsReplaced -= ScrollToTop;
             _vm.PropertyChanged -= OnViewModelPropertyChanged;
             _vm.SetFieldActive(false);
         }
         _vm = null;
     }
+
+    private void ScrollToTop() => ResultsScroller.Offset = default;
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -222,6 +233,10 @@ public partial class SearchPage : UserControl
                 break;
             case Key.Escape when vm.IsDropdownOpen:
                 vm.CloseDropdown();
+                e.Handled = true;
+                break;
+            case Key.Escape when !string.IsNullOrEmpty(SearchBox.Text):
+                SearchBox.Clear();
                 e.Handled = true;
                 break;
         }

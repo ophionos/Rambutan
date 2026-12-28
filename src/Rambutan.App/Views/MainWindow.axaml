@@ -106,7 +106,7 @@
       <Panel>
       <!-- Left-aligned, so its bounds end where its buttons do: the search field
            is placed from there (TitleSearchFit). -->
-      <StackPanel x:Name="TitleBarItems" Orientation="Horizontal" Spacing="4" Margin="16,0,150,0"
+      <StackPanel x:Name="TitleBarItems" Orientation="Horizontal" Spacing="4" Margin="16,0,200,0"
                   HorizontalAlignment="Left" VerticalAlignment="Center">
         <StackPanel Orientation="Horizontal" Spacing="8" Width="172" VerticalAlignment="Center">
           <Image Source="/Assets/rambutan.ico" Width="16" Height="16" VerticalAlignment="Center" />
@@ -189,8 +189,13 @@
               <Panel>
                 <Border CornerRadius="{StaticResource Token.Radius.Control}" ClipToBounds="True" Width="56" Height="56"
                         Background="{StaticResource Token.Brush.Overlay.14}">
-                  <controls:CoverImage Url="{Binding Player.ArtworkUrl}" DecodeWidth="128"
-                                       Stretch="UniformToFill" ReduceMotion="{Binding Appearance.ReduceMotion}" />
+                  <Panel>
+                    <!-- For a track without a cover, as in the lists. -->
+                    <PathIcon Data="{StaticResource Icon.MusicNote}" Width="20" Height="20" Opacity="0.35"
+                              IsVisible="{Binding Player.ArtworkUrl, Converter={x:Static ObjectConverters.IsNull}}" />
+                    <controls:CoverImage Url="{Binding Player.ArtworkUrl}" DecodeWidth="128"
+                                         Stretch="UniformToFill" ReduceMotion="{Binding Appearance.ReduceMotion}" />
+                  </Panel>
                 </Border>
                 <Panel x:Name="BarVisualizer" IsHitTestVisible="False">
                   <Panel.IsVisible>
@@ -226,17 +231,17 @@
                       ToolTip.Tip="{l:T common.goTo, Arg={Binding Player.DisplayedTrack.Album}}">
                 <TextBlock x:Name="BarTitle" Text="{Binding Player.Title}" TextTrimming="CharacterEllipsis" />
               </Button>
-              <Grid ColumnDefinitions="Auto,Auto,*" TextElement.Foreground="{StaticResource Token.Brush.Text.Muted}">
-                <Button Classes="link" FontSize="{StaticResource Token.Font.Meta}" FontWeight="Normal" MaxWidth="160"
+              <controls:BylinePanel TextElement.Foreground="{StaticResource Token.Brush.Text.Muted}">
+                <Button Classes="link" FontSize="{StaticResource Token.Font.Meta}" FontWeight="Normal"
                         Command="{Binding Actions.GoToArtistCommand}"
                         CommandParameter="{Binding Player.ShownTrack.PrimaryArtist}"
                         Classes.inert="{Binding Player.ShownTrack.PrimaryArtist, Converter={x:Static ObjectConverters.IsNull}}"
                         ToolTip.Tip="{l:T common.goTo, Arg={Binding Player.DisplayedTrack.PrimaryArtist.Name}}">
                   <TextBlock Text="{Binding Player.DisplayedTrack.ArtistDisplay}" TextTrimming="CharacterEllipsis" />
                 </Button>
-                <TextBlock Grid.Column="1" Text=" • " FontSize="{StaticResource Token.Font.Meta}" VerticalAlignment="Center"
+                <TextBlock Text=" • " FontSize="{StaticResource Token.Font.Meta}" VerticalAlignment="Center"
                            IsVisible="{Binding Player.DisplayedTrack.Album, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <Button Grid.Column="2" Classes="link" FontSize="{StaticResource Token.Font.Meta}" FontWeight="Normal"
+                <Button Classes="link" FontSize="{StaticResource Token.Font.Meta}" FontWeight="Normal"
                         HorizontalAlignment="Left"
                         Command="{Binding Actions.GoToAlbumCommand}"
                         CommandParameter="{Binding Player.ShownTrack}"
@@ -245,7 +250,7 @@
                         ToolTip.Tip="{l:T common.goTo, Arg={Binding Player.DisplayedTrack.Album}}">
                   <TextBlock Text="{Binding Player.DisplayedTrack.Album}" TextTrimming="CharacterEllipsis" />
                 </Button>
-              </Grid>
+              </controls:BylinePanel>
             </StackPanel>
 
             <!-- Rating and save. In a compact bar (PlayerBarLayout) they fold
@@ -552,8 +557,16 @@
           <Setter Property="Margin" Value="0" />
           <Setter Property="Padding" Value="0" />
         </Style>
+        <Style Selector="WrapPanel#StatusItems > :is(Control)">
+          <Setter Property="Margin" Value="0,0,16,0" />
+        </Style>
+        <Style Selector="WrapPanel#StatusItems > TextBlock.empty">
+          <Setter Property="Margin" Value="0" />
+        </Style>
       </Border.Styles>
-      <StackPanel Orientation="Horizontal" Spacing="16">
+      <!-- Wraps, so a second condition isn't cut off in a narrow window. The gap
+           is the items' own margin: the panel's would count for the empty regions. -->
+      <WrapPanel x:Name="StatusItems" LineSpacing="4">
         <TextBlock Text="{Binding SidecarProgress}" FontSize="{StaticResource Token.Font.Caption}"
                    Foreground="{StaticResource Token.Brush.Text.Muted}"
                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
@@ -617,16 +630,18 @@
         <!-- Polite live regions: always present, empty (zero width) until a
              wait or a read starts. Avalonia announces a live region when the Name
              of an element already in the tree changes, so they are never hidden. -->
-        <TextBlock x:Name="ReadingFiles" Text="{Binding ReadingFilesText}" FontSize="{StaticResource Token.Font.Caption}"
+        <TextBlock x:Name="ReadingFiles" Text="{Binding ReadingFilesText}"
+                   Classes.empty="{Binding ReadingFilesText, Converter={x:Static StringConverters.IsNullOrEmpty}}" FontSize="{StaticResource Token.Font.Caption}"
                    Foreground="{StaticResource Token.Brush.Text.Muted}"
                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                    AutomationProperties.Name="{Binding ReadingFilesText}"
                    AutomationProperties.LiveSetting="Polite" />
-        <TextBlock x:Name="NetworkWait" Text="{Binding NetworkWaitText}" FontSize="{StaticResource Token.Font.Caption}"
-                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+        <TextBlock x:Name="NetworkWait" Text="{Binding NetworkWaitText}"
+                   Classes.empty="{Binding NetworkWaitText, Converter={x:Static StringConverters.IsNullOrEmpty}}" FontSize="{StaticResource Token.Font.Caption}"
+                   VerticalAlignment="Center" TextWrapping="Wrap"
                    AutomationProperties.Name="{Binding NetworkWaitText}"
                    AutomationProperties.LiveSetting="Polite" />
-      </StackPanel>
+      </WrapPanel>
     </Border>
 
     <!-- Sidebar: full, or collapsed to a rail of icons (styles in
@@ -642,16 +657,20 @@
              needs a fresh sign-in, a Sign in button stands above it: the status
              strip hides its own notice while this one is showing
              (MainViewModel.ShowSessionNotice), so it has to be here. -->
-        <StackPanel x:Name="SidebarAccount" DockPanel.Dock="Bottom" Spacing="8">
-          <Button Classes="accent signin" Content="{l:T common.signIn}" HorizontalAlignment="Stretch"
-                  Command="{Binding Session.SignInCommand}">
-            <Button.IsVisible>
-              <MultiBinding Converter="{x:Static BoolConverters.Or}">
-                <Binding Path="!Session.IsSignedIn" />
-                <Binding Path="Session.NeedsSignIn" />
-              </MultiBinding>
-            </Button.IsVisible>
-          </Button>
+        <StackPanel x:Name="SidebarAccount" DockPanel.Dock="Bottom">
+          <!-- A panel of its own: the rail's style hides it, which it couldn't
+               do to the button, whose own binding would win over a style. -->
+          <Panel x:Name="SidebarSignIn">
+            <Button Classes="accent signin" Content="{l:T common.signIn}" HorizontalAlignment="Stretch"
+                    Margin="0,0,0,8" Command="{Binding Session.SignInCommand}">
+              <Button.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                  <Binding Path="!Session.IsSignedIn" />
+                  <Binding Path="Session.NeedsSignIn" />
+                </MultiBinding>
+              </Button.IsVisible>
+            </Button>
+          </Panel>
           <Button x:Name="AccountChip" Classes="account"
                   AutomationProperties.Name="{Binding Session.ChipTitle}"
                   ToolTip.Tip="{Binding Session.StatusDetail}">
@@ -849,6 +868,7 @@
                  ItemsSource="{Binding QueuePanel.Items}" Background="Transparent"
                  IsVisible="{Binding !!QueuePanel.Items.Count}"
                  controls:DragReorder.Command="{Binding QueuePanel.ReorderCommand}"
+                 controls:ItemRemoval.Command="{Binding QueuePanel.RemoveCommand}"
                  controls:ItemActivation.Command="{Binding QueuePanel.JumpCommand}">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:QueueItemViewModel">

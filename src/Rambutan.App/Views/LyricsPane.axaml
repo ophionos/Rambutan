@@ -286,12 +286,12 @@
           <TextBlock Classes="title" Text="{l:T lyrics.notLookedUp.title}"
                      TextWrapping="Wrap" TextAlignment="Center" />
           <TextBlock Classes="hint" Text="{Binding NotLookedUpHint}" />
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10" Margin="0,8,0,0">
+          <WrapPanel HorizontalAlignment="Center" ItemsAlignment="Center" ItemSpacing="10" LineSpacing="8" Margin="0,8,0,0">
             <Button Classes="accent" Content="{l:T lyrics.notLookedUp.turnOn}"
                     Command="{Binding TurnOnLookUpCommand}" />
             <Button Content="{l:T lyrics.add}" Command="{Binding EditLyricsCommand}"
                     IsVisible="{Binding CanEditLyrics}" />
-          </StackPanel>
+          </WrapPanel>
         </StackPanel>
 
         <!-- Unavailable: the shared error-state block, with Try again. -->

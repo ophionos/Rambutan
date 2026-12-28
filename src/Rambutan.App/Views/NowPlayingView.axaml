@@ -126,7 +126,7 @@
                      TextTrimming="CharacterEllipsis" />
         </Button>
         <!-- Wraps rather than overflowing a narrow stage: the album drops to its own line. -->
-        <WrapPanel x:Name="Credits" Orientation="Horizontal" HorizontalAlignment="Center" MaxWidth="560"
+        <WrapPanel x:Name="Credits" Orientation="Horizontal" HorizontalAlignment="Center" ItemsAlignment="Center" MaxWidth="560"
                     Margin="0,6,0,0" Opacity="0.65">
           <Button Classes="link" FontSize="15" MaxWidth="300"
                   Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).Actions.GoToArtistCommand}"
