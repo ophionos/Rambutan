@@ -196,6 +196,7 @@ public partial class App : Application
 
             var main = _services.GetRequiredService<MainViewModel>();
             main.Profiles = _services.GetRequiredService<ProfilesViewModel>();
+            SetupPodcasts(main);
             main.CrashNotice = new CrashNoticeViewModel(
                 _services.GetRequiredService<CrashFile>(), UpdateService.ReleasesFeed,
                 OpenInBrowserAsync, _services.GetRequiredService<ToastHostViewModel>());
@@ -622,6 +623,7 @@ public partial class App : Application
         var clientVersion = Assembly.GetEntryAssembly()
             ?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
             ?.InformationalVersion.Split('+')[0] ?? "unknown";
+        AddPodcasts(services, dataDir, clientVersion);
         var listenBrainz = _listenBrainz = new ListenBrainzScrobbler(
             server => new ListenBrainzClient(server, clientVersion),
             new ScrobbleQueue(dataDir, "listenbrainz-queue.json", "listenbrainz"),
@@ -889,6 +891,9 @@ public partial class App : Application
             History = new ListeningHistorySettingsViewModel(
                 sp.GetRequiredService<AppSettings>(), sp.GetRequiredService<PlayLog>(), () => RequestPersist(sp),
                 sp.GetRequiredService<WatchHistory>()),
+            Podcasts = new PodcastSettingsViewModel(
+                sp.GetRequiredService<AppSettings>(), sp.GetRequiredService<PodcastService>().Downloads,
+                sp.GetRequiredService<PodcastService>().SetEnabled, () => RequestPersist(sp)),
             Remote = new RemoteSettingsViewModel(
                 sp.GetRequiredService<AppSettings>(), sp.GetRequiredService<PhoneRemoteService>(),
                 () => RequestPersist(sp)),
@@ -966,11 +971,13 @@ public partial class App : Application
     }
 
     /// <summary>Subscribes to what changes how a local track shows: a scan (its
-    /// cover) and a match (its cover and names).</summary>
+    /// cover) and a match (its cover and names); and the podcasts' switch, which
+    /// hides their covers.</summary>
     private static void LocalTracksChanged(IServiceProvider services, Action changed)
     {
         services.GetRequiredService<LocalLibraryScans>().Changed += changed;
         services.GetRequiredService<YouTubeMatches>().Changed += changed;
+        services.GetRequiredService<PodcastService>().EnabledChanged += changed;
     }
 
     /// <summary>Coalesces bursts of settings edits (slider drags fire per tick)
@@ -1160,6 +1167,7 @@ public partial class App : Application
         var queue = coordinator.Queue;
         var covers = _services!.GetRequiredService<KeptCovers>();
         var matches = _services!.GetRequiredService<YouTubeMatches>();
+        var podcasts = _services!.GetRequiredService<PodcastService>();
         TrackInfo? shown = null;
         string? shownCover = null;
         void Show()
@@ -1169,7 +1177,7 @@ public partial class App : Application
                 return;
             shown = track;
             shownCover = track is null ? null : covers.PathFor(track.VideoId);
-            session.UpdateNowPlaying(track is null ? null : matches.Fill(track));
+            session.UpdateNowPlaying(track is null ? null : podcasts.Shown(matches.Fill(track)));
             ShowRate();
         }
         void ShowRate() =>
@@ -1195,6 +1203,14 @@ public partial class App : Application
                 Show();
             }
         });
+        podcasts.EnabledChanged += () =>
+        {
+            if (SpokenIds.IsPodcast(shown?.VideoId ?? ""))
+            {
+                shown = null;
+                Show();
+            }
+        };
         // The session drops repeats of the same mode, so every queue edit can push both.
         void ShowModes()
         {
@@ -1359,6 +1375,7 @@ public partial class App : Application
         _lastFm?.Dispose();
         _listenBrainz?.Dispose();
         _services.GetRequiredService<SpokenPlaces>().Flush();
+        _services.GetRequiredService<PodcastService>().Dispose();
         // Writes the play running, so it counts.
         _services.GetRequiredService<PlayLog>().Dispose();
         // Off the UI thread, and bounded: a phone holding the event stream must

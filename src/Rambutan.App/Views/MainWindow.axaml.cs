@@ -200,6 +200,13 @@ public partial class MainWindow : Window
             if (e.Property == BoundsProperty)
                 FitSeekArea();
         };
+        // Speech has a chapters button once its chapters are known. The fit needs its
+        // new size, which the next layout measures.
+        ChaptersButton.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsVisibleProperty)
+                Avalonia.Threading.Dispatcher.UIThread.Post(FitSeekArea, Avalonia.Threading.DispatcherPriority.Loaded);
+        };
         // The mini player's buttons came, or the pin's label changed its width.
         BarModes.PropertyChanged += (_, e) =>
         {
@@ -275,7 +282,11 @@ public partial class MainWindow : Window
             _timeLabelsWidth = SeekRow.Children[0].DesiredSize.Width + SeekRow.Children[2].DesiredSize.Width;
 
         // The mute and volume buttons are the same size, so the modes differ by the slider.
-        var compactModes = BarModes.DesiredSize.Width - (VolumeSlider.IsVisible ? _volumeSliderWidth : 0);
+        // Its buttons' own sizes: the row's stops at the room it was given, so one more
+        // button in a full row would go unseen here and off the window.
+        var modes = BarModes.Children.Where(c => c.IsVisible).ToList();
+        var modesWidth = modes.Sum(c => c.DesiredSize.Width) + BarModes.Spacing * Math.Max(0, modes.Count - 1);
+        var compactModes = modesWidth - (VolumeSlider.IsVisible ? _volumeSliderWidth : 0);
         var identityRest = artwork.DesiredSize.Width + 2 * BarIdentity.ColumnSpacing + BarIdentity.Margin.Right;
         var fullSide = Math.Max(identityRest + PlayerBarLayout.MinTitleWidth + _fullActionsWidth,
                                 compactModes + _volumeSliderWidth);

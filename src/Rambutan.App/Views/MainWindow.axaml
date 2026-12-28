@@ -38,6 +38,12 @@
     <DataTemplate DataType="{x:Type vm:PodcastsPageViewModel}">
       <views:PodcastsPage />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PodcastShowPageViewModel}">
+      <views:PodcastShowPage />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:EpisodePageViewModel}">
+      <views:EpisodePage />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vm:AudiobooksPageViewModel}">
       <views:AudiobooksPage />
     </DataTemplate>

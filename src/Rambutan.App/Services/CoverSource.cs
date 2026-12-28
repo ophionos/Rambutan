@@ -27,12 +27,13 @@ public sealed class CoverSource(
     /// coordinator's lock, so only a local file's cover is looked up (in memory).
     /// </summary>
     public bool Has(TrackInfo track) =>
-        track.ThumbnailUrl is not null || (LocalIds.IsLocal(track.VideoId) && local(track.VideoId) is not null);
+        Converters.ArtworkConverter.Hides?.Invoke(track.VideoId) != true &&
+        (track.ThumbnailUrl is not null || (LocalIds.IsLocal(track.VideoId) && local(track.VideoId) is not null));
 
     /// <summary>The track's cover, or null when it has none or it can't be read.</summary>
     public async Task<RemoteArtwork?> GetAsync(TrackInfo? track, ArtworkSize size, string area, CancellationToken ct)
     {
-        if (track is null)
+        if (track is null || Converters.ArtworkConverter.Hides?.Invoke(track.VideoId) == true)
             return null;
         try
         {

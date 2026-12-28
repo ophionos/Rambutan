@@ -687,6 +687,38 @@
         </Border>
       </StackPanel>
 
+      <!-- Podcasts: off by default; the help says what is sent and to whom. -->
+      <StackPanel Spacing="8" DataContext="{Binding Podcasts}" x:DataType="vm:PodcastSettingsViewModel"
+                  IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock Classes="settingsheader" Text="{l:T settings.podcasts.header}" />
+        <Border Classes="settingsgroup">
+          <StackPanel>
+            <Border Classes="settingrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel>
+                  <TextBlock Classes="settinglabel" Text="{l:T settings.podcasts.enable}" />
+                  <TextBlock Classes="settinghelp" Text="{l:T settings.podcasts.enableHelp}" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled}"
+                              AutomationProperties.Name="{l:T settings.podcasts.enable}" />
+              </Grid>
+            </Border>
+            <Border Classes="settingrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel>
+                  <TextBlock Classes="settinglabel" Text="{l:T settings.podcasts.downloads}" />
+                  <TextBlock Classes="settinghelp" Text="{Binding Used}" />
+                  <TextBlock Classes="settinghelp" Text="{Binding RemoveResult}" Foreground="{StaticResource Token.Brush.Text}"
+                             IsVisible="{Binding RemoveResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <Button Grid.Column="1" VerticalAlignment="Center" Content="{l:T settings.podcasts.removeAll}"
+                        Command="{Binding RemoveAllCommand}" />
+              </Grid>
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
       <StackPanel Spacing="8">
         <TextBlock Classes="settingsheader" Text="{l:T settings.discord.header}" />
         <Border Classes="settingsgroup">

@@ -33,7 +33,8 @@ Start options:
 - `--anonymous`: signed out (default is signed in as "Demo Listener").
 - `--latency MS`: delay per catalog and lyrics response (default 300). Use ~3000 to see skeletons and spinners.
 - `--fail home,search,…`: those areas fail as if offline. Areas: `home, search, album, artist,
-  playlist, library, radio, account, mutations, lyrics, all`. `playlist-more` / `library-more` fail only
+  playlist, library, radio, account, mutations, lyrics, podcasts
+  (podcasts-search, podcasts-audio for one part), all`. `playlist-more` / `library-more` fail only
   the next page, which is how to see a failure beside content that already loaded. `session`
   (named only, not part of `all`) refuses every signed-in request with 401, as an expired
   session does. In the sign-in dialog, cookies whose SAPISID is `expired` are refused and any
@@ -66,6 +67,11 @@ left (50,747) opens Now Playing (or `key Control_L+p`).
   emoji lines, and the last three are word-timed (the karaoke sweep); *Giorgio by Moroder* is plain (unsynced); *Motherboard* is instrumental; *Touch* has
   none; anything else gets a generic synced verse. `--fail lyrics` shows "Couldn't reach lyrics"
   (for tracks not already in the lyrics cache, which lives in the demo data directory).
+- Podcasts (Settings → Podcasts turns them on; the sidebar entry then sits above Stats) are 14
+  invented shows: any search finds them, `nothing` finds none. *Dead Letter Office*'s newest
+  episode has no audio, *Harbour Bulletin* has a new one every 5 minutes, *The Long Way Round* has
+  chapters, *Daily Word Archive* has 1,200 episodes. Paste `https://feeds.demo.example/moved.xml`
+  (also `gone`, `private`, `page`, `empty`) for a feed's other states.
 - Audio plays in real time into a silent device (without a sound card, `ui.py` gives ALSA one); the visualizer, crossfade and seek bar all work.
   Each track is a generated chord loop as long as the track's listed duration.
 

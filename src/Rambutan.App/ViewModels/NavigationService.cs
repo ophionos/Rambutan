@@ -29,6 +29,15 @@ public enum NavSection
     Settings,
 }
 
+/// <summary>A page that asks for things only while it is on screen.</summary>
+public interface IShownPage
+{
+    /// <summary>It came on screen, for the first time or by Back or Forward.</summary>
+    void Shown();
+
+    void Hidden();
+}
+
 /// <summary>
 /// Stack navigation over the content region plus the "open a catalog entry"
 /// policy: songs play, everything else navigates.
@@ -179,7 +188,6 @@ public partial class NavigationService : ViewModelBase
         if (PodcastsPage?.Invoke() is not { } page)
             return;
         NavigateRoot(page, NavSection.Podcasts);
-        page.Shown();
     }
 
     public void GoAudiobooks()
@@ -230,6 +238,40 @@ public partial class NavigationService : ViewModelBase
             hidden.OnHidden();
         if (newValue is PlaylistPageViewModel playlist && !ReferenceEquals(oldValue, playlist))
             playlist.OnShown();
+        (oldValue as IShownPage)?.Hidden();
+        (newValue as IShownPage)?.Shown();
+    }
+
+    /// <summary>Opens a page made by a feature that can be turned off.</summary>
+    public void OpenPage(ViewModelBase page) => Push(page);
+
+    /// <summary>Takes a turned-off feature's pages away: out of the history, and Home
+    /// in place of one on screen.</summary>
+    public void RemovePages(Predicate<ViewModelBase> which)
+    {
+        if (Current is { } current && which(current))
+            GoHome();
+        // Two entries of one page can come to lie next to each other, or one next to
+        // the page on screen, and Back would seem to do nothing.
+        Keep(_backStack);
+        Keep(_forwardStack);
+        UpdateHistoryState();
+
+        void Keep(Stack<Entry> stack)
+        {
+            var after = Current;
+            var kept = new List<Entry>();
+            foreach (var entry in stack)
+            {
+                if (which(entry.Page) || ReferenceEquals(entry.Page, after))
+                    continue;
+                kept.Add(entry);
+                after = entry.Page;
+            }
+            stack.Clear();
+            for (var i = kept.Count - 1; i >= 0; i--)
+                stack.Push(kept[i]);
+        }
     }
 
     /// <summary>Opens a root page, such as Settings (made anew each visit).</summary>

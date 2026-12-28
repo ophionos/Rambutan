@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using Rambutan.Core.Links;
 using Rambutan.Core.Local;
 using Rambutan.Core.Models;
+using Rambutan.Core.Spoken;
 using Rambutan.App.Localization;
 
 namespace Rambutan.App.ViewModels;
@@ -46,6 +47,8 @@ public static class TrackMenuModel
         TrackInfo track, TrackActionsViewModel actions, TrackMenuExtras? extras = null)
     {
         extras ??= TrackMenuExtras.None;
+        if (SpokenIds.IsSpoken(track.VideoId) && actions.SpokenMenu?.Invoke(track, extras) is { } spoken)
+            return spoken;
 
         var play = new List<MenuEntry>();
         if (extras.Play is { } hostPlay)

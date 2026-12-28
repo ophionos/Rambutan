@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Rambutan.App.Localization"
+             xmlns:vm="using:Rambutan.App.ViewModels"
+             xmlns:controls="using:Rambutan.App.Controls"
+             xmlns:conv="using:Rambutan.App.Converters"
+             xmlns:views="using:Rambutan.App.Views"
+             x:Class="Rambutan.App.Views.EpisodeRowView"
+             x:Name="View"
+             x:DataType="vm:EpisodeRow">
+
+  <!-- What an episode's row shows, in a ListBox (a show's page) or in EpisodeRows.
+       The title opens the episode's page, which the row's menu does too, so it is
+       no tab stop. -->
+  <Grid ColumnDefinitions="Auto,*,Auto,Auto" MinHeight="52" Background="Transparent" controls:TrackMenu.Track="{Binding Track}">
+    <Border Classes="rowart" Width="48" Height="48" IsVisible="{Binding #View.ShowsCover}">
+      <Panel>
+        <PathIcon Data="{StaticResource Icon.Podcasts}" Width="18" Height="18" Opacity="0.35" />
+        <controls:RemoteImage Url="{Binding ArtworkUrl}" Stretch="UniformToFill" DecodeWidth="96" />
+      </Panel>
+    </Border>
+
+    <StackPanel Grid.Column="1" Classes="rowtext" Spacing="2" VerticalAlignment="Center">
+      <DockPanel>
+        <PathIcon DockPanel.Dock="Left" Data="{StaticResource Icon.Play}" Width="12" Height="12" Margin="0,0,6,0"
+                  VerticalAlignment="Center" Foreground="{StaticResource Token.Brush.Accent}">
+          <PathIcon.IsVisible>
+            <MultiBinding Converter="{x:Static conv:IsPlayingTrackConverter.Instance}">
+              <Binding Path="Track.Identity" />
+              <Binding Path="$parent[Window].((vm:MainViewModel)DataContext).Player.NowPlaying.Identity" />
+            </MultiBinding>
+          </PathIcon.IsVisible>
+        </PathIcon>
+        <Ellipse DockPanel.Dock="Left" Width="7" Height="7" Margin="0,1,7,0" VerticalAlignment="Center"
+                 Fill="{StaticResource Token.Brush.Accent}" IsVisible="{Binding IsNew}" ToolTip.Tip="{l:T podcasts.episode.new}" />
+        <Button Classes="textlink" IsTabStop="False" HorizontalAlignment="Left" ToolTip.Tip="{Binding Title}"
+                Command="{Binding Actions.OpenCommand}" CommandParameter="{Binding}">
+          <TextBlock Classes="rowtitle" Text="{Binding Title}" />
+        </Button>
+      </DockPanel>
+      <TextBlock Classes="rowmeta" Text="{Binding ShowTitle}"
+                 IsVisible="{Binding ShowTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      <DockPanel>
+        <ProgressBar DockPanel.Dock="Left" Width="{Binding #View.ProgressWidth}" MinWidth="0" Height="3" MinHeight="3" Margin="0,1,8,0" VerticalAlignment="Center"
+                     Value="{Binding Progress}" IsVisible="{Binding IsStarted}"
+                     Foreground="{StaticResource Token.Brush.Accent}" Background="{StaticResource Token.Brush.Overlay.2B}"
+                     AutomationProperties.AccessibilityView="Raw" />
+        <TextBlock Classes="rowmeta" Text="{Binding Meta}" />
+      </DockPanel>
+      <TextBlock Classes="rowmeta" Text="{Binding DownloadFailure}" Foreground="{StaticResource Token.Brush.Error}"
+                 IsVisible="{Binding DownloadFailure, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+
+    <Panel Grid.Column="2" Width="{Binding #View.ActionsWidth}" Margin="8,0,0,0">
+      <StackPanel Classes="rowactions" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <Button Classes="icon subtle small" ToolTip.Tip="{Binding PlayTip}" AutomationProperties.Name="{Binding PlayTip}"
+                Command="{Binding #View.PlayCommand}" CommandParameter="{Binding}">
+          <Panel>
+            <PathIcon Data="{StaticResource Icon.Play}" Width="16" Height="16" IsVisible="{Binding !IsSounding}" />
+            <PathIcon Data="{StaticResource Icon.Pause}" Width="16" Height="16" IsVisible="{Binding IsSounding}" />
+          </Panel>
+        </Button>
+        <Button Classes="icon subtle small" IsVisible="{Binding !#View.IsNarrow}" ToolTip.Tip="{l:T common.addToQueue}"
+                Command="{Binding Actions.AddToQueueCommand}" CommandParameter="{Binding}">
+          <PathIcon Data="{StaticResource Icon.Add}" Width="16" Height="16" />
+        </Button>
+        <Button Classes="icon subtle small" IsVisible="{Binding CanDownload}"
+                ToolTip.Tip="{Binding DownloadTip}" AutomationProperties.Name="{Binding DownloadTip}"
+                Command="{Binding Actions.ToggleDownloadCommand}" CommandParameter="{Binding}">
+          <Panel>
+            <PathIcon Data="{StaticResource Icon.Download}" Width="16" Height="16">
+              <PathIcon.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="!IsDownloaded" />
+                  <Binding Path="!IsDownloading" />
+                </MultiBinding>
+              </PathIcon.IsVisible>
+            </PathIcon>
+            <PathIcon Data="{StaticResource Icon.Close}" Width="14" Height="14" IsVisible="{Binding IsDownloading}" />
+            <PathIcon Data="{StaticResource Icon.Delete}" Width="16" Height="16" IsVisible="{Binding IsDownloaded}" />
+          </Panel>
+        </Button>
+      </StackPanel>
+    </Panel>
+
+    <!-- Visual only: the row's name says it. -->
+    <Panel Grid.Column="3" Width="28" Margin="4,0">
+      <PathIcon Classes="downloadmark" Width="16" Height="16" Margin="0" IsVisible="{Binding IsDownloaded}"
+                ToolTip.Tip="{l:T podcasts.episode.downloaded}" />
+      <Ellipse Width="18" Height="18" Stroke="{StaticResource Token.Brush.Overlay.2B}" StrokeThickness="2" IsVisible="{Binding IsDownloading}" />
+      <Arc Classes="downloadprogress" Width="18" Height="18" Margin="0" SweepAngle="{Binding DownloadSweep}"
+           IsVisible="{Binding IsDownloading}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <PathIcon Data="{StaticResource Icon.Warning}" Width="14" Height="14" Foreground="{StaticResource Token.Brush.Error}"
+                IsVisible="{Binding DownloadFailure, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </Panel>
+  </Grid>
+</UserControl>

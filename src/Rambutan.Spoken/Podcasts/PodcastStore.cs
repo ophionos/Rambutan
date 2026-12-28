@@ -77,6 +77,26 @@ public sealed class PodcastStore(string dataDirectory)
         }
     }
 
+    /// <summary>The shows with kept episodes, followed or not.</summary>
+    public IReadOnlyList<string> KeptShowKeys()
+    {
+        try
+        {
+            return Directory.Exists(_feeds)
+                ? [.. Directory.EnumerateFiles(_feeds, "*.json").Select(f => Path.GetFileNameWithoutExtension(f)!)
+                    .Where(k => k.Length > 0 && k.All(char.IsAsciiHexDigitLower))]
+                : [];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>The list of shows couldn't be read once and was set aside: what belongs
+    /// to no show in it now may belong to one the user wants back.</summary>
+    public bool WasSetAside => File.Exists(Path.Combine(dataDirectory, "podcasts.json.unreadable"));
+
     private VersionedFile<SavedEpisodes> FileOf(string showKey) => new(
         PathOf(showKey), SavedEpisodes.CurrentVersion, PodcastsJsonContext.Default.SavedEpisodes, "podcasts");
 

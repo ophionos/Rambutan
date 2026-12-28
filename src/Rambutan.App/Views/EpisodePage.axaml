@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Rambutan.App.Localization"
+             xmlns:vm="using:Rambutan.App.ViewModels"
+             xmlns:controls="using:Rambutan.App.Controls"
+             xmlns:conv="using:Rambutan.App.Converters"
+             xmlns:views="using:Rambutan.App.Views"
+             xmlns:pod="using:Rambutan.Core.Podcasts"
+             x:Class="Rambutan.App.Views.EpisodePage"
+             x:Name="Root"
+             x:DataType="vm:EpisodePageViewModel">
+
+  <Panel>
+    <StackPanel Spacing="12" VerticalAlignment="Top" Margin="4,0,16,0" IsVisible="{Binding IsLoading}" AutomationProperties.Name="{l:T common.loading}">
+      <Border Classes="skeleton" Height="120" CornerRadius="8" />
+      <Border Classes="skeleton" Height="240" CornerRadius="8" />
+    </StackPanel>
+
+    <StackPanel Classes="empty" Margin="0,0,12,0" IsVisible="{Binding IsGone}">
+      <PathIcon Data="{StaticResource Icon.Podcasts}" />
+      <TextBlock Classes="title" Text="{l:T podcasts.episode.goneTitle}" />
+      <TextBlock Classes="hint" Text="{l:T podcasts.episode.goneHint}" />
+    </StackPanel>
+
+    <ScrollViewer Classes="pagescroll" controls:ScrollMemory.IsEnabled="True" IsVisible="{Binding !IsLoading}">
+      <StackPanel Margin="4,0,16,24" Spacing="22" DataContext="{Binding Row}" x:DataType="vm:EpisodeRow"
+                  IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Grid ColumnDefinitions="Auto,*">
+          <Border Classes="heroart" Width="144" Height="144" VerticalAlignment="Top">
+            <Panel>
+              <PathIcon Data="{StaticResource Icon.Podcasts}" Width="44" Height="44" Opacity="0.35" />
+              <controls:RemoteImage Url="{Binding ArtworkUrl}" Stretch="UniformToFill" />
+            </Panel>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="24,0,0,0" Spacing="6" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Title}" FontSize="26" FontWeight="ExtraBold" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis" />
+            <Button Classes="textlink" HorizontalAlignment="Left" ToolTip.Tip="{l:T podcasts.menu.goToShow}"
+                    IsEnabled="{Binding #Root.((vm:EpisodePageViewModel)DataContext).HasShow}"
+                    IsVisible="{Binding ShowTitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Command="{Binding #Root.((vm:EpisodePageViewModel)DataContext).OpenShowCommand}">
+              <TextBlock Text="{Binding ShowTitle}" TextTrimming="CharacterEllipsis" />
+            </Button>
+            <TextBlock Classes="headermeta" Text="{Binding #Root.((vm:EpisodePageViewModel)DataContext).Number}"
+                       IsVisible="{Binding #Root.((vm:EpisodePageViewModel)DataContext).Number, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="headermeta" Text="{Binding Meta}" />
+            <ProgressBar Width="240" Height="4" MinHeight="4" HorizontalAlignment="Left" Value="{Binding Progress}" IsVisible="{Binding IsStarted}"
+                         Foreground="{StaticResource Token.Brush.Accent}" Background="{StaticResource Token.Brush.Overlay.2B}"
+                         AutomationProperties.Name="{Binding Meta}" />
+            <TextBlock Classes="headermeta" Text="{Binding DownloadFailure}" Foreground="{StaticResource Token.Brush.Error}" TextWrapping="Wrap"
+                       IsVisible="{Binding DownloadFailure, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <controls:ActionRow Spacing="12" Margin="0,8,0,0">
+              <Button Classes="accent heroprimary" controls:ActionRow.Keep="True" Command="{Binding Actions.PlayCommand}" CommandParameter="{Binding}"
+                      ToolTip.Tip="{Binding #Root.((vm:EpisodePageViewModel)DataContext).PlayLabel}"
+                      AutomationProperties.Name="{Binding #Root.((vm:EpisodePageViewModel)DataContext).PlayLabel}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Panel VerticalAlignment="Center">
+                    <PathIcon Data="{StaticResource Icon.Play}" Width="18" Height="18" IsVisible="{Binding !IsSounding}" />
+                    <PathIcon Data="{StaticResource Icon.Pause}" Width="18" Height="18" IsVisible="{Binding IsSounding}" />
+                  </Panel>
+                  <TextBlock Text="{Binding #Root.((vm:EpisodePageViewModel)DataContext).PlayLabel}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="icon outline" ToolTip.Tip="{l:T common.addToQueue}" AutomationProperties.Name="{l:T common.addToQueue}"
+                      Command="{Binding Actions.AddToQueueCommand}" CommandParameter="{Binding}">
+                <PathIcon Data="{StaticResource Icon.Add}" Width="18" Height="18" />
+              </Button>
+              <Button Classes="icon outline" IsVisible="{Binding CanDownload}" ToolTip.Tip="{Binding DownloadTip}" AutomationProperties.Name="{Binding DownloadTip}"
+                      Command="{Binding Actions.ToggleDownloadCommand}" CommandParameter="{Binding}">
+                <Panel>
+                  <PathIcon Data="{StaticResource Icon.Download}" Width="18" Height="18" IsVisible="{Binding !IsDownloaded}" />
+                  <PathIcon Data="{StaticResource Icon.DownloadDone}" Width="18" Height="18" Foreground="{StaticResource Token.Brush.Accent}" IsVisible="{Binding IsDownloaded}" />
+                  <Arc Classes="downloadprogress" SweepAngle="{Binding DownloadSweep}" IsVisible="{Binding IsDownloading}" />
+                </Panel>
+              </Button>
+              <Button Classes="icon outline" controls:ActionRow.InMenu="True" Command="{Binding #Root.((vm:EpisodePageViewModel)DataContext).ToggleMarkCommand}"
+                      AutomationProperties.Name="{Binding #Root.((vm:EpisodePageViewModel)DataContext).MarkLabel}">
+                <PathIcon Data="{StaticResource Icon.History}" Width="18" Height="18" />
+              </Button>
+            </controls:ActionRow>
+          </StackPanel>
+        </Grid>
+
+        <StackPanel DataContext="{Binding #Root.DataContext}" x:DataType="vm:EpisodePageViewModel" Spacing="22">
+          <StackPanel Spacing="8" IsVisible="{Binding !!Chapters.Count}">
+            <TextBlock Text="{l:T podcasts.episode.chapters}" FontSize="{StaticResource Token.Font.Section}" FontWeight="Bold" />
+            <ItemsControl ItemsSource="{Binding Chapters}" MaxWidth="760" HorizontalAlignment="Left"
+                          AutomationProperties.Name="{l:T podcasts.episode.chapters}" controls:RovingFocus.IsEnabled="True">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:EpisodeChapter">
+                  <Button Classes="nav" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" AutomationProperties.Name="{Binding AccessibleName}"
+                          Command="{Binding #Root.((vm:EpisodePageViewModel)DataContext).PlayChapterCommand}" CommandParameter="{Binding}">
+                    <Grid ColumnDefinitions="72,*">
+                      <TextBlock Classes="rowmeta" Text="{Binding Time}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <StackPanel Spacing="8">
+            <TextBlock Text="{l:T podcasts.episode.notes}" FontSize="{StaticResource Token.Font.Section}" FontWeight="Bold" />
+            <TextBlock Classes="headermeta" Text="{l:T podcasts.episode.noNotes}" IsVisible="{Binding HasNoNotes}" />
+            <controls:NotesTextBlock Notes="{Binding Notes}" LinkCommand="{Binding OpenLinkCommand}" TextWrapping="Wrap" LineHeight="22"
+                                     MaxWidth="760" HorizontalAlignment="Left" IsVisible="{Binding !HasNoNotes}" />
+          </StackPanel>
+
+          <StackPanel Spacing="6" IsVisible="{Binding !!Links.Count}">
+            <TextBlock Text="{l:T podcasts.episode.links}" FontSize="{StaticResource Token.Font.Section}" FontWeight="Bold" />
+            <ItemsControl ItemsSource="{Binding Links}" MaxWidth="760" HorizontalAlignment="Left"
+                          AutomationProperties.Name="{l:T podcasts.episode.links}" controls:RovingFocus.IsEnabled="True">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="pod:NotesLink">
+                  <Button Classes="textlink" Margin="0,3" Command="{Binding #Root.((vm:EpisodePageViewModel)DataContext).OpenLinkCommand}" CommandParameter="{Binding Url}">
+                    <TextBlock Text="{Binding Url}" TextTrimming="CharacterEllipsis" />
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Panel>
+</UserControl>
