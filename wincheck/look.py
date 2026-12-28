@@ -97,15 +97,15 @@ def hover(v):
     say(v,'foreground',win32gui.GetForegroundWindow()==H)
     im=ImageGrab.grab
     def look(dx):
-        x,y=at(w-dx,20); b=[im((x-14,y-10,x-13,y-9)).getpixel((0,0))]
-        move(300,300); time.sleep(.4); b.append(im((x-14,y-10,x-13,y-9)).getpixel((0,0)))
+        x,y=at(w-dx,20); b=[im((x-9,y-7,x-8,y-6)).getpixel((0,0))]
+        move(300,300); time.sleep(.4); b.append(im((x-9,y-7,x-8,y-6)).getpixel((0,0)))
         for k in range(10): win32api.SetCursorPos((x-20+k*2,y)); time.sleep(.03)
-        time.sleep(.6); b.append(im((x-14,y-10,x-13,y-9)).getpixel((0,0))); return b[1:]
+        time.sleep(.6); b.append(im((x-9,y-7,x-8,y-6)).getpixel((0,0))); b.append(im((x-9,y-7,x-8,y-6)).getpixel((0,0))); time.sleep(1.5); b.append(im((x-9,y-7,x-8,y-6)).getpixel((0,0))); return b[1:]
     for dx in (116,22,116,22,206,116,22): say(v,dx,look(dx))
     # Now with the window made active by a click on the page's heading.
     click(300,60); say(v,'clicked; foreground',win32gui.GetForegroundWindow()==H)
     for dx in (116,22,69,116,22): say(v,dx,look(dx))
     p.kill()
-step('hover new',lambda:hover('new')); step('hover base',lambda:hover('base'))
+step('hover new',lambda:hover('new'))
 import glob
 for f in glob.glob(T+'/*/**/*.log',recursive=True)+glob.glob(T+'/*/**/crash*.json',recursive=True): shutil.copy(f,f'{OUT}/'+os.path.relpath(f,T).replace(os.sep,'_'))
