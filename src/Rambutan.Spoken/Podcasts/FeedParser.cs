@@ -84,19 +84,19 @@ public static class FeedParser
                     items.Add(ReadItem(reader));
                     break;
                 case "title":
-                    show.Title ??= Text(reader);
+                    Keep(ref show.Title, Text(reader));
                     break;
                 case "itunes:author":
-                    show.Author ??= Text(reader);
+                    Keep(ref show.Author, Text(reader));
                     break;
                 case "author" or "itunes:owner":
-                    show.Owner ??= OwnerName(reader);
+                    Keep(ref show.Owner, OwnerName(reader));
                     break;
                 case "description" or "subtitle":
-                    show.Description ??= Text(reader);
+                    Keep(ref show.Description, Text(reader));
                     break;
                 case "itunes:summary":
-                    show.Summary ??= Text(reader);
+                    Keep(ref show.Summary, Text(reader));
                     break;
                 case "link":
                     // Atom's is an attribute; the first without another role is the page.
@@ -111,10 +111,10 @@ public static class FeedParser
                     Skip(reader);
                     break;
                 case "image":
-                    show.Image ??= ImageUrl(reader);
+                    Keep(ref show.Image, ImageUrl(reader));
                     break;
                 case "logo" or "icon":
-                    show.Image ??= Text(reader);
+                    Keep(ref show.Image, Text(reader));
                     break;
                 default:
                     Skip(reader);
@@ -143,37 +143,37 @@ public static class FeedParser
             switch (reader.Name.ToLowerInvariant())
             {
                 case "title":
-                    item.Title ??= Text(reader);
+                    Keep(ref item.Title, Text(reader));
                     break;
                 case "itunes:title":
-                    item.ItunesTitle ??= Text(reader);
+                    Keep(ref item.ItunesTitle, Text(reader));
                     break;
                 case "guid" or "id":
-                    item.Guid ??= Text(reader);
+                    Keep(ref item.Guid, Text(reader));
                     break;
                 case "pubdate" or "published":
-                    item.Date ??= Text(reader);
+                    Keep(ref item.Date, Text(reader));
                     break;
                 case "dc:date" or "updated":
-                    item.OtherDate ??= Text(reader);
+                    Keep(ref item.OtherDate, Text(reader));
                     break;
                 case "content:encoded" or "content":
-                    item.Content ??= Text(reader);
+                    Keep(ref item.Content, Text(reader));
                     break;
                 case "description" or "summary":
-                    item.Description ??= Text(reader);
+                    Keep(ref item.Description, Text(reader));
                     break;
                 case "itunes:summary":
-                    item.Summary ??= Text(reader);
+                    Keep(ref item.Summary, Text(reader));
                     break;
                 case "itunes:duration":
-                    item.Duration ??= Text(reader);
+                    Keep(ref item.Duration, Text(reader));
                     break;
                 case "itunes:season" or "podcast:season":
-                    item.Season ??= Text(reader);
+                    Keep(ref item.Season, Text(reader));
                     break;
                 case "itunes:episode" or "podcast:episode":
-                    item.Number ??= Text(reader);
+                    Keep(ref item.Number, Text(reader));
                     break;
                 case "itunes:image":
                     item.Image ??= reader.GetAttribute("href") ?? reader.GetAttribute("url");
@@ -209,6 +209,9 @@ public static class FeedParser
     private static string? Text(XmlReader reader) =>
         LenientXml.ReadText(reader) is { } text && !string.IsNullOrWhiteSpace(text) ? text : null;
 
+    // Never "field ??= Text(reader)": with the field set, the reader wouldn't move on.
+    private static void Keep(ref string? field, string? read) => field ??= read;
+
     private static void Skip(XmlReader reader) => reader.Skip();
 
     // <author>name</author>, or a <name> inside it; an e-mail address beside it is left out.
@@ -227,7 +230,7 @@ public static class FeedParser
             if (reader.NodeType == XmlNodeType.Element)
             {
                 if (reader.Name.ToLowerInvariant() is "name" or "itunes:name")
-                    name ??= Text(reader);
+                    Keep(ref name, Text(reader));
                 else
                     Skip(reader);
                 continue;
@@ -255,7 +258,7 @@ public static class FeedParser
             if (reader.NodeType != XmlNodeType.Element)
                 reader.Read();
             else if (reader.Name.Equals("url", StringComparison.OrdinalIgnoreCase))
-                url ??= Text(reader);
+                Keep(ref url, Text(reader));
             else
                 Skip(reader);
         }

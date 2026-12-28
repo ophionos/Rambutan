@@ -58,6 +58,30 @@ public class FeedParserTests
             "https://shows.example/ep1.jpg", "https://cdn.example/1.json", 2, 7, 1234, "audio/mpeg"), Assert.Single(feed.Episodes));
     }
 
+    /// <summary>Feeds repeat tags and use two names for one thing; each is read past once.</summary>
+    [Fact]
+    public async Task TagsSaidTwiceAreReadOnce()
+    {
+        string[] channel = ["title", "itunes:author", "author", "itunes:owner", "description", "subtitle", "itunes:summary", "link", "itunes:image", "logo", "icon"];
+        string[] item =
+        [
+            "title", "itunes:title", "guid", "id", "pubDate", "published", "dc:date", "updated", "content:encoded", "content", "description", "summary",
+            "itunes:summary", "itunes:duration", "itunes:season", "podcast:season", "itunes:episode", "podcast:episode", "itunes:image", "podcast:chapters",
+        ];
+        static string Twice(IEnumerable<string> names) => string.Concat(names.Select(n => $"<{n}>1</{n}><{n}>2</{n}>"));
+        var xml = "<rss><channel>" + Twice(channel) +
+            "<image><url>https://a.example/1.png</url><url>https://a.example/2.png</url></image><image><url>https://a.example/3.png</url></image>" +
+            "<itunes:owner><itunes:name>a</itunes:name><itunes:name>b</itunes:name></itunes:owner>" +
+            "<item>" + Twice(item) + "<enclosure url=\"https://a.example/1.mp3\"/><enclosure url=\"https://a.example/2.mp3\"/></item></channel></rss>";
+
+        // Off this thread, so an endless read fails the test rather than hang it.
+        var feed = await Task.Run(() => Parse(xml)).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal(("1", "1"), (feed.Show.Title, feed.Show.Author));
+        var episode = Assert.Single(feed.Episodes);
+        Assert.Equal(("1", "https://a.example/1.mp3", 1, 1), (episode.Title, episode.AudioUrl, episode.Season, episode.Number));
+    }
+
     [Fact]
     public void ItemsWithoutAudioAreLeftOut()
     {

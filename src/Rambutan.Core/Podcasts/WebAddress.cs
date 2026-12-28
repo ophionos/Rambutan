@@ -29,7 +29,20 @@ public static class WebAddress
     }
 
     public static bool IsWeb(Uri uri) =>
-        uri.IsAbsoluteUri && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && uri.Host.Length > 0;
+        uri.IsAbsoluteUri && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) && HasHost(uri);
+
+    // Uri takes a name with characters no host name may have, and throws only when it is asked for.
+    private static bool HasHost(Uri uri)
+    {
+        try
+        {
+            return uri.IdnHost.Length > 0;
+        }
+        catch (UriFormatException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>Whether something at <paramref name="from"/> may send the app to
     /// <paramref name="to"/>: only a server in the user's own network may name another there.</summary>

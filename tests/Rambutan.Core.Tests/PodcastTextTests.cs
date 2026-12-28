@@ -61,6 +61,7 @@ public class PodcastTextTests
     [InlineData("ftp://a.example/x.mp3", null)]
     [InlineData("C:\\Windows\\x.mp3", null)]
     [InlineData(" ", null)]
+    [InlineData("http://a\uFFFD.example/x.mp3", null)]
     public void OnlyWebAddressesAreTaken(string address, string? expected) =>
         Assert.Equal(expected, WebAddress.Clean(address, new Uri("https://shows.example/feeds/one.xml")));
 
