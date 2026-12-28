@@ -621,8 +621,8 @@ public sealed class ListenBrainzCreatedForTests : IDisposable
                 .Single(t => Avalonia.Automation.AutomationProperties.GetName(t) == Strings.Get("settings.listenbrainz.createdFor"));
             enabled = toggle.IsEffectivelyEnabled;
             Assert.True(toggle.IsEffectivelyVisible);
-            Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(),
-                t => t.Text == Strings.Get("settings.listenbrainz.createdFor.disclosure") && t.IsEffectivelyVisible);
+            Assert.Contains(view.GetVisualDescendants().OfType<Rambutan.App.Controls.HelpDetails>(),
+                h => h.Details == Strings.Get("settings.listenbrainz.createdFor.disclosure") && h.IsEffectivelyVisible);
             window.Close();
         });
         return enabled;

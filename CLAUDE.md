@@ -152,8 +152,11 @@ file sink), never to files directly.
   room for two columns beside the section list, two
   (`Core/Layout/SettingsColumnFit`, `Controls/SettingsColumnsPanel`). The
   sections keep their order, down the first column and then the second,
-  split where the two heights are nearest, and Tab follows that order. The
-  section list marks the section in view (`Core/Layout/SectionInView`; in
+  split where the two heights are nearest, and Tab follows that order. A
+  setting that sends something, or needs more than a line or two, has a short
+  help and its full wording behind a button (`Controls/HelpDetails`): the
+  short line already names what goes to whom, and the filter searches and
+  opens the full one. The section list marks the section in view (`Core/Layout/SectionInView`; in
   two columns, the first in order that is in view).
 - Credentials: `App/Services/CookieVault.cs`, `LastFmSessionVault.cs`,
   `LastFmKeyVault.cs` (the user's own Last.fm API key and secret),
@@ -478,6 +481,10 @@ file sink), never to files directly.
 - Context menus start with what they act on (`Controls/MenuHeading`: cover,
   title, artist), which the keyboard passes over; each menu gives
   `ContextMenuHost.AddSource` its entries and its heading.
+- Motion: popups fade in through `Controls/PopupFade`, on the compositor (a
+  style's animation flashes on the first frame), and the sidebar's fill is one
+  piece that slides (`Controls/SlidingHighlight`). Both are off under reduced
+  motion, which only the main window's class carries.
 - Card menus: a song card has the track menu (`TrackMenuModel`); album,
   playlist and artist cards have their own (`CollectionMenuModel`, acting
   through `CollectionActionsViewModel`); `Controls/ContextMenuHost` opens both,

@@ -798,6 +798,8 @@
         <ScrollViewer x:Name="SidebarNavScroll" Margin="0,0,0,8"
                       HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
           <StackPanel>
+          <Panel>
+          <controls:SlidingHighlight Target="{Binding #SidebarNav}" />
           <StackPanel x:Name="SidebarNav" Spacing="2">
             <Button Classes="nav" Command="{Binding GoHomeCommand}" ToolTip.Tip="{l:T nav.home}"
                     Classes.active="{Binding Navigation.Section, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:NavSection.Home}}">
@@ -851,6 +853,7 @@
               </StackPanel>
             </Button>
           </StackPanel>
+          </Panel>
 
           <!-- Pinned albums and playlists, in the user's order. The rail hides
                the whole section (the style is on this panel, which has no

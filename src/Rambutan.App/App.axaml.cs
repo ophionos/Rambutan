@@ -99,6 +99,7 @@ public partial class App : Application
             // Before any control exists: names come from tooltips and row items
             // as they're set.
             Controls.AccessibleNames.Install();
+            Controls.PopupFade.Install();
             _services = ConfigureServices();
 
             // Every user-visible playback complaint is field evidence too.

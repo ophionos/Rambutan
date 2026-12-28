@@ -223,8 +223,8 @@ public partial class SettingsPageViewModel : ViewModelBase
     /// <summary>What the stations setting sends, and, while no account is
     /// connected, why it can't be turned on.</summary>
     public string LastFmStationsNote => LastFmConnected
-        ? Strings.Get("settings.lastfm.stations.disclosure")
-        : Strings.Get("settings.lastfm.stations.needsAccount") + " " + Strings.Get("settings.lastfm.stations.disclosure");
+        ? Strings.Get("settings.lastfm.stations.short")
+        : Strings.Get("settings.lastfm.stations.needsAccount") + " " + Strings.Get("settings.lastfm.stations.short");
 
     /// <summary>Told when the stations setting changes, so Home adds or removes them.</summary>
     public HomeStations? Stations { get; init; }

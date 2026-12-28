@@ -177,7 +177,29 @@
     <Setter Property="Background" Value="{StaticResource Token.Brush.Overlay.14}" />
   </Style>
 
-  <Style Selector="Button.nav.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+  <!-- Among the destinations that fill is one piece that slides from entry to
+       entry (SlidingHighlight), so an entry itself has none. -->
+  <Style Selector="controls|SlidingHighlight">
+    <Setter Property="Background" Value="{StaticResource Token.Brush.Overlay.14}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Token.Radius.Control}" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Window:not(.reducedmotion) controls|SlidingHighlight">
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="StackPanel#SidebarNav > Button.nav.active /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="StackPanel#SidebarNav > Button.nav.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Token.Brush.Overlay.0A}" />
+  </Style>
+
+  <Style Selector="Button.nav.pin.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{StaticResource Token.Brush.Overlay.1F}" />
   </Style>
 
@@ -801,10 +823,20 @@
   <Style Selector="StackPanel.settings">
     <Setter Property="Spacing" Value="28" />
   </Style>
+  <Style Selector="StackPanel.settingshead">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="10" />
+    <Setter Property="Margin" Value="4,0,0,0" />
+  </Style>
+  <Style Selector="StackPanel.settingshead > PathIcon">
+    <Setter Property="Width" Value="20" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="Foreground" Value="{StaticResource Token.Brush.Text.Muted}" />
+  </Style>
   <Style Selector="TextBlock.settingsheader">
     <Setter Property="FontSize" Value="{StaticResource Token.Font.Group}" />
     <Setter Property="FontWeight" Value="SemiBold" />
-    <Setter Property="Margin" Value="4,0,0,0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
     <!-- Focusable only so that choosing a section in the page's section list
          can move focus to its heading; Tab passes over it. -->
     <Setter Property="Focusable" Value="True" />
@@ -861,6 +893,34 @@
     <Setter Property="Foreground" Value="{StaticResource Token.Brush.Text.Muted}" />
     <Setter Property="TextWrapping" Value="Wrap" />
     <Setter Property="Margin" Value="0,3,0,0" />
+  </Style>
+  <!-- The button under a short help that opens its full wording (HelpDetails). -->
+  <Style Selector="ToggleButton.helpdetails">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Margin" Value="-6,2,0,0" />
+    <Setter Property="Padding" Value="4,3,8,3" />
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{StaticResource Token.Radius.Small}" />
+    <Setter Property="FontSize" Value="{StaticResource Token.Font.Meta}" />
+    <Setter Property="FontWeight" Value="Medium" />
+  </Style>
+  <Style Selector="ToggleButton.helpdetails /template/ ContentPresenter#PART_ContentPresenter,
+                   ToggleButton.helpdetails:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource Token.Brush.Text}" />
+  </Style>
+  <Style Selector="ToggleButton.helpdetails:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Token.Brush.Overlay.14}" />
+    <Setter Property="Foreground" Value="{StaticResource Token.Brush.Text}" />
+  </Style>
+  <Style Selector="ToggleButton.helpdetails PathIcon.chevron">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="14" />
+    <Setter Property="Data" Value="{StaticResource Icon.ChevronRight}" />
+  </Style>
+  <Style Selector="ToggleButton.helpdetails.open PathIcon.chevron">
+    <Setter Property="Data" Value="{StaticResource Icon.ChevronDown}" />
   </Style>
   <Style Selector="TextBlock.settingvalue">
     <Setter Property="FontSize" Value="{StaticResource Token.Font.Meta}" />

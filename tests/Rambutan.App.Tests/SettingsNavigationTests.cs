@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
@@ -29,7 +30,7 @@ public class SettingsNavigationTests
         public TextBox Filter => View.FindControl<TextBox>("FilterBox")!;
         public Control NoMatch => View.FindControl<Control>("NoMatch")!;
 
-        public string[] Entries => List.Items.Cast<string>().ToArray();
+        public string[] Entries => List.Items.Cast<SettingsSectionEntry>().Select(e => e.Title).ToArray();
 
         public TextBlock[] VisibleHeadings =>
             View.GetVisualDescendants().OfType<TextBlock>()
@@ -517,6 +518,38 @@ public class SettingsNavigationTests
         s.Type("playback normalize");
         Assert.True(s.Row("Normalize volume across tracks").IsEffectivelyVisible);
         Assert.False(s.Row("Crossfade between tracks").IsEffectivelyVisible);
+        s.Window.Close();
+    });
+
+    [Fact]
+    public void TheFullWordingOfAHelp_OpensWithItsButton_AndAFilterFindsIt() => Headless.Run(() =>
+    {
+        var s = Show(Wide);
+        var help = s.View.GetVisualDescendants().OfType<HelpDetails>().Single(h => h.Subject == "Last.fm");
+        var button = help.GetVisualDescendants().OfType<ToggleButton>().Single();
+        var details = help.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == help.Details);
+        Assert.Equal("What is sent: Last.fm", AutomationProperties.GetName(button));
+        Assert.False(details.IsEffectivelyVisible);
+
+        // Only the full wording has "the time"; it stays open as the word is typed on.
+        s.Type("scrobble with the time");
+        Assert.True(details.IsEffectivelyVisible);
+        s.Type("scrobble with the time it started");
+        Assert.True(details.IsEffectivelyVisible);
+        s.Type("");
+        Assert.False(details.IsEffectivelyVisible);
+
+        button.IsChecked = true;
+        s.Settle();
+        Assert.True(details.IsEffectivelyVisible);
+        s.Window.Close();
+    });
+
+    [Fact]
+    public void EverySection_HasAnIcon_InItsHeadingAndTheList() => Headless.Run(() =>
+    {
+        var s = Show(Wide);
+        Assert.All(s.List.Items.Cast<SettingsSectionEntry>(), e => Assert.NotNull(e.Icon));
         s.Window.Close();
     });
 

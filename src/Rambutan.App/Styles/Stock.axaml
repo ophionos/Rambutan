@@ -130,6 +130,9 @@
     <Setter Property="CornerRadius" Value="{StaticResource Token.Radius.Pill}" />
   </Style>
 
+  <Style Selector="Window.reducedmotion ToolTip">
+    <Setter Property="Transitions" Value="{x:Null}" />
+  </Style>
   <Style Selector="ToolTip">
     <Setter Property="CornerRadius" Value="{StaticResource Token.Radius.Control}" />
     <Setter Property="FontSize" Value="{StaticResource Token.Font.Caption}" />

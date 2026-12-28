@@ -1,9 +1,10 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.LogicalTree;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
-using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
@@ -175,5 +176,31 @@ public class StockControlsTests
             Assert.Equal(button.Bounds.Size, ring.Bounds.Size);
         }
         window.Close();
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AMenuFadesIn_UnlessTheMainWindowReducesMotion(bool reducedMotion) => Headless.Run(() =>
+    {
+        ShellResources.Ensure();
+        PopupFade.Install();
+        var main = new Window { Width = 300, Height = 300 };
+        main.Classes.Set("reducedmotion", reducedMotion);
+        main.Show();
+        var menu = new ContextMenu { Items = { new MenuItem { Header = "One" } } };
+        var owner = new Button { Content = "Owner", ContextMenu = menu };
+        var dialog = new Window { Width = 200, Height = 200, Content = owner };
+        dialog.Show(main);
+        dialog.UpdateLayout();
+
+        menu.Open(owner);
+        var popup = menu.FindLogicalAncestorOfType<Popup>()!;
+        Assert.Equal(!reducedMotion, PopupFade.Fades(popup));
+        // A tooltip has its theme's own fade.
+        Assert.False(PopupFade.Fades(new Popup { Child = new ToolTip() }));
+        menu.Close();
+        dialog.Close();
+        main.Close();
     });
 }
